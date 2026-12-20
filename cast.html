@@ -25,7 +25,7 @@ video{width:100%;margin-top:16px;border-radius:16px;display:none;background:#000
 <body>
 <div class="box">
   <h1>ALVIMIO Vision Cast</h1>
-  <p>Send this computer's screen to your phone. In ALVIMIO Vision, open <b>Laptop Cast</b> and type the 6-digit code here.</p>
+  <p>Send this computer's screen to your phone. In the ALVIMIO Vision app (or web), open <b>Laptop Cast</b> and type the 6-digit code here.</p>
   <input id="code" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off">
   <div class="row">
     <button id="go">Start casting</button>
@@ -33,6 +33,8 @@ video{width:100%;margin-top:16px;border-radius:16px;display:none;background:#000
     <label><input id="aud" type="checkbox" style="width:auto;height:auto;margin:0" checked> Share audio</label>
   </div>
   <div id="st"></div>
+  <p id="tip" hidden style="color:#ff9db0;font-weight:600">🔇 No sound is being shared. Stop, start again, and pick a <b>Chrome Tab</b> with <b>Share tab audio</b> on, or <b>Entire screen</b> with <b>Share system audio</b> on. A single window cannot share sound.</p>
+  <p style="font-size:14px">🔊 Sound tip: share a <b>Chrome Tab</b> (tick "Share tab audio") or the <b>Entire screen</b> (tick "Share system audio").</p>
   <video id="pv" muted playsinline autoplay></video>
   <p style="font-size:14px">Video goes directly between your devices (WebRTC). A free PeerJS server only helps them find each other. If it will not connect, put both on the same Wi-Fi.</p>
 </div>
@@ -60,17 +62,26 @@ $('go').onclick = async () => {
   if (code.length !== 6) { st('Enter the 6-digit code shown on your phone'); return; }
   if (!navigator.mediaDevices?.getDisplayMedia) { st('This browser cannot share the screen. Use Chrome or Edge on a computer.'); return; }
   try {
-    stream = await navigator.mediaDevices.getDisplayMedia({video: {frameRate: {ideal: 30}, width: {ideal: 1920}}, audio: $('aud').checked});
+    const wantAudio = $('aud').checked;
+    stream = await navigator.mediaDevices.getDisplayMedia({
+      video: {frameRate: {ideal: 30, max: 60}, width: {ideal: 1920}},
+      audio: wantAudio ? {echoCancellation: false, noiseSuppression: false, autoGainControl: false} : false,
+      systemAudio: 'include', surfaceSwitching: 'include', selfBrowserSurface: 'exclude'
+    });
   } catch (e) { st('Screen share cancelled'); return; }
   $('pv').srcObject = stream; $('pv').style.display = 'block';
   $('go').hidden = true; $('stop').hidden = false;
-  stream.getVideoTracks()[0].addEventListener('ended', stop);
+  const vt = stream.getVideoTracks()[0];
+  vt.contentHint = 'motion';
+  vt.addEventListener('ended', stop);
+  const noAudio = $('aud').checked && stream.getAudioTracks().length === 0;
+  $('tip').hidden = !noAudio;
   st('Connecting…');
   peer = new Peer();
   peer.on('open', () => {
     call = peer.call('alvimio-vision-' + code, stream);
     if (!call) { st('Could not reach phone. Check the code.'); return; }
-    st('📡 Casting to phone ' + code);
+    st('📡 Casting to phone ' + code + (stream.getAudioTracks().length ? ' with sound' : ' (no sound)'));
     call.on('close', () => st('Phone disconnected'));
     call.on('error', e => st('Error: ' + e.type));
   });

@@ -865,7 +865,7 @@ cast: {title: 'Laptop Cast', icon: '💻', w: 960, h: 640, noPad: true,
       peer.on('error', e => { if (e.type === 'unavailable-id') connect(); else st.textContent = '⚠️ ' + e.type; });
       peer.on('call', call => {
         call.answer();
-        call.on('stream', stream => { v.srcObject = stream; v.play().catch(() => {}); b.querySelector('[data-x=info]').style.display = 'none'; toast('💻 Laptop connected'); });
+        call.on('stream', stream => { v.srcObject = stream; v.muted = false; b.querySelector('[data-x=snd]').textContent = '🔊 Mute'; v.play().catch(() => { v.muted = true; b.querySelector('[data-x=snd]').textContent = '🔇 Unmute'; v.play().catch(() => {}); }); b.querySelector('[data-x=info]').style.display = 'none'; toast('💻 Laptop connected'); });
         call.on('close', () => { b.querySelector('[data-x=info]').style.display = 'flex'; st.textContent = 'Cast ended. Waiting…'; });
       });
     };

@@ -56,3 +56,28 @@ The stream goes directly between the devices over WebRTC. The free PeerJS server
 - `manifest.webmanifest`, `icon.svg` - install as an app from Chrome
 
 Inspired by the SK Vision idea by Sudhakaran7. All code here was written from scratch.
+
+## Android app (native)
+
+The `android/` folder holds the native ALVIMIO Vision app (Kotlin). It runs faster and smoother than the web version.
+
+**Install on your phone**
+
+1. On the phone, open `https://github.com/AFLAHAFI/alvimio_vr/releases/latest`.
+2. Tap the `ALVIMIO-Vision-v….apk` file to download it.
+3. Open the download and tap **Install**. If Android asks, allow installs from your browser for this one time.
+
+**Controls**
+
+- Pinch = click. Pinch and move = scroll or drag.
+- Pinch the screen's top bar and move = move the screen.
+- Hold an open palm for 1 second = menu (Recenter, tabs, size, dim, exit).
+- The ☰ button at the top left opens the same menu.
+
+**How it's built**
+
+- CameraX for passthrough, MediaPipe Hand Landmarker (GPU) for hands, game rotation vector for head tracking.
+- One Euro filtering, pinch hysteresis, a pre-pinch position lock and button snapping keep clicks accurate.
+- GitHub Actions (`.github/workflows/android.yml`) builds the APK and publishes it to Releases on every push to `android/`.
+
+**Signing key:** the key is not in this repo. The workflow reads it from GitHub Secrets: `KEYSTORE_B64` (base64 of the .jks), `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`. Without them, each build gets a temporary key, and you must uninstall before installing a newer build.

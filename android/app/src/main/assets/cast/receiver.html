@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laptop Cast</title>
+<style>
+html,body{margin:0;height:100%;background:#000;color:#eef7ff;font-family:system-ui,sans-serif;overflow:hidden}
+video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+#info{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px;gap:8px;
+  background:radial-gradient(700px 400px at 30% 20%,rgba(56,225,255,.18),transparent 60%),radial-gradient(600px 400px at 80% 90%,rgba(139,92,255,.22),transparent 60%),#04060d}
+.lbl{font-size:12px;letter-spacing:2px;opacity:.6;font-weight:700}
+.code{font-size:58px;font-weight:800;letter-spacing:10px;background:linear-gradient(90deg,#38e1ff,#8b5cff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.mut{opacity:.75;font-size:15px;line-height:1.5;max-width:560px}
+b{color:#fff}
+#st{color:#38e1ff;font-weight:600;font-size:15px}
+#bar{position:absolute;left:10px;bottom:10px;display:flex;gap:8px;align-items:center}
+button{min-height:46px;padding:0 18px;border-radius:14px;border:1px solid rgba(255,255,255,.22);background:rgba(16,22,36,.85);color:#fff;font-size:16px;font-weight:700}
+#aud{font-size:13px;padding:6px 10px;border-radius:10px;background:rgba(255,77,109,.3)}
+</style>
+</head>
+<body>
+<video id="v" playsinline autoplay></video>
+<div id="info">
+  <div class="lbl">CAST CODE</div>
+  <div class="code" id="code">······</div>
+  <div class="mut">On your laptop open <b>aflahafi.github.io/alvimio_vr/cast.html</b> and enter this code.</div>
+  <div class="mut">🔊 For sound: choose a <b>Chrome Tab</b> and turn on <b>Share tab audio</b>, or choose <b>Entire screen</b> and turn on <b>Share system audio</b>. A window share has no sound.</div>
+  <div id="st">Connecting…</div>
+</div>
+<div id="bar">
+  <button id="snd" hidden>🔊 Tap for sound</button>
+  <button id="nw">New code</button>
+  <span id="aud" hidden>No audio from laptop</span>
+</div>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const v = $('v'), info = $('info');
+const st = m => $('st').textContent = m;
+let peer = null, tries = 0;
+function newCode() { const c = String(Math.floor(100000 + Math.random() * 900000)); try { localStorage.setItem('castCode', c); } catch (e) {} return c; }
+let code = (() => { try { return localStorage.getItem('castCode'); } catch (e) { return null; } })() || newCode();
+
+function showWaiting(msg) { info.style.display = 'flex'; $('aud').hidden = true; st(msg); }
+
+function start() {
+  if (!window.Peer) { st('⚠️ No internet. Connect and tap New code.'); return; }
+  try { peer && peer.destroy(); } catch (e) {}
+  $('code').textContent = code;
+  st('Connecting…');
+  peer = new Peer('alvimio-vision-' + code);
+  peer.on('open', () => { tries = 0; st('Waiting for laptop…'); });
+  peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
+  peer.on('error', e => {
+    if (e.type === 'unavailable-id') {
+      // the old session can linger a few seconds after a restart: retry the same code first
+      if (++tries <= 3) setTimeout(start, 2500); else { code = newCode(); tries = 0; setTimeout(start, 300); }
+    } else if (e.type === 'network' || e.type === 'server-error' || e.type === 'socket-error') {
+      st('Network issue, retrying…'); setTimeout(start, 3000);
+    } else st('⚠️ ' + e.type);
+  });
+  peer.on('call', call => {
+    call.answer();
+    call.on('stream', s => {
+      v.srcObject = s;
+      v.muted = false;
+      v.play().catch(() => { v.muted = true; v.play(); $('snd').hidden = false; });
+      info.style.display = 'none';
+      $('aud').hidden = s.getAudioTracks().length > 0;
+    });
+    call.on('close', () => showWaiting('Cast ended. Waiting…'));
+    call.on('error', () => showWaiting('Cast dropped. Waiting…'));
+  });
+}
+$('nw').onclick = () => { code = newCode(); tries = 0; start(); };
+$('snd').onclick = () => { v.muted = false; v.play(); $('snd').hidden = true; };
+start();
+</script>
+</body>
+</html>
