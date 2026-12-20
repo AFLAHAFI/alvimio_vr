@@ -18,7 +18,7 @@ import com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker
  */
 class HandTracker(
     private val ctx: Context,
-    private val onResult: (hand: List<FloatArray>?, imgW: Int, imgH: Int) -> Unit,
+    private val onResult: (hands: List<List<FloatArray>>, labels: List<String>, imgW: Int, imgH: Int) -> Unit,
     private val onStatus: (String) -> Unit
 ) : ImageAnalysis.Analyzer {
 
@@ -34,7 +34,7 @@ class HandTracker(
         val opts = HandLandmarker.HandLandmarkerOptions.builder()
             .setBaseOptions(base)
             .setRunningMode(RunningMode.VIDEO)
-            .setNumHands(1)
+            .setNumHands(2)
             .setMinHandDetectionConfidence(0.5f)
             .setMinHandPresenceConfidence(0.5f)
             .setMinTrackingConfidence(0.5f)
@@ -73,9 +73,9 @@ class HandTracker(
             if (ts <= lastTs) ts = lastTs + 1
             lastTs = ts
             val res = lm.detectForVideo(BitmapImageBuilder(bmp).build(), ts)
-            val hands = res.landmarks()
-            val out = if (hands.isEmpty()) null else hands[0].map { floatArrayOf(it.x(), it.y(), it.z()) }
-            onResult(out, bmp.width, bmp.height)
+            val hands = res.landmarks().map { h -> h.map { floatArrayOf(it.x(), it.y(), it.z()) } }
+            val labels = res.handedness().map { c -> if (c.isEmpty()) "?" else c[0].categoryName() }
+            onResult(hands, labels, bmp.width, bmp.height)
         } catch (e: Throwable) {
             Log.e(TAG, "analyze failed", e)
         } finally {

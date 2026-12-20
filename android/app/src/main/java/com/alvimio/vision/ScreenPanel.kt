@@ -3,7 +3,7 @@ package com.alvimio.vision
 import android.annotation.SuppressLint
 import android.graphics.Color
 import android.view.Gravity
-import android.view.MotionEvent
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
@@ -30,12 +30,12 @@ class ScreenPanel(private val act: MainActivity) {
     private val fs = FrameLayout(act)
     private val quick = LinearLayout(act)
     private val tabs = ArrayList<TextView>()
+    private val tabColors = ArrayList<Int>()
+    private val title = TextView(act)
     private var customView: View? = null
     private var customCb: WebChromeClient.CustomViewCallback? = null
     private var current = 0
     private val loaded = BooleanArray(3)
-    private var lastX = 0f
-    private var lastY = 0f
     private var quickRow: View? = null
 
     private val assetLoader = WebViewAssetLoader.Builder()
@@ -64,37 +64,36 @@ class ScreenPanel(private val act: MainActivity) {
         val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
         view.addView(col, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
-        // ---- header ----
+        // ---- header (SK Vision style: round tabs, grab bar, round actions) ----
         val header = LinearLayout(act).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(act.dp(8), act.dp(6), act.dp(8), act.dp(6))
+            setPadding(act.dp(10), act.dp(6), act.dp(10), act.dp(4))
         }
-        col.addView(header, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, act.dp(58)))
-        val drag = View.OnTouchListener { v, e -> onDragTouch(v, e) }
+        col.addView(header, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, act.dp(54)))
+        val drag = act.dragListener { act.screenPanel }
         header.setOnTouchListener(drag)
 
-        val grip = TextView(act).apply {
-            text = "⠿"; textSize = 22f; setTextColor(0xAAFFFFFF.toInt()); gravity = Gravity.CENTER
-            setPadding(act.dp(8), 0, act.dp(10), 0)
-            setOnTouchListener(drag)
+        val tabDefs = listOf(Triple("🌐", 0xFF3D7CFF.toInt(), "Browser"), Triple("▶", 0xFFFF2D2D.toInt(), "YouTube"), Triple("💻", 0xFF14B8D6.toInt(), "Cast"))
+        tabDefs.forEachIndexed { i, (icon, color, _) ->
+            val b = round(act, icon, color, 17f) { showTab(i) }
+            tabs.add(b); tabColors.add(color)
+            header.addView(b, LinearLayout.LayoutParams(act.dp(42), act.dp(42)).apply { marginEnd = act.dp(8) })
         }
-        header.addView(grip, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT))
-
-        listOf("🌐 Browser", "▶ YouTube", "💻 Cast").forEachIndexed { i, label ->
-            val b = pill(act, label, 14f) { showTab(i) }
-            tabs.add(b)
-            header.addView(b, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, act.dp(44)).apply { marginEnd = act.dp(6) })
+        title.apply { textSize = 15f; setTextColor(0xD9FFFFFF.toInt()); typeface = android.graphics.Typeface.DEFAULT_BOLD; setPadding(act.dp(4), 0, 0, 0) }
+        header.addView(title, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        val grabArea = FrameLayout(act).apply { setOnTouchListener(drag) }
+        grabArea.addView(View(act).apply { background = glass(act, 5f, 0x66FFFFFF, 0x00000000) },
+            FrameLayout.LayoutParams(act.dp(120), act.dp(8), Gravity.CENTER))
+        header.addView(grabArea, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
+        fun action(label: String, color: Int, fn: () -> Unit) {
+            header.addView(round(act, label, color, 16f, fn), LinearLayout.LayoutParams(act.dp(42), act.dp(42)).apply { marginStart = act.dp(8) })
         }
-        val spacer = View(act).apply { setOnTouchListener(drag) }
-        header.addView(spacer, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
-        fun action(label: String, fn: () -> Unit) {
-            header.addView(pill(act, label, 17f, fn), LinearLayout.LayoutParams(act.dp(46), act.dp(44)).apply { marginStart = act.dp(6) })
-        }
-        action("◀") { goBack() }
-        action("⟳") { webs[current].reload() }
-        action("−") { act.scaleBy(1f / 1.12f) }
-        action("+") { act.scaleBy(1.12f) }
+        action("◀", 0x40FFFFFF) { goBack() }
+        action("⟳", 0x40FFFFFF) { webs[current].reload() }
+        action("⌨", 0xFF6C7385.toInt()) { act.openKeyboard() }
+        action("−", 0x40FFFFFF) { act.scalePanel(act.screenPanel, 1f / 1.15f) }
+        action("+", 0x40FFFFFF) { act.scalePanel(act.screenPanel, 1.15f) }
 
         // ---- quick links (browser tab) ----
         quick.orientation = LinearLayout.HORIZONTAL
@@ -109,12 +108,12 @@ class ScreenPanel(private val act: MainActivity) {
         )
         for ((label, url) in links) {
             quick.addView(pill(act, label, 13f) { loadInBrowser(url) },
-                LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, act.dp(42)).apply { marginEnd = act.dp(6) })
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, act.dp(38)).apply { marginEnd = act.dp(6) })
         }
         quick.addView(pill(act, "🎤 Search", 13f) { act.voiceSearch("en-IN") },
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, act.dp(42)).apply { marginEnd = act.dp(6) })
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, act.dp(38)).apply { marginEnd = act.dp(6) })
         quick.addView(pill(act, "🎤 മലയാളം", 13f) { act.voiceSearch("ml-IN") },
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, act.dp(42)))
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, act.dp(38)))
         val qs = HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; addView(quick) }
         col.addView(qs, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
@@ -157,20 +156,11 @@ class ScreenPanel(private val act: MainActivity) {
         webChromeClient = chrome
     }
 
-    private fun onDragTouch(v: View, e: MotionEvent): Boolean {
-        val p = act.toRoot(v, e.x, e.y)
-        when (e.actionMasked) {
-            MotionEvent.ACTION_DOWN -> { lastX = p[0]; lastY = p[1]; view.alpha = 0.9f; act.onPanelGrab(true) }
-            MotionEvent.ACTION_MOVE -> { act.onPanelDrag(p[0] - lastX, p[1] - lastY); lastX = p[0]; lastY = p[1] }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { view.alpha = 1f; act.onPanelGrab(false) }
-        }
-        return true
-    }
-
     fun showTab(i: Int) {
         current = i
         webs.forEachIndexed { j, w -> w.visibility = if (j == i) View.VISIBLE else View.INVISIBLE }
-        tabs.forEachIndexed { j, t -> setActive(t, j == i, act) }
+        tabs.forEachIndexed { j, t -> t.background = roundBg(act, tabColors[j], j == i); t.alpha = if (j == i) 1f else 0.7f }
+        title.text = listOf("Browser", "YouTube", "Laptop Cast")[i]
         quickRow?.visibility = if (i == 0) View.VISIBLE else View.GONE
         if (!loaded[i]) {
             loaded[i] = true
@@ -189,6 +179,24 @@ class ScreenPanel(private val act: MainActivity) {
     }
 
     fun reload() = webs[current].reload()
+
+    /** Types into whatever text box is focused on the current page. */
+    fun typeText(s: String) {
+        val w = webs[current]
+        w.requestFocus()
+        w.evaluateJavascript("document.execCommand('insertText', false, " + org.json.JSONObject.quote(s) + ");", null)
+    }
+
+    fun typeKey(code: Int) {
+        val w = webs[current]
+        w.requestFocus()
+        if (code == KeyEvent.KEYCODE_DEL) {
+            w.evaluateJavascript("document.execCommand('delete', false, null);", null)
+        } else {
+            w.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
+            w.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
+        }
+    }
 
     private fun hideCustom() {
         customView?.let { fs.removeView(it) }

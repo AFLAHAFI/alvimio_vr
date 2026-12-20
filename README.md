@@ -67,12 +67,15 @@ The `android/` folder holds the native ALVIMIO Vision app (Kotlin). It runs fast
 2. Tap the `ALVIMIO-Vision-v….apk` file to download it.
 3. Open the download and tap **Install**. If Android asks, allow installs from your browser for this one time.
 
-**Controls**
+**Controls (v1.1, hand gestures ported from SK Vision)**
 
-- Pinch = click. Pinch and move = scroll or drag.
-- Pinch the screen's top bar and move = move the screen.
-- Hold an open palm for 1 second = menu (Recenter, tabs, size, dim, exit).
-- The ☰ button at the top left opens the same menu.
+- ☝ Point your index finger and hold still = click (a ring fills up).
+- 🤏 Pinch = click. Pinch and move = scroll or drag.
+- Pinch and hold still on a screen = grab it, then move your hand to move it.
+- While grabbing, pinch with your other hand, then pull apart = bigger, push together = smaller.
+- 🖐 Open palm held still = round app ring around your hand. ✊ Fist = close it.
+- ⌨ Keyboard: a floating VR keyboard you can grab and move. Tapping a web text box opens it.
+- ⬇ Update in the app ring: downloads the newest APK from Releases and opens Android's installer.
 
 **How it's built**
 
@@ -81,3 +84,5 @@ The `android/` folder holds the native ALVIMIO Vision app (Kotlin). It runs fast
 - GitHub Actions (`.github/workflows/android.yml`) builds the APK and publishes it to Releases on every push to `android/`.
 
 **Signing key:** the key is not in this repo. The workflow reads it from GitHub Secrets: `KEYSTORE_B64` (base64 of the .jks), `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`. Without them, each build gets a temporary key, and you must uninstall before installing a newer build.
+
+Hand gesture design (dwell click, grab, two-hand resize, palm app ring, hand drawing) is ported from [SK Vision](https://github.com/Sudhakaran7/SK-Vision) by Sudhakaran7, MIT License.

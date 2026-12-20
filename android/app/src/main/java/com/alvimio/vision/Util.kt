@@ -72,3 +72,26 @@ fun normalize(a: DoubleArray): Double {
 fun mul(m: FloatArray, v: DoubleArray, out: DoubleArray) {
     for (i in 0..2) out[i] = m[3 * i] * v[0] + m[3 * i + 1] * v[1] + m[3 * i + 2] * v[2]
 }
+
+/** Round, colored button (SK Vision style). */
+fun round(ctx: Context, label: String, color: Int, sizeSp: Float = 18f, onClick: () -> Unit): TextView =
+    TextView(ctx).apply {
+        text = label
+        setTextColor(Color.WHITE)
+        textSize = sizeSp
+        typeface = Typeface.DEFAULT_BOLD
+        gravity = Gravity.CENTER
+        background = roundBg(ctx, color, false)
+        isClickable = true
+        tag = SNAP
+        setOnClickListener { v ->
+            v.animate().alpha(0.55f).setDuration(70).withEndAction { v.animate().alpha(1f).setDuration(140).start() }.start()
+            onClick()
+        }
+    }
+
+fun roundBg(ctx: Context, color: Int, selected: Boolean): GradientDrawable = GradientDrawable().apply {
+    shape = GradientDrawable.OVAL
+    setColor(color)
+    setStroke(ctx.dp(if (selected) 3 else 2), if (selected) Color.WHITE else 0x4DFFFFFF)
+}
