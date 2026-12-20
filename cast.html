@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ALVIMIO Vision Cast</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{--acc:#38e1ff;--acc2:#8b5cff;--ink:#eef7ff;--mut:rgba(238,247,255,.62)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:radial-gradient(1000px 600px at 20% 10%,rgba(56,225,255,.2),transparent 60%),radial-gradient(900px 600px at 90% 90%,rgba(139,92,255,.25),transparent 60%),#03050b;padding:24px}
+.box{width:min(560px,100%);padding:34px;border-radius:30px;background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(20px);box-shadow:0 30px 80px rgba(0,0,0,.5)}
+h1{margin:0 0 6px;font-size:34px;background:linear-gradient(90deg,#fff,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+p{color:var(--mut);line-height:1.5}
+input{width:100%;height:70px;margin:16px 0;border-radius:18px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.35);color:var(--ink);font:800 38px inherit;letter-spacing:12px;text-align:center;outline:none}
+input:focus{border-color:var(--acc)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button{height:56px;padding:0 26px;border-radius:999px;border:0;font:700 18px inherit;cursor:pointer;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#00111a}
+button.ghost{background:rgba(255,255,255,.1);color:var(--ink);border:1px solid rgba(255,255,255,.2)}
+label{color:var(--mut);display:flex;gap:8px;align-items:center}
+#st{margin-top:14px;font-weight:600;color:var(--acc);min-height:24px}
+video{width:100%;margin-top:16px;border-radius:16px;display:none;background:#000}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>ALVIMIO Vision Cast</h1>
+  <p>Send this computer's screen to your phone. In ALVIMIO Vision, open <b>Laptop Cast</b> and type the 6-digit code here.</p>
+  <input id="code" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off">
+  <div class="row">
+    <button id="go">Start casting</button>
+    <button id="stop" class="ghost" hidden>Stop</button>
+    <label><input id="aud" type="checkbox" style="width:auto;height:auto;margin:0" checked> Share audio</label>
+  </div>
+  <div id="st"></div>
+  <video id="pv" muted playsinline autoplay></video>
+  <p style="font-size:14px">Video goes directly between your devices (WebRTC). A free PeerJS server only helps them find each other. If it will not connect, put both on the same Wi-Fi.</p>
+</div>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const st = m => $('st').textContent = m;
+let peer = null, call = null, stream = null;
+const q = new URLSearchParams(location.search).get('code');
+if (q) $('code').value = q.replace(/\D/g, '').slice(0, 6);
+$('code').addEventListener('input', e => e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6));
+
+function stop() {
+  try { call && call.close(); } catch {}
+  try { peer && peer.destroy(); } catch {}
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  call = peer = stream = null;
+  $('pv').style.display = 'none'; $('stop').hidden = true; $('go').hidden = false;
+  st('Stopped');
+}
+$('stop').onclick = stop;
+
+$('go').onclick = async () => {
+  const code = $('code').value;
+  if (code.length !== 6) { st('Enter the 6-digit code shown on your phone'); return; }
+  if (!navigator.mediaDevices?.getDisplayMedia) { st('This browser cannot share the screen. Use Chrome or Edge on a computer.'); return; }
+  try {
+    stream = await navigator.mediaDevices.getDisplayMedia({video: {frameRate: {ideal: 30}, width: {ideal: 1920}}, audio: $('aud').checked});
+  } catch (e) { st('Screen share cancelled'); return; }
+  $('pv').srcObject = stream; $('pv').style.display = 'block';
+  $('go').hidden = true; $('stop').hidden = false;
+  stream.getVideoTracks()[0].addEventListener('ended', stop);
+  st('Connecting…');
+  peer = new Peer();
+  peer.on('open', () => {
+    call = peer.call('alvimio-vision-' + code, stream);
+    if (!call) { st('Could not reach phone. Check the code.'); return; }
+    st('📡 Casting to phone ' + code);
+    call.on('close', () => st('Phone disconnected'));
+    call.on('error', e => st('Error: ' + e.type));
+  });
+  peer.on('error', e => st(e.type === 'peer-unavailable' ? 'Phone not found. Check the code and keep Laptop Cast open.' : 'Error: ' + e.type));
+};
+</script>
+</body>
+</html>

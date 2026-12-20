@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#05070d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="description" content="ALVIMIO Vision - phone mixed reality in the browser with hand tracking.">
+<title>ALVIMIO Vision</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<video id="cam" playsinline muted autoplay></video>
+<canvas id="space"></canvas>
+<div id="dim"></div>
+<canvas id="skel"></canvas>
+
+<div id="hud" hidden>
+  <div id="topbar" class="glass">
+    <span class="logo">ALVIMIO Vision</span><span class="sep">|</span>
+    <span id="hTime">--:--</span><span class="sep">|</span>
+    <span><i id="hDot" class="dot"></i><span id="hHand">No hand</span></span><span class="sep">|</span>
+    <span id="hBat" class="mut">--</span><span class="sep">|</span>
+    <span id="hFps" class="mut">-- fps</span>
+  </div>
+  <div id="dock" class="glass"></div>
+  <div id="side" class="glass">
+    <button id="bRecenter" title="Recenter">🎯</button>
+    <button id="bLock" title="Lock view">🔒</button>
+    <button id="bEnv" title="Environment">🌌</button>
+    <button id="bFull" title="Fullscreen">⛶</button>
+  </div>
+</div>
+
+<div id="cursor"><div class="prog"></div><div class="ring"></div><div class="core"></div></div>
+<div id="toast" class="glass"></div>
+<div id="flash"></div>
+<div id="rotate"><div><div style="font-size:60px">📱↻</div><p>Rotate your phone to landscape</p></div></div>
+
+<div id="start">
+  <div class="box">
+    <div class="orb"><div>👁️</div></div>
+    <h1>ALVIMIO Vision</h1>
+    <p>Mixed reality on your phone. Floating apps in the room around you, controlled with your hand.</p>
+    <button id="go" class="btn pri">Enter Vision</button>
+    <div id="status"></div>
+    <div class="chips"><span>✋ Pinch = click</span><span>🤏 Pinch + hold header = move</span><span>📱 Turn to look around</span><span>🎯 Recenter anytime</span></div>
+    <p style="font-size:14px;margin-top:18px">Use Chrome on Android over HTTPS. Allow camera and motion access. Works in a VR box too.</p>
+    <p style="font-size:13px;opacity:.6">by ALVIMIO Technologies</p>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import {CSS3DRenderer, CSS3DObject} from 'three/addons/renderers/CSS3DRenderer.js';
+
+/* ---------- helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const D2R = Math.PI / 180, R2D = 180 / Math.PI;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('av_' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('av_' + k, JSON.stringify(v)); } catch {} }
+};
+function h(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }
+let toastT;
+function toast(msg, ms = 2200) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
+
+const DEF = {accent: '#38e1ff', accent2: '#8b5cff', skeleton: true, smooth: 0.55, reach: 1.35, dist: 1, env: 'pass', perf: false, gyroSmooth: 0.35};
+const S = Object.assign({}, DEF, store.get('settings', {}));
+if (!(S.dist > 0.5 && S.dist < 2)) S.dist = 1;
+function saveSettings() { store.set('settings', S); }
+function applyTheme() {
+  document.documentElement.style.setProperty('--acc', S.accent);
+  document.documentElement.style.setProperty('--acc2', S.accent2);
+  document.body.classList.toggle('perf', !!S.perf);
+  document.body.classList.remove('env-pass', 'env-dim', 'env-space');
+  document.body.classList.add('env-' + S.env);
+}
+applyTheme();
+
+/* ---------- audio ---------- */
+let AC = null;
+function audio() { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); return AC; }
+function tick(freq = 1200, dur = 0.04, vol = 0.05) {
+  try { const a = audio(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = freq; g.gain.value = vol; g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + dur); o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + dur); } catch {}
+}
+function buzz(ms = 12) { try { navigator.vibrate && navigator.vibrate(ms); } catch {} }
+
+/* ---------- 3D scene ---------- */
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 1, 6000);
+const renderer = new CSS3DRenderer();
+renderer.setSize(innerWidth, innerHeight);
+renderer.domElement.id = 'world';
+document.body.insertBefore(renderer.domElement, $('#skel'));
+const world = new THREE.Group();
+scene.add(world);
+
+function onResize() {
+  camera.aspect = innerWidth / innerHeight;
+  camera.fov = camera.aspect >= 1 ? 58 : 80;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  try { panels.forEach(place); } catch {} // panels not created yet on first call
+  for (const c of [$('#skel'), $('#space')]) { c.width = innerWidth * devicePixelRatio; c.height = innerHeight * devicePixelRatio; }
+}
+addEventListener('resize', onResize);
+onResize();
+const hfov = () => 2 * Math.atan(Math.tan(camera.fov * D2R / 2) * camera.aspect) * R2D;
+
+/* ---------- orientation (gyro) ---------- */
+let ori = null, haveGyro = false, locked = false, gyroInit = false;
+const tq = new THREE.Quaternion(), zee = new THREE.Vector3(0, 0, 1), eul = new THREE.Euler();
+const q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5));
+function onOri(e) { if (e.alpha == null && e.beta == null) return; ori = e; haveGyro = true; }
+addEventListener('deviceorientation', onOri);
+const screenAngle = () => ((screen.orientation && screen.orientation.angle) ?? window.orientation ?? 0) * D2R;
+let lookYaw = 0, lookPitch = 0;
+function updateCamera() {
+  if (locked) return;
+  if (haveGyro && ori) {
+    eul.set((ori.beta || 0) * D2R, (ori.alpha || 0) * D2R, -(ori.gamma || 0) * D2R, 'YXZ');
+    tq.setFromEuler(eul).multiply(q1).multiply(q0.setFromAxisAngle(zee, -screenAngle()));
+    if (!gyroInit) { camera.quaternion.copy(tq); gyroInit = true; recenter(true); }
+    else {
+      // adaptive smoothing: big turns follow fast, tiny jitter is filtered
+      const ang = camera.quaternion.angleTo(tq);
+      const k = clamp(1 - S.gyroSmooth + ang * 4, 0.12, 1);
+      camera.quaternion.slerp(tq, k);
+    }
+  } else {
+    camera.quaternion.setFromEuler(eul.set(lookPitch * D2R, lookYaw * D2R, 0, 'YXZ'));
+  }
+}
+function viewDir() {
+  const f = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+  f.applyQuaternion(world.quaternion.clone().invert());
+  return {yaw: Math.atan2(-f.x, -f.z) * R2D, pitch: Math.asin(clamp(f.y, -1, 1)) * R2D};
+}
+function recenter(silent) {
+  const f = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+  world.rotation.set(0, Math.atan2(-f.x, -f.z), 0);
+  if (!silent) { toast('🎯 Recentered'); tick(900, .06); buzz(); }
+}
+
+/* ---------- starfield environment ---------- */
+const stars = [];
+for (let i = 0; i < 900; i++) {
+  const u = Math.random() * 2 - 1, t = Math.random() * Math.PI * 2, r = Math.sqrt(1 - u * u);
+  stars.push({v: new THREE.Vector3(r * Math.cos(t), u, r * Math.sin(t)).multiplyScalar(1000), s: Math.random() ** 3 * 2.2 + .4, tw: Math.random() * 6});
+}
+const sp = $('#space').getContext('2d'), pv = new THREE.Vector3();
+function drawSpace(t) {
+  const c = sp.canvas, W = c.width, H = c.height;
+  const g = sp.createRadialGradient(W * .5, H * .4, 0, W * .5, H * .5, Math.max(W, H) * .8);
+  g.addColorStop(0, '#0c1230'); g.addColorStop(.6, '#05071a'); g.addColorStop(1, '#010208');
+  sp.fillStyle = g; sp.fillRect(0, 0, W, H);
+  const dpr = devicePixelRatio;
+  for (const s of stars) {
+    pv.copy(s.v).project(camera);
+    if (pv.z > 1 || pv.x < -1.05 || pv.x > 1.05 || pv.y < -1.05 || pv.y > 1.05) continue;
+    const a = .55 + .45 * Math.sin(t / 700 + s.tw);
+    sp.fillStyle = `rgba(210,235,255,${a})`;
+    sp.beginPath(); sp.arc((pv.x + 1) / 2 * W, (1 - pv.y) / 2 * H, s.s * dpr, 0, 6.283); sp.fill();
+  }
+  // horizon glow
+  pv.set(0, 0, -1000).applyQuaternion(world.quaternion).project(camera);
+  if (pv.z < 1) {
+    const y = (1 - pv.y) / 2 * H, hg = sp.createLinearGradient(0, y - 120 * dpr, 0, y + 160 * dpr);
+    hg.addColorStop(0, 'rgba(56,225,255,0)'); hg.addColorStop(.5, 'rgba(56,225,255,.08)'); hg.addColorStop(1, 'rgba(139,92,255,0)');
+    sp.fillStyle = hg; sp.fillRect(0, y - 120 * dpr, W, 280 * dpr);
+  }
+}
+
+/* ---------- panels ---------- */
+const panels = new Map();
+let layout = store.get('layout', {open: ['home', 'clock'], pos: {}});
+function saveLayout() {
+  const pos = {};
+  for (const [id, p] of panels) pos[id] = {yaw: +p.yaw.toFixed(1), pitch: +p.pitch.toFixed(1), scale: +p.scale.toFixed(2)};
+  layout = {open: [...panels.keys()], pos: Object.assign({}, layout.pos, pos)};
+  store.set('layout', layout);
+  refreshDock();
+}
+// a 520px tall panel fills about 70% of the screen height on any phone
+const baseDist = () => 520 / (1.4 * Math.tan(camera.fov * D2R / 2));
+function place(p) {
+  const r = baseDist() * S.dist, y = p.yaw * D2R, x = p.pitch * D2R;
+  p.obj.position.set(-Math.sin(y) * r * Math.cos(x), r * Math.sin(x), -Math.cos(y) * r * Math.cos(x));
+  p.obj.lookAt(0, 0, 0);
+  p.obj.scale.setScalar(p.scale);
+}
+function freeSpot(v) {
+  // shift new panel sideways if it would overlap an open one
+  let yaw = v.yaw;
+  for (let i = 0; i < 8; i++) {
+    const hit = [...panels.values()].some(p => Math.abs(((p.yaw - yaw + 540) % 360) - 180) < 30 && Math.abs(p.pitch - v.pitch) < 20);
+    if (!hit) break;
+    yaw += (i % 2 ? -1 : 1) * 42 * (i + 1);
+  }
+  return yaw;
+}
+function openApp(id, opts = {}) {
+  const app = APPS[id]; if (!app) return;
+  if (panels.has(id)) { const p = panels.get(id); if (!opts.restore) bringHere(p); return p; }
+  const el = h(`<div class="panel pop" style="--w:${app.w}px;--h:${app.h}px">
+    <div class="ph"><div class="grip"></div><span class="ic">${app.icon}</span><span class="t">${esc(app.title)}</span>
+      <button class="hb" data-act="smaller" title="Smaller">−</button><button class="hb" data-act="bigger" title="Bigger">+</button>
+      <button class="hb" data-act="here" title="Bring here">⤓</button><button class="hb x" data-act="close" title="Close">✕</button></div>
+    <div class="pb ${app.noPad ? 'np' : ''}"></div></div>`);
+  const obj = new CSS3DObject(el);
+  world.add(obj);
+  const saved = layout.pos[id];
+  const v = viewDir();
+  const p = {id, app, el, obj, body: el.querySelector('.pb'), scale: saved?.scale ?? 1, state: {}};
+  if (opts.restore && saved) { p.yaw = saved.yaw; p.pitch = saved.pitch; }
+  else { p.pitch = clamp(v.pitch, -35, 45); p.yaw = freeSpot({yaw: v.yaw, pitch: p.pitch}); }
+  panels.set(id, p);
+  place(p);
+  el.querySelector('.ph').addEventListener('click', e => {
+    const a = e.target.closest('[data-act]')?.dataset.act; if (!a) return;
+    if (a === 'close') closeApp(id);
+    else if (a === 'here') bringHere(p);
+    else { p.scale = clamp(p.scale * (a === 'bigger' ? 1.15 : 1 / 1.15), 0.5, 2.2); place(p); saveLayout(); }
+  });
+  setTimeout(() => el.classList.remove('pop'), 400);
+  try { app.mount(p.body, p); } catch (err) { console.error(err); p.body.textContent = 'App error: ' + err.message; }
+  saveLayout();
+  if (!opts.restore) tick(700, .07);
+  return p;
+}
+function closeApp(id) {
+  const p = panels.get(id); if (!p) return;
+  try { p.app.unmount && p.app.unmount(p); } catch (e) { console.error(e); }
+  world.remove(p.obj); p.el.remove(); panels.delete(id);
+  saveLayout(); tick(400, .06);
+}
+function bringHere(p) {
+  const v = viewDir(); p.yaw = v.yaw; p.pitch = clamp(v.pitch, -60, 70); place(p);
+  p.el.classList.remove('pop'); void p.el.offsetWidth; p.el.classList.add('pop');
+  saveLayout();
+}
+
+/* ---------- dock ---------- */
+const DOCK = ['home', 'youtube', 'web', 'weather', 'clock', 'notes', 'draw', 'photos', 'sound', 'game', 'cast', 'settings'];
+function buildDock() {
+  const d = $('#dock'); d.innerHTML = '';
+  DOCK.forEach((id, i) => {
+    if (i === 1) d.appendChild(h('<div class="dsep"></div>'));
+    const b = h(`<button class="dk" data-app="${id}" title="${esc(APPS[id].title)}">${APPS[id].icon}</button>`);
+    b.addEventListener('click', () => panels.has(id) ? bringHere(panels.get(id)) : openApp(id));
+    d.appendChild(b);
+  });
+}
+function refreshDock() { $$('.dk').forEach(b => b.classList.toggle('open', panels.has(b.dataset.app))); }
+
+/* ---------- hand tracking ---------- */
+const video = $('#cam'), cur = $('#cursor'), skel = $('#skel').getContext('2d');
+let landmarker = null, lastVT = -1, handSeen = 0;
+const C = {x: innerWidth / 2, y: innerHeight / 2, tx: 0, ty: 0, vis: false, pinch: false, hover: null, drag: null, lastPinch: 0};
+const HAND = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[0,17],[17,18],[18,19],[19,20]];
+
+async function initHands() {
+  const mp = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14');
+  const fs = await mp.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+  const opts = d => ({baseOptions: {modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate: d},
+    runningMode: 'VIDEO', numHands: 1, minHandDetectionConfidence: .6, minHandPresenceConfidence: .55, minTrackingConfidence: .55});
+  try { landmarker = await mp.HandLandmarker.createFromOptions(fs, opts('GPU')); }
+  catch (e) { console.warn('GPU delegate failed, using CPU', e); landmarker = await mp.HandLandmarker.createFromOptions(fs, opts('CPU')); }
+}
+
+function videoToScreen(nx, ny) {
+  const vw = video.videoWidth || 1280, vh = video.videoHeight || 720, W = innerWidth, H = innerHeight;
+  const s = Math.max(W / vw, H / vh), dw = vw * s, dh = vh * s;
+  return [(W - dw) / 2 + nx * dw, (H - dh) / 2 + ny * dh];
+}
+function processHands(now) {
+  if (!landmarker || video.readyState < 2 || video.currentTime === lastVT) return;
+  lastVT = video.currentTime;
+  let res;
+  try { res = landmarker.detectForVideo(video, now); } catch (e) { return; }
+  const lm = res.landmarks && res.landmarks[0];
+  const dpr = devicePixelRatio;
+  skel.clearRect(0, 0, skel.canvas.width, skel.canvas.height);
+  if (!lm) { if (now - handSeen > 280) lostHand(); return; }
+  handSeen = now;
+  const vw = video.videoWidth, vh = video.videoHeight;
+  const dist = (a, b) => Math.hypot((lm[a].x - lm[b].x) * vw, (lm[a].y - lm[b].y) * vh);
+  const size = (dist(0, 9) + dist(5, 17)) / 2 || 1;
+  const ratio = dist(4, 8) / size;
+  // pinch hysteresis: separate on/off thresholds stop flicker
+  const wasPinch = C.pinch;
+  const isPinch = wasPinch ? ratio < 0.42 : ratio < 0.27;
+  // aim point: between thumb and index tips, steady while pinching
+  let [sx, sy] = videoToScreen((lm[4].x + lm[8].x) / 2, (lm[4].y + lm[8].y) / 2);
+  const W = innerWidth, H = innerHeight;
+  sx = clamp(W / 2 + (sx - W / 2) * S.reach, 0, W);
+  sy = clamp(H / 2 + (sy - H / 2) * S.reach, 0, H);
+  if (!C.vis) { C.x = sx; C.y = sy; }
+  // adaptive smoothing (one-euro style): slow moves filtered more, fast moves follow
+  const d = Math.hypot(sx - C.x, sy - C.y);
+  let a = clamp(0.06 + d / 160, 0.06, 1) * (1 - S.smooth * 0.75) + (1 - S.smooth) * 0.1;
+  if (isPinch && C.drag?.type !== 'draw') a *= 0.85;
+  a = clamp(a, 0.05, 1);
+  C.x += (sx - C.x) * a; C.y += (sy - C.y) * a;
+  C.vis = true; cur.classList.add('vis');
+  $('#hDot').classList.add('on'); $('#hHand').textContent = isPinch ? 'Pinch' : 'Hand';
+  if (isPinch && !wasPinch && now - C.lastPinch > 120) { C.pinch = true; C.lastPinch = now; pressStart(C.x, C.y, 'hand'); }
+  else if (!isPinch && wasPinch) { C.pinch = false; pressEnd('hand'); }
+  if (C.pinch) pressMove(C.x, C.y, 'hand');
+  cur.classList.toggle('pinch', C.pinch);
+  if (S.skeleton) {
+    skel.lineWidth = 3 * dpr; skel.strokeStyle = 'rgba(255,255,255,.75)'; skel.lineCap = 'round';
+    const pts = lm.map(p => videoToScreen(p.x, p.y));
+    skel.beginPath();
+    for (const [i, j] of HAND) { skel.moveTo(pts[i][0] * dpr, pts[i][1] * dpr); skel.lineTo(pts[j][0] * dpr, pts[j][1] * dpr); }
+    skel.stroke();
+    skel.fillStyle = S.accent;
+    for (const k of [4, 8]) { skel.beginPath(); skel.arc(pts[k][0] * dpr, pts[k][1] * dpr, 6 * dpr, 0, 6.283); skel.fill(); }
+  }
+}
+function lostHand() {
+  if (!C.vis) return;
+  C.vis = false; cur.classList.remove('vis', 'pinch', 'over');
+  if (C.pinch) { C.pinch = false; pressEnd('hand'); }
+  setHover(null);
+  $('#hDot').classList.remove('on'); $('#hHand').textContent = 'No hand';
+}
+
+/* ---------- interaction (hand + touch share this) ---------- */
+const CLICKABLE = 'button,[data-act],[data-app],input,textarea,select,a,.tile,.clickable,.bub,.sw,.acc-sw,img[data-i]';
+function hit(x, y) {
+  const el = document.elementFromPoint(x, y);
+  if (!el || el === document.documentElement || el === document.body || el.id === 'world') return null;
+  return el;
+}
+function setHover(el) {
+  if (C.hover === el) return;
+  if (C.hover) C.hover.classList.remove('hov');
+  C.hover = el;
+  if (el) { el.classList.add('hov'); tick(1800, .015, .02); }
+  cur.classList.toggle('over', !!el);
+}
+function scrollParent(el) {
+  while (el && el !== document.body) {
+    if (el.scrollHeight > el.clientHeight + 4 && /(auto|scroll)/.test(getComputedStyle(el).overflowY)) return el;
+    el = el.parentElement;
+  }
+  return null;
+}
+function panelOf(el) { const pe = el && el.closest('.panel'); if (!pe) return null; for (const p of panels.values()) if (p.el === pe) return p; return null; }
+
+function pressStart(x, y, src) {
+  const el = hit(x, y); const p = panelOf(el);
+  C.drag = null;
+  const range = el && el.closest('input[type=range]');
+  const canvas = el && el.closest('canvas.draw-c');
+  const head = el && el.closest('.ph');
+  const click = el && el.closest(CLICKABLE);
+  if (canvas && src === 'hand') { C.drag = {type: 'draw', canvas}; canvas.dispatchEvent(new CustomEvent('hdraw', {detail: {phase: 'start', x, y}})); return; }
+  if (range && src === 'hand') { C.drag = {type: 'range', el: range}; setRange(range, x); return; }
+  if (head && !el.closest('[data-act]') && p) {
+    C.drag = {type: 'move', p, sx: x, sy: y, yaw: p.yaw, pitch: p.pitch};
+    p.el.classList.add('grab'); buzz(15); tick(500, .05); return;
+  }
+  if (click && src === 'hand') {
+    if (click.matches('input:not([type=range]),textarea,select')) click.focus();
+    else click.click();
+    tick(1100, .05, .06); buzz(10);
+    click.animate([{transform: 'scale(.93)'}, {transform: 'scale(1)'}], {duration: 160});
+    C.drag = {type: 'none'}; return;
+  }
+  if (p && src === 'hand') { const sc = scrollParent(el); if (sc) { C.drag = {type: 'scroll', el: sc, sy: y, st: sc.scrollTop}; return; } }
+  if (!p && !click && (!haveGyro || locked)) { C.drag = {type: 'look', sx: x, sy: y, yaw: lookYaw, pitch: lookPitch}; }
+}
+function pressMove(x, y, src) {
+  const d = C.drag; if (!d) return;
+  if (d.type === 'move') {
+    d.p.yaw = d.yaw - (x - d.sx) * hfov() / innerWidth;
+    d.p.pitch = clamp(d.pitch - (y - d.sy) * camera.fov / innerHeight, -70, 75);
+    place(d.p);
+  } else if (d.type === 'scroll') d.el.scrollTop = d.st - (y - d.sy) * 1.4;
+  else if (d.type === 'range') setRange(d.el, x);
+  else if (d.type === 'draw') d.canvas.dispatchEvent(new CustomEvent('hdraw', {detail: {phase: 'move', x, y}}));
+  else if (d.type === 'look') {
+    lookYaw = d.yaw + (x - d.sx) * hfov() / innerWidth;
+    lookPitch = clamp(d.pitch + (y - d.sy) * camera.fov / innerHeight, -80, 80);
+  }
+}
+function pressEnd() {
+  const d = C.drag; C.drag = null; if (!d) return;
+  if (d.type === 'move') { d.p.el.classList.remove('grab'); saveLayout(); tick(650, .05); }
+  if (d.type === 'draw') d.canvas.dispatchEvent(new CustomEvent('hdraw', {detail: {phase: 'end'}}));
+}
+function setRange(el, x) {
+  const r = el.getBoundingClientRect(); if (!r.width) return;
+  const f = clamp((x - r.left) / r.width, 0, 1), mn = +el.min || 0, mx = +el.max || 100, st = +el.step || 1;
+  const v = Math.round((mn + f * (mx - mn)) / st) * st;
+  if (+el.value !== v) { el.value = v; el.dispatchEvent(new Event('input', {bubbles: true})); }
+}
+// touch / mouse: native clicks still work; we add panel moving and look-drag
+let touchId = null;
+addEventListener('pointerdown', e => {
+  if (!document.body.classList.contains('running') || touchId !== null) return;
+  const el = e.target;
+  if (el.closest('#hud') || el.closest('canvas.draw-c')) return;
+  const head = el.closest('.ph'), inPanel = el.closest('.panel');
+  if ((head && !el.closest('[data-act]')) || !inPanel) { touchId = e.pointerId; pressStart(e.clientX, e.clientY, 'touch'); }
+});
+addEventListener('pointermove', e => { if (e.pointerId === touchId) pressMove(e.clientX, e.clientY, 'touch'); });
+const endTouch = e => { if (e.pointerId === touchId) { touchId = null; pressEnd('touch'); } };
+addEventListener('pointerup', endTouch); addEventListener('pointercancel', endTouch);
+addEventListener('keydown', e => {
+  if (e.target.matches('input,textarea')) return;
+  const k = {ArrowLeft: [5, 0], ArrowRight: [-5, 0], ArrowUp: [0, 4], ArrowDown: [0, -4]}[e.key];
+  if (k && !haveGyro) { lookYaw += k[0]; lookPitch = clamp(lookPitch + k[1], -80, 80); }
+  if (e.key === 'r') recenter();
+});
+
+/* ---------- main loop ---------- */
+let fpsN = 0, fpsT = 0;
+function loop(now) {
+  requestAnimationFrame(loop);
+  updateCamera();
+  if (S.env === 'space') drawSpace(now);
+  if (S.tracking !== false) processHands(now);
+  if (C.vis) {
+    cur.style.transform = `translate3d(${C.x}px,${C.y}px,0)`;
+    if (!C.pinch || C.drag?.type === 'none') setHover(C.drag?.type === 'none' ? C.hover : (hit(C.x, C.y)?.closest(CLICKABLE) || null));
+  }
+  for (const p of panels.values()) p.app.frame && p.app.frame(p, now);
+  renderer.render(scene, camera);
+  fpsN++;
+  if (now - fpsT > 1000) { $('#hFps').textContent = fpsN + ' fps'; fpsN = 0; fpsT = now; }
+}
+
+/* ---------- HUD ---------- */
+function hudClock() { $('#hTime').textContent = new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}); }
+async function hudBattery() {
+  try { const b = await navigator.getBattery(); const u = () => $('#hBat').textContent = (b.charging ? '⚡' : '🔋') + Math.round(b.level * 100) + '%'; u(); b.addEventListener('levelchange', u); b.addEventListener('chargingchange', u); }
+  catch { $('#hBat').textContent = ''; }
+}
+$('#bRecenter').onclick = () => recenter();
+$('#bLock').onclick = () => { locked = !locked; $('#bLock').classList.toggle('on', locked); toast(locked ? '🔒 View locked' : '🔓 View unlocked'); if (!locked && haveGyro) gyroInit = false; };
+$('#bEnv').onclick = () => { const order = ['pass', 'dim', 'space']; S.env = order[(order.indexOf(S.env) + 1) % 3]; saveSettings(); applyTheme(); toast({pass: '📷 Passthrough', dim: '🌗 Dimmed', space: '🌌 Space'}[S.env]); };
+$('#bFull').onclick = () => document.fullscreenElement ? document.exitFullscreen() : goFull();
+async function goFull() {
+  try { await document.documentElement.requestFullscreen({navigationUI: 'hide'}); } catch {}
+  try { await screen.orientation.lock('landscape'); } catch {}
+}
+let wake = null;
+async function keepAwake() { try { wake = await navigator.wakeLock.request('screen'); } catch {} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && document.body.classList.contains('running')) keepAwake(); });
+
+/* ---------- start ---------- */
+$('#go').addEventListener('click', async () => {
+  const st = $('#status'), go = $('#go');
+  go.disabled = true;
+  audio();
+  if (!window.isSecureContext) { st.textContent = '⚠️ Open this page over HTTPS. Camera is blocked on http.'; go.disabled = false; return; }
+  try { if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission(); } catch {}
+  goFull(); keepAwake();
+  st.textContent = 'Starting camera…';
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({audio: false, video: {facingMode: {ideal: 'environment'}, width: {ideal: 1280}, height: {ideal: 720}, frameRate: {ideal: 30}}});
+    video.srcObject = stream; await video.play();
+  } catch (e) {
+    st.textContent = '⚠️ Camera blocked: ' + (e.name || e.message) + '. Allow camera and try again.'; go.disabled = false; return;
+  }
+  st.textContent = 'Loading hand tracking…';
+  let handsOk = true;
+  try { await initHands(); } catch (e) { console.error(e); handsOk = false; }
+  $('#start').remove();
+  document.body.classList.add('running', 'wantland');
+  $('#hud').hidden = false;
+  buildDock(); hudClock(); setInterval(hudClock, 10000); hudBattery();
+  setTimeout(() => {
+    if (!haveGyro) toast('No motion sensor: drag the background to look around', 3500);
+    recenter(true);
+    for (const id of layout.open) if (APPS[id]) openApp(id, {restore: true});
+    if (!panels.size) openApp('home');
+    if (!handsOk) toast('⚠️ Hand tracking failed to load. Touch still works.', 4000);
+    else toast('✋ Show your hand. Pinch to click.', 3000);
+  }, 450);
+  requestAnimationFrame(loop);
+});
+
+/* ==================================================================
+   APPS
+   ================================================================== */
+const WMO = {0:['☀️','Clear'],1:['🌤️','Mostly clear'],2:['⛅','Partly cloudy'],3:['☁️','Cloudy'],45:['🌫️','Fog'],48:['🌫️','Fog'],51:['🌦️','Drizzle'],53:['🌦️','Drizzle'],55:['🌦️','Drizzle'],61:['🌧️','Rain'],63:['🌧️','Rain'],65:['🌧️','Heavy rain'],66:['🌧️','Freezing rain'],67:['🌧️','Freezing rain'],71:['🌨️','Snow'],73:['🌨️','Snow'],75:['🌨️','Snow'],77:['🌨️','Snow'],80:['🌦️','Showers'],81:['🌧️','Showers'],82:['⛈️','Heavy showers'],95:['⛈️','Thunderstorm'],96:['⛈️','Thunderstorm'],99:['⛈️','Thunderstorm']};
+function getLoc() {
+  return new Promise(res => {
+    const fb = {lat: 11.05, lon: 76.07, name: 'Malappuram', fallback: true};
+    if (!navigator.geolocation) return res(fb);
+    navigator.geolocation.getCurrentPosition(p => res({lat: p.coords.latitude, lon: p.coords.longitude}), () => res(fb), {timeout: 8000, maximumAge: 600000});
+  });
+}
+
+const APPS = {
+/* ---- Home ---- */
+home: {title: 'Home', icon: '🏠', w: 760, h: 520,
+  mount(b) {
+    const hr = new Date().getHours();
+    const greet = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
+    b.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:16px"><div><div style="font-size:28px;font-weight:700">${greet} 👋</div><div class="mut">Pinch an app to open it</div></div><button class="btn sm" data-x="recenter">🎯 Recenter</button></div><div class="grid"></div>`;
+    const g = b.querySelector('.grid');
+    for (const [id, a] of Object.entries(APPS)) {
+      if (id === 'home') continue;
+      const t = h(`<div class="tile" data-app="${id}"><div class="ti">${a.icon}</div><span>${esc(a.title)}</span></div>`);
+      t.addEventListener('click', () => openApp(id)); g.appendChild(t);
+    }
+    b.querySelector('[data-x=recenter]').onclick = () => recenter();
+  }},
+
+/* ---- YouTube ---- */
+youtube: {title: 'YouTube', icon: '▶️', w: 960, h: 700, noPad: true,
+  mount(b, p) {
+    const recent = store.get('yt_recent', [{id: 'jfKfPfyJRdk', t: 'Lofi radio'}]);
+    b.innerHTML = `<div class="yt-wrap"><div class="yt-empty">Paste a YouTube link below and pinch Play</div></div>
+      <div style="padding:14px" class="col">
+        <div class="row"><input class="inp" placeholder="YouTube link or video ID"><button class="btn pri" data-x="load">Play</button></div>
+        <div class="row"><button class="btn sm" data-x="back">⏪ 10s</button><button class="btn sm" data-x="pp">⏯ Play/Pause</button><button class="btn sm" data-x="fwd">10s ⏩</button><button class="btn sm" data-x="mute">🔇 Unmute</button><span style="flex:1"></span><span class="mut" data-x="time"></span></div>
+        <div class="row" data-x="recent"></div></div>`;
+    const wrap = b.querySelector('.yt-wrap'), inp = b.querySelector('input'), S2 = p.state;
+    S2.cur = 0; S2.muted = true; S2.playing = false;
+    const parse = s => { s = s.trim(); const m = s.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/); return m ? m[1] : (/^[\w-]{11}$/.test(s) ? s : null); };
+    const cmd = (func, args = []) => S2.ifr?.contentWindow?.postMessage(JSON.stringify({event: 'command', func, args}), '*');
+    const renderRecent = () => {
+      const r = b.querySelector('[data-x=recent]'); r.innerHTML = '<span class="lbl">Recent</span>';
+      store.get('yt_recent', recent).slice(0, 5).forEach(v => { const bt = h(`<button class="btn sm">${esc(v.t || v.id)}</button>`); bt.onclick = () => load(v.id); r.appendChild(bt); });
+    };
+    const load = id => {
+      if (!id) { toast('Not a valid YouTube link'); return; }
+      wrap.innerHTML = '';
+      const f = document.createElement('iframe');
+      f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+      f.src = `https://www.youtube.com/embed/${id}?enablejsapi=1&playsinline=1&rel=0&modestbranding=1&autoplay=1&mute=1&origin=${encodeURIComponent(location.origin)}`;
+      f.onload = () => { f.contentWindow.postMessage(JSON.stringify({event: 'listening', id: p.id}), '*'); };
+      wrap.appendChild(f); S2.ifr = f; S2.muted = true; S2.playing = true;
+      b.querySelector('[data-x=mute]').textContent = '🔇 Unmute';
+      const list = store.get('yt_recent', recent).filter(v => v.id !== id); list.unshift({id, t: id}); store.set('yt_recent', list.slice(0, 8));
+      renderRecent();
+    };
+    S2.onMsg = e => {
+      if (!S2.ifr || e.source !== S2.ifr.contentWindow) return;
+      let d; try { d = JSON.parse(e.data); } catch { return; }
+      const info = d.info || {};
+      if (typeof info.currentTime === 'number') S2.cur = info.currentTime;
+      if (typeof info.playerState === 'number') S2.playing = info.playerState === 1;
+      if (info.videoData?.title) {
+        const list = store.get('yt_recent', []); const it = list.find(v => v.id === info.videoData.video_id);
+        if (it && it.t !== info.videoData.title) { it.t = info.videoData.title.slice(0, 40); store.set('yt_recent', list); renderRecent(); }
+      }
+      if (typeof info.duration === 'number') S2.dur = info.duration;
+      const f = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+      b.querySelector('[data-x=time]').textContent = S2.dur ? `${f(S2.cur)} / ${f(S2.dur)}` : '';
+    };
+    addEventListener('message', S2.onMsg);
+    b.querySelector('[data-x=load]').onclick = () => load(parse(inp.value));
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') load(parse(inp.value)); });
+    b.querySelector('[data-x=pp]').onclick = () => { cmd(S2.playing ? 'pauseVideo' : 'playVideo'); S2.playing = !S2.playing; };
+    b.querySelector('[data-x=back]').onclick = () => cmd('seekTo', [Math.max(0, S2.cur - 10), true]);
+    b.querySelector('[data-x=fwd]').onclick = () => cmd('seekTo', [S2.cur + 10, true]);
+    b.querySelector('[data-x=mute]').onclick = e => { S2.muted = !S2.muted; cmd(S2.muted ? 'mute' : 'unMute'); if (!S2.muted) cmd('setVolume', [100]); e.currentTarget.textContent = S2.muted ? '🔇 Unmute' : '🔊 Mute'; };
+    renderRecent();
+  },
+  unmount(p) { removeEventListener('message', p.state.onMsg); }},
+
+/* ---- Web (Wikipedia) ---- */
+web: {title: 'Wikipedia', icon: '🌐', w: 860, h: 640, noPad: true,
+  mount(b, p) {
+    p.state.lang = store.get('wiki_lang', 'en');
+    b.innerHTML = `<div style="display:flex;flex-direction:column;height:100%"><div class="row" style="padding:12px">
+      <input class="inp" placeholder="Search Wikipedia"><button class="btn pri" data-x="go">Search</button><button class="btn sm" data-x="lang"></button><button class="btn sm" data-x="home">🏠</button></div>
+      <div style="flex:1;min-height:0"><iframe referrerpolicy="no-referrer"></iframe></div></div>`;
+    const f = b.querySelector('iframe'), inp = b.querySelector('input'), lb = b.querySelector('[data-x=lang]');
+    const base = () => `https://${p.state.lang}.m.wikipedia.org`;
+    const setLang = () => lb.textContent = p.state.lang === 'en' ? 'EN → മല' : 'മല → EN';
+    const go = () => { const q = inp.value.trim(); f.src = q ? `${base()}/w/index.php?search=${encodeURIComponent(q)}` : `${base()}/wiki/Main_Page`; };
+    b.querySelector('[data-x=go]').onclick = go;
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+    lb.onclick = () => { p.state.lang = p.state.lang === 'en' ? 'ml' : 'en'; store.set('wiki_lang', p.state.lang); setLang(); go(); };
+    b.querySelector('[data-x=home]').onclick = () => { inp.value = ''; go(); };
+    setLang(); go();
+  }},
+
+/* ---- Weather ---- */
+weather: {title: 'Weather', icon: '🌤️', w: 620, h: 500,
+  mount(b, p) {
+    b.innerHTML = `<div class="mut">Loading weather…</div>`;
+    const load = async () => {
+      try {
+        const L = await getLoc();
+        const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${L.lat}&longitude=${L.lon}&current=temperature_2m,apparent_temperature,weather_code,relative_humidity_2m,wind_speed_10m&hourly=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=2&timezone=auto`);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const w = await r.json();
+        let name = L.name || '';
+        if (!name) { try { const g = await (await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${L.lat}&longitude=${L.lon}&localityLanguage=en`)).json(); name = g.city || g.locality || g.principalSubdivision || ''; } catch {} }
+        const c = w.current, [ic, tx] = WMO[c.weather_code] || ['🌡️', ''];
+        const nowI = w.hourly.time.findIndex(t => new Date(t) >= new Date(Date.now() - 3600e3));
+        const hours = w.hourly.time.slice(Math.max(0, nowI), Math.max(0, nowI) + 12).map((t, i) => {
+          const k = Math.max(0, nowI) + i; return `<div class="card"><div class="mut">${new Date(t).toLocaleTimeString([], {hour: 'numeric'})}</div><div style="font-size:24px">${(WMO[w.hourly.weather_code[k]] || ['🌡️'])[0]}</div><b>${Math.round(w.hourly.temperature_2m[k])}°</b></div>`;
+        }).join('');
+        b.innerHTML = `<div class="row" style="justify-content:space-between"><div><div class="lbl">📍 ${esc(name || 'Your location')}${L.fallback ? ' (default)' : ''}</div>
+          <div class="row" style="gap:16px;margin-top:6px"><span style="font-size:72px">${ic}</span><div><div class="big">${Math.round(c.temperature_2m)}°</div><div class="mut" style="font-size:18px">${tx} · feels ${Math.round(c.apparent_temperature)}°</div></div></div></div>
+          <button class="btn sm" data-x="r">↻</button></div>
+          <div class="row" style="margin:14px 0"><div class="card">💧 ${c.relative_humidity_2m}%</div><div class="card">💨 ${Math.round(c.wind_speed_10m)} km/h</div><div class="card">⬆ ${Math.round(w.daily.temperature_2m_max[0])}° ⬇ ${Math.round(w.daily.temperature_2m_min[0])}°</div><div class="card">☔ ${w.daily.precipitation_probability_max[0] ?? 0}%</div></div>
+          <div class="wx-h">${hours}</div>`;
+        b.querySelector('[data-x=r]').onclick = load;
+      } catch (e) { b.innerHTML = `<div class="col"><div>⚠️ Could not load weather (${esc(e.message)})</div><button class="btn" data-x="r">Try again</button></div>`; b.querySelector('[data-x=r]').onclick = load; }
+    };
+    load(); p.state.iv = setInterval(load, 15 * 60e3);
+  },
+  unmount(p) { clearInterval(p.state.iv); }},
+
+/* ---- Clock ---- */
+clock: {title: 'Clock', icon: '🕐', w: 640, h: 400,
+  mount(b, p) {
+    const zones = [['Kerala', 'Asia/Kolkata'], ['Dubai', 'Asia/Dubai'], ['London', 'Europe/London'], ['New York', 'America/New_York']];
+    b.innerHTML = `<div style="text-align:center"><div class="big" data-x="t" style="font-size:96px"></div><div class="mut" data-x="d" style="font-size:20px;margin:6px 0 18px"></div></div>
+      <div class="wclk">${zones.map(z => `<div class="card"><div class="lbl">${z[0]}</div><b data-z="${z[1]}"></b></div>`).join('')}</div>`;
+    const up = () => {
+      const n = new Date();
+      b.querySelector('[data-x=t]').textContent = n.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', second: '2-digit'});
+      b.querySelector('[data-x=d]').textContent = n.toLocaleDateString([], {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
+      $$('[data-z]', b).forEach(e => { try { e.textContent = n.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', timeZone: e.dataset.z}); } catch {} });
+    };
+    up(); p.state.iv = setInterval(up, 1000);
+  },
+  unmount(p) { clearInterval(p.state.iv); }},
+
+/* ---- Timer ---- */
+timer: {title: 'Timer', icon: '⏱️', w: 600, h: 440,
+  mount(b, p) {
+    const s = p.state; s.mode = 'sw'; s.run = false; s.acc = 0; s.t0 = 0; s.target = 300e3;
+    b.innerHTML = `<div class="row" style="justify-content:center;margin-bottom:10px"><button class="btn sm on" data-m="sw">Stopwatch</button><button class="btn sm" data-m="cd">Countdown</button></div>
+      <div class="big" data-x="v" style="text-align:center;font-size:92px;font-variant-numeric:tabular-nums;margin:10px 0"></div>
+      <div class="row" data-x="pre" style="justify-content:center;display:none"><button class="btn sm" data-p="60">1 min</button><button class="btn sm" data-p="300">5 min</button><button class="btn sm" data-p="600">10 min</button><button class="btn sm" data-p="1500">25 min</button></div>
+      <div class="row" style="justify-content:center;margin-top:14px"><button class="btn pri" data-x="ss">Start</button><button class="btn" data-x="rs">Reset</button></div>`;
+    const el = sel => b.querySelector(sel);
+    const elapsed = () => s.acc + (s.run ? performance.now() - s.t0 : 0);
+    const fmt = ms => { ms = Math.max(0, ms); const m = Math.floor(ms / 60000), sec = Math.floor(ms / 1000) % 60, cs = Math.floor(ms / 10) % 100; return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}${s.mode === 'sw' ? '.' + String(cs).padStart(2, '0') : ''}`; };
+    s.render = () => {
+      if (s.mode === 'cd') {
+        const left = s.target - elapsed();
+        if (s.run && left <= 0) { s.run = false; s.acc = s.target; el('[data-x=ss]').textContent = 'Start'; toast('⏰ Time is up!', 4000); for (let i = 0; i < 4; i++) setTimeout(() => tick(880, .25, .12), i * 350); buzz(400); }
+        el('[data-x=v]').textContent = fmt(left);
+      } else el('[data-x=v]').textContent = fmt(elapsed());
+    };
+    const reset = () => { s.run = false; s.acc = 0; el('[data-x=ss]').textContent = 'Start'; s.render(); };
+    $$('[data-m]', b).forEach(x => x.onclick = () => { s.mode = x.dataset.m; $$('[data-m]', b).forEach(y => y.classList.toggle('on', y === x)); el('[data-x=pre]').style.display = s.mode === 'cd' ? 'flex' : 'none'; reset(); });
+    $$('[data-p]', b).forEach(x => x.onclick = () => { s.target = x.dataset.p * 1000; reset(); });
+    el('[data-x=ss]').onclick = () => { if (s.run) { s.acc = elapsed(); s.run = false; } else { if (s.mode === 'cd' && s.acc >= s.target) s.acc = 0; s.t0 = performance.now(); s.run = true; } el('[data-x=ss]').textContent = s.run ? 'Pause' : 'Start'; };
+    el('[data-x=rs]').onclick = reset;
+    s.render();
+  },
+  frame(p) { p.state.render && p.state.render(); }},
+
+/* ---- Notes ---- */
+notes: {title: 'Notes', icon: '📝', w: 680, h: 560,
+  mount(b, p) {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    b.innerHTML = `<div class="col" style="height:100%"><textarea class="inp" rows="6" placeholder="Type or dictate a note…"></textarea>
+      <div class="row"><button class="btn pri" data-x="save">💾 Save</button><button class="btn" data-x="mic" ${SR ? '' : 'disabled'}>🎤 Dictate</button><button class="btn sm" data-x="lang">EN</button><button class="btn sm" data-x="clr">Clear</button></div>
+      <div class="lbl">Saved notes</div><div class="notes-list"></div></div>`;
+    const ta = b.querySelector('textarea'), list = b.querySelector('.notes-list');
+    ta.value = store.get('note_draft', '');
+    ta.addEventListener('input', () => store.set('note_draft', ta.value));
+    let lang = 'en-IN';
+    const render = () => {
+      const notes = store.get('notes', []); list.innerHTML = notes.length ? '' : '<div class="mut">No notes yet</div>';
+      notes.forEach((n, i) => {
+        const it = h(`<div class="note-it"><button class="btn sm">${esc(n.t.slice(0, 60))}</button><button class="hb x">✕</button></div>`);
+        it.children[0].onclick = () => { ta.value = n.t; store.set('note_draft', n.t); };
+        it.children[1].onclick = () => { const a = store.get('notes', []); a.splice(i, 1); store.set('notes', a); render(); };
+        list.appendChild(it);
+      });
+    };
+    b.querySelector('[data-x=save]').onclick = () => { const t = ta.value.trim(); if (!t) return; const a = store.get('notes', []); a.unshift({t, d: Date.now()}); store.set('notes', a.slice(0, 50)); ta.value = ''; store.set('note_draft', ''); render(); toast('Note saved'); };
+    b.querySelector('[data-x=clr]').onclick = () => { ta.value = ''; store.set('note_draft', ''); };
+    b.querySelector('[data-x=lang]').onclick = e => { lang = lang === 'en-IN' ? 'ml-IN' : 'en-IN'; e.currentTarget.textContent = lang === 'en-IN' ? 'EN' : 'മല'; };
+    const mic = b.querySelector('[data-x=mic]');
+    mic.onclick = () => {
+      if (!SR) return;
+      if (p.state.rec) { p.state.rec.stop(); return; }
+      const r = new SR(); r.lang = lang; r.interimResults = false; r.continuous = false;
+      r.onresult = e => { const t = [...e.results].map(x => x[0].transcript).join(' '); ta.value = (ta.value ? ta.value + ' ' : '') + t; store.set('note_draft', ta.value); };
+      r.onerror = e => toast('Mic: ' + e.error);
+      r.onend = () => { p.state.rec = null; mic.textContent = '🎤 Dictate'; mic.classList.remove('on'); };
+      p.state.rec = r; r.start(); mic.textContent = '⏹ Stop'; mic.classList.add('on');
+    };
+    render();
+  },
+  unmount(p) { try { p.state.rec && p.state.rec.stop(); } catch {} }},
+
+/* ---- Calculator ---- */
+calc: {title: 'Calculator', icon: '🧮', w: 460, h: 600,
+  mount(b) {
+    const keys = ['C', '(', ')', '÷', '7', '8', '9', '×', '4', '5', '6', '−', '1', '2', '3', '+', '0', '.', '⌫', '='];
+    b.innerHTML = `<div class="calc-d">0</div><div class="calc-g">${keys.map(k => `<button class="btn ${k === '=' ? 'pri' : ''}" data-k="${k}">${k}</button>`).join('')}</div>`;
+    const d = b.querySelector('.calc-d'); let ex = '';
+    const show = () => d.textContent = ex || '0';
+    b.querySelector('.calc-g').addEventListener('click', e => {
+      const k = e.target.closest('[data-k]')?.dataset.k; if (!k) return;
+      if (k === 'C') ex = '';
+      else if (k === '⌫') ex = ex.slice(0, -1);
+      else if (k === '=') {
+        const js = ex.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
+        if (!/^[\d+\-*/.() ]+$/.test(js)) { ex = ''; show(); return; }
+        try { const v = Function('"use strict";return (' + js + ')')(); ex = Number.isFinite(v) ? String(+v.toPrecision(12)) : 'Error'; } catch { ex = 'Error'; }
+      } else { if (ex === 'Error') ex = ''; ex += k; }
+      show();
+    });
+  }},
+
+/* ---- Air Draw ---- */
+draw: {title: 'Air Draw', icon: '🎨', w: 820, h: 600,
+  mount(b, p) {
+    const cols = ['#ffffff', '#38e1ff', '#8b5cff', '#ff5fd2', '#ffd23f', '#3dffa8', '#ff4d4d'];
+    b.innerHTML = `<div class="col" style="height:100%"><div class="row">${cols.map((c, i) => `<div class="sw ${i ? '' : 'on'}" data-c="${c}" style="background:${c}"></div>`).join('')}
+      <span style="flex:1"></span><button class="btn sm" data-x="sz">● Medium</button><button class="btn sm" data-x="undo">↶ Undo</button><button class="btn sm" data-x="clr">Clear</button><button class="btn sm" data-x="save">⬇ Save</button></div>
+      <div style="flex:1;min-height:0"><canvas class="draw-c"></canvas></div><div class="mut" style="font-size:14px">Pinch and move to draw. Touch also works.</div></div>`;
+    const cv = b.querySelector('canvas'), ctx = cv.getContext('2d'), s = p.state;
+    s.color = cols[0]; s.size = 8; s.strokes = []; s.curS = null;
+    const W = 1600, H = 1000; cv.width = W; cv.height = H;
+    const redraw = () => {
+      ctx.clearRect(0, 0, W, H); ctx.lineCap = ctx.lineJoin = 'round';
+      for (const st of s.strokes) {
+        ctx.strokeStyle = st.c; ctx.lineWidth = st.w; ctx.shadowColor = st.c; ctx.shadowBlur = st.w * 1.5;
+        ctx.beginPath(); st.p.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); if (st.p.length === 1) ctx.lineTo(st.p[0][0] + .1, st.p[0][1]); ctx.stroke();
+      }
+      ctx.shadowBlur = 0;
+    };
+    const toLocal = (x, y) => { const r = cv.getBoundingClientRect(); return [(x - r.left) / r.width * W, (y - r.top) / r.height * H]; };
+    const start = (x, y) => { s.curS = {c: s.color, w: s.size * 2, p: [toLocal(x, y)]}; s.strokes.push(s.curS); redraw(); };
+    const move = (x, y) => { if (!s.curS) return; const q = toLocal(x, y), l = s.curS.p[s.curS.p.length - 1]; if (Math.hypot(q[0] - l[0], q[1] - l[1]) > 2) { s.curS.p.push([(l[0] + q[0]) / 2, (l[1] + q[1]) / 2]); s.curS.p.push(q); redraw(); } };
+    const end = () => { s.curS = null; };
+    cv.addEventListener('hdraw', e => { const d = e.detail; if (d.phase === 'start') start(d.x, d.y); else if (d.phase === 'move') move(d.x, d.y); else end(); });
+    cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); start(e.clientX, e.clientY); });
+    cv.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') move(e.clientX, e.clientY); });
+    cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+    $$('.sw', b).forEach(sw => sw.onclick = () => { s.color = sw.dataset.c; $$('.sw', b).forEach(x => x.classList.toggle('on', x === sw)); });
+    const sizes = [[4, '• Thin'], [8, '● Medium'], [16, '⬤ Thick']];
+    b.querySelector('[data-x=sz]').onclick = e => { const i = (sizes.findIndex(z => z[0] === s.size) + 1) % 3; s.size = sizes[i][0]; e.currentTarget.textContent = sizes[i][1]; };
+    b.querySelector('[data-x=undo]').onclick = () => { s.strokes.pop(); redraw(); };
+    b.querySelector('[data-x=clr]').onclick = () => { s.strokes = []; redraw(); };
+    b.querySelector('[data-x=save]').onclick = () => { const a = document.createElement('a'); a.download = 'alvimio-drawing.png'; a.href = cv.toDataURL('image/png'); a.click(); };
+  }},
+
+/* ---- Photos ---- */
+photos: {title: 'Photos', icon: '📸', w: 720, h: 520,
+  mount(b, p) {
+    p.state.shots = p.state.shots || [];
+    b.innerHTML = `<div class="row" style="margin-bottom:14px"><button class="btn pri" data-x="snap">📸 Capture</button><button class="btn" data-x="t3">⏲ 3s timer</button><span class="mut" data-x="n"></span></div><div class="ph-grid"></div><div class="mut" style="margin-top:12px;font-size:14px">Pinch a photo to download it. Photos stay until you close this app.</div>`;
+    const grid = b.querySelector('.ph-grid');
+    const render = () => { grid.innerHTML = ''; p.state.shots.forEach((src, i) => { const im = h(`<img data-i="${i}" src="${src}" alt="photo">`); im.onclick = () => { const a = document.createElement('a'); a.download = `alvimio-${Date.now()}.jpg`; a.href = src; a.click(); toast('Downloading photo'); }; grid.appendChild(im); }); b.querySelector('[data-x=n]').textContent = p.state.shots.length + ' photos'; };
+    const snap = () => {
+      const c = document.createElement('canvas'); c.width = video.videoWidth; c.height = video.videoHeight;
+      if (!c.width) return toast('Camera not ready');
+      c.getContext('2d').drawImage(video, 0, 0);
+      p.state.shots.unshift(c.toDataURL('image/jpeg', .88)); p.state.shots = p.state.shots.slice(0, 16);
+      const f = $('#flash'); f.classList.add('go'); requestAnimationFrame(() => requestAnimationFrame(() => f.classList.remove('go')));
+      tick(2000, .08, .1); buzz(30); render();
+    };
+    b.querySelector('[data-x=snap]').onclick = snap;
+    b.querySelector('[data-x=t3]').onclick = () => { let n = 3; toast('3'); const iv = setInterval(() => { n--; if (n > 0) { toast(String(n)); tick(900, .05); } else { clearInterval(iv); snap(); } }, 1000); };
+    render();
+  }},
+
+/* ---- Ambient sound ---- */
+sound: {title: 'Ambient', icon: '🎧', w: 600, h: 440,
+  mount(b, p) {
+    const s = p.state;
+    b.innerHTML = `<div class="lbl" style="margin-bottom:10px">Relax or focus with generated sound</div><div class="row" data-x="b"></div>
+      <div class="set-r" style="margin-top:16px"><span>🔊 Volume</span><input type="range" min="0" max="100" value="${store.get('amb_vol', 50)}"></div><div class="mut" data-x="st">Off</div>`;
+    const kinds = {rain: '🌧️ Rain', ocean: '🌊 Ocean', brown: '🟤 Deep noise', wind: '🍃 Wind'};
+    const box = b.querySelector('[data-x=b]'), vol = b.querySelector('input');
+    const stop = () => { if (s.nodes) { try { s.src.stop(); s.lfo && s.lfo.stop(); } catch {} s.nodes.forEach(n => n.disconnect()); s.nodes = null; } s.kind = null; $$('[data-k]', b).forEach(x => x.classList.remove('on')); b.querySelector('[data-x=st]').textContent = 'Off'; };
+    s.stop = stop;
+    const play = k => {
+      stop(); const a = audio(), len = a.sampleRate * 3, buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
+      let last = 0; for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; if (k === 'brown' || k === 'ocean') { last = (last + .02 * w) / 1.02; d[i] = last * 3.5; } else d[i] = w; }
+      const src = a.createBufferSource(); src.buffer = buf; src.loop = true;
+      const f = a.createBiquadFilter(), g = a.createGain(), mg = a.createGain();
+      f.type = k === 'rain' ? 'highpass' : 'lowpass'; f.frequency.value = {rain: 900, ocean: 600, brown: 400, wind: 700}[k];
+      g.gain.value = vol.value / 100 * .6; mg.gain.value = 1;
+      src.connect(f).connect(mg).connect(g).connect(a.destination);
+      s.nodes = [src, f, mg, g];
+      if (k === 'ocean' || k === 'wind') { const l = a.createOscillator(), lg = a.createGain(); l.frequency.value = k === 'ocean' ? .12 : .25; lg.gain.value = .5; mg.gain.value = .5; l.connect(lg).connect(mg.gain); l.start(); s.lfo = l; s.nodes.push(l, lg); } else s.lfo = null;
+      src.start(); s.src = src; s.gain = g; s.kind = k;
+      b.querySelector(`[data-k=${k}]`).classList.add('on'); b.querySelector('[data-x=st]').textContent = 'Playing ' + kinds[k];
+    };
+    for (const [k, t] of Object.entries(kinds)) { const bt = h(`<button class="btn" data-k="${k}">${t}</button>`); bt.onclick = () => s.kind === k ? stop() : play(k); box.appendChild(bt); }
+    const stopBtn = h('<button class="btn sm">⏹ Stop</button>'); stopBtn.onclick = stop; box.appendChild(stopBtn);
+    vol.addEventListener('input', () => { store.set('amb_vol', +vol.value); if (s.gain) s.gain.gain.value = vol.value / 100 * .6; });
+  },
+  unmount(p) { p.state.stop && p.state.stop(); }},
+
+/* ---- Maps ---- */
+maps: {title: 'Maps', icon: '🗺️', w: 820, h: 600, noPad: true,
+  mount(b, p) {
+    b.innerHTML = `<div style="display:flex;flex-direction:column;height:100%"><div class="row" style="padding:12px"><button class="btn sm" data-x="me">📍 My location</button><button class="btn sm" data-z="-1">➖</button><button class="btn sm" data-z="1">➕</button><span class="mut" data-x="l"></span></div><div style="flex:1;min-height:0"><iframe></iframe></div></div>`;
+    const f = b.querySelector('iframe'), s = p.state; s.z = 0.03;
+    const show = () => { const {lat, lon} = s; f.src = `https://www.openstreetmap.org/export/embed.html?bbox=${lon - s.z * 1.6},${lat - s.z},${lon + s.z * 1.6},${lat + s.z}&layer=mapnik&marker=${lat},${lon}`; };
+    const me = async () => { b.querySelector('[data-x=l]').textContent = 'Locating…'; const L = await getLoc(); s.lat = L.lat; s.lon = L.lon; b.querySelector('[data-x=l]').textContent = L.fallback ? 'Default: Malappuram' : 'Your location'; show(); };
+    b.querySelector('[data-x=me]').onclick = me;
+    $$('[data-z]', b).forEach(x => x.onclick = () => { s.z = clamp(s.z * (x.dataset.z > 0 ? .5 : 2), .002, 3); if (s.lat != null) show(); });
+    me();
+  }},
+
+/* ---- Pinch Pop game ---- */
+game: {title: 'Pinch Pop', icon: '🫧', w: 760, h: 580,
+  mount(b, p) {
+    const s = p.state;
+    b.innerHTML = `<div class="col" style="height:100%"><div class="row"><button class="btn pri" data-x="go">▶ Start</button><span style="font-size:22px;font-weight:700" data-x="sc">Score 0</span><span class="mut" data-x="tm">30s</span><span style="flex:1"></span><span class="mut">Best <b data-x="best">${store.get('pop_best', 0)}</b></span></div><div class="game-a" style="flex:1"></div></div>`;
+    const area = b.querySelector('.game-a');
+    const end = () => { s.on = false; clearInterval(s.iv); clearInterval(s.sp); area.innerHTML = `<div class="yt-empty"><div><div style="font-size:48px">🏆</div><div style="font-size:26px;font-weight:700">Score ${s.score}</div></div></div>`; if (s.score > store.get('pop_best', 0)) { store.set('pop_best', s.score); b.querySelector('[data-x=best]').textContent = s.score; toast('🎉 New best score!'); } };
+    s.end = () => { clearInterval(s.iv); clearInterval(s.sp); };
+    const spawn = () => {
+      if (!s.on) return;
+      const r = area.getBoundingClientRect(), sz = 70 + Math.random() * 50;
+      const aw = area.clientWidth, ah = area.clientHeight;
+      const bb = h(`<div class="bub" style="width:${sz}px;height:${sz}px;left:${Math.random() * (aw - sz)}px;top:${Math.random() * (ah - sz)}px"></div>`);
+      bb.onclick = () => { if (!s.on) return; s.score += sz < 90 ? 3 : 1; b.querySelector('[data-x=sc]').textContent = 'Score ' + s.score; tick(600 + Math.random() * 600, .08, .08); bb.remove(); };
+      area.appendChild(bb); setTimeout(() => bb.remove(), 2200);
+      void r;
+    };
+    b.querySelector('[data-x=go]').onclick = () => {
+      s.end(); area.innerHTML = ''; s.score = 0; s.left = 30; s.on = true;
+      b.querySelector('[data-x=sc]').textContent = 'Score 0'; b.querySelector('[data-x=tm]').textContent = '30s';
+      s.sp = setInterval(spawn, 650); spawn();
+      s.iv = setInterval(() => { s.left--; b.querySelector('[data-x=tm]').textContent = s.left + 's'; if (s.left <= 0) end(); }, 1000);
+    };
+  },
+  unmount(p) { p.state.end && p.state.end(); }},
+
+/* ---- Cast receiver ---- */
+cast: {title: 'Laptop Cast', icon: '💻', w: 960, h: 640, noPad: true,
+  mount(b, p) {
+    const s = p.state;
+    b.innerHTML = `<div style="position:relative;height:100%"><video class="cast-v" playsinline autoplay muted></video>
+      <div class="col" data-x="info" style="position:absolute;inset:0;justify-content:center;align-items:center;text-align:center;padding:24px"><div class="lbl">Cast code</div><div class="cast-code" data-x="code">······</div>
+      <div class="mut" style="font-size:17px;max-width:600px">On your laptop open<br><b style="color:var(--ink)">${esc(location.origin + location.pathname.replace(/[^/]*$/, ''))}cast.html</b><br>enter this code and press Start. Both devices need internet; same Wi-Fi is fastest.</div><div class="mut" data-x="st">Connecting…</div></div>
+      <div class="row" style="position:absolute;left:12px;bottom:12px"><button class="btn sm" data-x="snd">🔇 Unmute</button><button class="btn sm" data-x="new">New code</button></div></div>`;
+    const v = b.querySelector('video'), st = b.querySelector('[data-x=st]');
+    const loadPeer = () => window.Peer ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+    const connect = async () => {
+      try { s.peer && s.peer.destroy(); } catch {}
+      b.querySelector('[data-x=info]').style.display = 'flex'; v.srcObject = null;
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      b.querySelector('[data-x=code]').textContent = code; st.textContent = 'Connecting…';
+      try { await loadPeer(); } catch { st.textContent = '⚠️ Could not load PeerJS'; return; }
+      const peer = new window.Peer('alvimio-vision-' + code); s.peer = peer;
+      peer.on('open', () => st.textContent = 'Waiting for laptop…');
+      peer.on('error', e => { if (e.type === 'unavailable-id') connect(); else st.textContent = '⚠️ ' + e.type; });
+      peer.on('call', call => {
+        call.answer();
+        call.on('stream', stream => { v.srcObject = stream; v.play().catch(() => {}); b.querySelector('[data-x=info]').style.display = 'none'; toast('💻 Laptop connected'); });
+        call.on('close', () => { b.querySelector('[data-x=info]').style.display = 'flex'; st.textContent = 'Cast ended. Waiting…'; });
+      });
+    };
+    b.querySelector('[data-x=snd]').onclick = e => { v.muted = !v.muted; e.currentTarget.textContent = v.muted ? '🔇 Unmute' : '🔊 Mute'; };
+    b.querySelector('[data-x=new]').onclick = connect;
+    connect();
+  },
+  unmount(p) { try { p.state.peer && p.state.peer.destroy(); } catch {} }},
+
+/* ---- Settings ---- */
+settings: {title: 'Settings', icon: '⚙️', w: 700, h: 620,
+  mount(b) {
+    const accents = [['#38e1ff', '#8b5cff'], ['#3dffa8', '#00b3ff'], ['#ff5fd2', '#8b5cff'], ['#ffd23f', '#ff6b3d'], ['#ffffff', '#9aa7ff']];
+    b.innerHTML = `<div class="col">
+      <div class="set-r"><span>Accent</span><div class="row">${accents.map(a => `<div class="acc-sw ${S.accent === a[0] ? 'on' : ''}" data-a="${a.join(',')}" style="background:linear-gradient(135deg,${a[0]},${a[1]})"></div>`).join('')}</div></div>
+      <div class="set-r"><span>Environment</span><div class="row">${[['pass', '📷 Real'], ['dim', '🌗 Dim'], ['space', '🌌 Space']].map(e => `<button class="btn sm ${S.env === e[0] ? 'on' : ''}" data-e="${e[0]}">${e[1]}</button>`).join('')}</div></div>
+      <div class="set-r"><span>Hand reach</span><input type="range" data-s="reach" min="1" max="2" step="0.05" value="${S.reach}"></div>
+      <div class="set-r"><span>Cursor smoothing</span><input type="range" data-s="smooth" min="0" max="0.9" step="0.05" value="${S.smooth}"></div>
+      <div class="set-r"><span>Head smoothing</span><input type="range" data-s="gyroSmooth" min="0" max="0.8" step="0.05" value="${S.gyroSmooth}"></div>
+      <div class="set-r"><span>Panel distance</span><input type="range" data-s="dist" min="0.7" max="1.6" step="0.05" value="${S.dist}"></div>
+      <div class="set-r"><span>Show hand skeleton</span><button class="btn sm ${S.skeleton ? 'on' : ''}" data-t="skeleton">${S.skeleton ? 'On' : 'Off'}</button></div>
+      <div class="set-r"><span>Performance mode</span><button class="btn sm ${S.perf ? 'on' : ''}" data-t="perf">${S.perf ? 'On' : 'Off'}</button></div>
+      <div class="row" style="margin-top:8px"><button class="btn" data-x="rc">🎯 Recenter</button><button class="btn" data-x="rl">↺ Reset layout</button><button class="btn" data-x="rs">Reset settings</button></div>
+      <div class="mut" style="font-size:14px;margin-top:6px">ALVIMIO Vision v1.0 · ALVIMIO Technologies · Performance mode turns off glass blur for older phones.</div></div>`;
+    $$('[data-a]', b).forEach(x => x.onclick = () => { [S.accent, S.accent2] = x.dataset.a.split(','); saveSettings(); applyTheme(); $$('[data-a]', b).forEach(y => y.classList.toggle('on', y === x)); });
+    $$('[data-e]', b).forEach(x => x.onclick = () => { S.env = x.dataset.e; saveSettings(); applyTheme(); $$('[data-e]', b).forEach(y => y.classList.toggle('on', y === x)); });
+    $$('[data-s]', b).forEach(x => x.addEventListener('input', () => { S[x.dataset.s] = +x.value; saveSettings(); if (x.dataset.s === 'dist') panels.forEach(place); }));
+    $$('[data-t]', b).forEach(x => x.onclick = () => { const k = x.dataset.t; S[k] = !S[k]; saveSettings(); applyTheme(); x.classList.toggle('on', S[k]); x.textContent = S[k] ? 'On' : 'Off'; if (!S.skeleton) skel.clearRect(0, 0, skel.canvas.width, skel.canvas.height); });
+    b.querySelector('[data-x=rc]').onclick = () => recenter();
+    b.querySelector('[data-x=rl]').onclick = () => { layout = {open: [], pos: {}}; store.set('layout', layout); [...panels.keys()].forEach(closeApp); recenter(true); openApp('home'); openApp('settings'); toast('Layout reset'); };
+    b.querySelector('[data-x=rs]').onclick = () => { Object.assign(S, DEF); saveSettings(); applyTheme(); closeApp('settings'); openApp('settings'); toast('Settings reset'); };
+  }},
+};
+</script>
+</body>
+</html>
