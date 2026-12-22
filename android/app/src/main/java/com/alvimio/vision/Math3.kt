@@ -168,3 +168,21 @@ class Eye {
 fun wrapPi(a: Float): Float { var v = a; while (v > Math.PI) v -= (2 * Math.PI).toFloat(); while (v < -Math.PI) v += (2 * Math.PI).toFloat(); return v }
 fun approach(k: Float, dt: Float) = 1f - kotlin.math.exp(-k * dt)
 fun nearZero(v: Float) = abs(v) < 1e-6f
+
+/** Turns ARCore's world into ours. ARCore can start later than the windows; joining keeps you where you already were. */
+class Joint {
+    private var q = Quat.ID
+    private var p = V3()
+    var joined = false
+        private set
+
+    fun join(eyePos: V3, eyeYaw: Float, arPos: V3, arQ: Quat) {
+        val f = arQ.rot(V3(0f, 0f, -1f))
+        q = Quat.axis(V3(0f, 1f, 0f), wrapPi(eyeYaw - kotlin.math.atan2(-f.x, -f.z)))
+        p = eyePos - q.rot(arPos)
+        joined = true
+    }
+
+    fun pos(ar: V3) = q.rot(ar) + p
+    fun rot(ar: Quat) = (q * ar).norm()
+}

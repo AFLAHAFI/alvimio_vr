@@ -80,6 +80,7 @@ class ArTracker(ctx: Context, head: HeadTracker, val session: Session) : Tracker
     private val sensor = backCamera(ctx)?.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 90
     private var stamp = 0L
     private var align: Quat? = null
+    private val joint = Joint()
     private var fresh = true
     private val m = FloatArray(16)
 
@@ -110,8 +111,10 @@ class ArTracker(ctx: Context, head: HeadTracker, val session: Session) : Tracker
         val g = gyro()
         if (cam.trackingState == TrackingState.TRACKING) {
             val p = cam.displayOrientedPose
-            eye.pos.set(V3(p.tx(), p.ty(), p.tz()))
-            eye.q = Quat(p.qx(), p.qy(), p.qz(), p.qw())
+            val ap = V3(p.tx(), p.ty(), p.tz()); val aq = Quat(p.qx(), p.qy(), p.qz(), p.qw())
+            if (!joint.joined) joint.join(eye.pos.copy(), eye.yaw, ap, aq)
+            eye.pos.set(joint.pos(ap))
+            eye.q = joint.rot(aq)
             cam.getProjectionMatrix(m, 0, Eye.NEAR, Eye.FAR)
             System.arraycopy(m, 0, eye.proj, 0, 16)
             if (g != null) align = eye.q * g.inv()

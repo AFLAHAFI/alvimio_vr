@@ -38,6 +38,26 @@ class SteadyTest {
         }
     }
 
+    /** ARCore locks on after the windows were placed; then you walk. A window must stay at its spot in the room. */
+    @Test fun windowsStayWhereTheyAreWhenArStartsLateAndYouWalk() {
+        val eye = Eye().apply { aspect = 20f / 9; M4.perspective(proj, 0.62f, 0.279f, Eye.NEAR, Eye.FAR) }
+        val y = V3(0f, 1f, 0f)
+        eye.q = Quat.axis(y, -1.56f) * Quat.axis(V3(1f, 0f, 0f), -0.1f); eye.update()
+        val win = eye.pos + eye.f * 1.25f
+        // ARCore has its own north: it says we look along 0.4 rad and stand somewhere else
+        val tilt = Quat.axis(V3(1f, 0f, 0f), -0.1f); val at = V3(0.3f, 0.1f, -0.2f); val q0 = Quat.axis(y, 0.4f) * tilt
+        val j = Joint(); j.join(eye.pos.copy(), eye.yaw, at, q0)
+        fun look(p: V3, q: Quat): FloatArray { eye.pos.set(j.pos(p)); eye.q = j.rot(q); eye.update(); return eye.project(win)!! }
+        val a = look(at, q0)
+        assertEquals(0f, a[0], 0.01f); assertEquals(0f, a[1], 0.01f)
+        val real = at + q0.rot(V3(0f, 0f, -1f)) * 1.25f // the same spot, in ARCore's world
+        for ((dx, dz, turn) in listOf(Triple(0.4f, 0f, 0.2f), Triple(0f, -0.5f, -0.1f), Triple(-0.3f, 0.6f, 0f))) {
+            val p = at + V3(dx, 0f, dz); val q = Quat.axis(y, 0.4f + turn) * tilt
+            val s = look(p, q); val c = q.inv().rot(real - p) // seen by ARCore's camera: x right, y up, -z forward
+            assertEquals(eye.proj[0] * c.x / -c.z, s[0], 0.01f); assertEquals(eye.proj[5] * c.y / -c.z, s[1], 0.01f)
+        }
+    }
+
     @Test fun aFistIsNotAPinch() {
         val eye = Eye().apply { aspect = 20f / 9; M4.perspective(proj, 0.62f, 0.279f, Eye.NEAR, Eye.FAR); update() }
         for ((p, want) in listOf(SimHand.Pose.FIST to false, SimHand.Pose.PINCH to true)) {

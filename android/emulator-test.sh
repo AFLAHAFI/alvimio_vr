@@ -29,7 +29,6 @@ echo "== without ARCore"
 start --ez noar true; sleep 20; shot 01-start
 for o in keyboard studio,shapes phone space,youtube box,help help ring arrange; do adb shell pm clear $P >/dev/null; for x in CAMERA RECORD_AUDIO; do adb shell pm grant $P android.permission.$x; done; start --ez noar true --es open $o; sleep 14; shot 02-$o; done
 adb shell pm clear $P >/dev/null; adb shell pm grant $P android.permission.CAMERA
-start --ez noar true --es open type; sleep 8; shot 04-type-a; sleep 2; shot 04-type-b; sleep 5; shot 04-type-c; sleep 14; shot 04-type-go
 for d in push resize move two ring point; do start --ez noar true --es open real --es demo $d; sleep 11; shot 03-$d-a; sleep 6; shot 03-$d-b; done
 start --ez noar true --es open studio --es demo cube; sleep 16; shot 03-cube
 
@@ -40,6 +39,9 @@ for i in 1 2 3 4; do adb pull /data/local/tmp/phone$i.png $O/ >/dev/null 2>&1; d
 fi
 [ -f extra-test.sh ] && . ./extra-test.sh
 if [ $API != 33 ]; then
+echo "== typing in a web page"; adb shell pm clear $P >/dev/null; adb shell pm grant $P android.permission.CAMERA
+start --ez noar true --es open type; sleep 8; shot 04-type-a; sleep 2; shot 04-type-b; sleep 5; shot 04-type-c; sleep 14; shot 04-type-go
+adb logcat -d -v time > $O/logcat1.txt
 echo "== hand AI with real photos (ARM build, translated)"
 mkdir -p /tmp/h; for f in pointing_up victory thumb_up thumbs_down fist right_hands left_hands woman_hands hand_landmarker_hands pointing_up_rotated; do curl -fsSL -o /tmp/h/$f.jpg https://storage.googleapis.com/mediapipe-assets/$f.jpg || rm -f /tmp/h/$f.jpg; done; ls /tmp/h
 adb uninstall $P >/dev/null; adb install --abi arm64-v8a $APK; adb shell pm grant $P android.permission.CAMERA
