@@ -247,7 +247,9 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         cursors()
         val h = hud
         if (h != null && hudA > 0.02f && h.tex.ready) {
-            val p = eye.pos + eye.f * 1f - eye.u * (0.8f / eye.proj[5] * (if (box) 0.6f else 1f)) + eye.r * 0f
+            // at the bottom, or at the top when the keys of the keyboard or the studio are down there
+            val up = if (all.any { (it is KeyboardWin || it is StudioWin) && !it.closing }) 0.9f else -0.8f
+            val p = eye.pos + eye.f * 1f + eye.u * (up / eye.proj[5] * (if (box) 0.6f else 1f))
             M4.model(mdl, Basis(eye.r, eye.u, -eye.f), p, 0.62f, 0.62f * 110 / 1200)
             pic(h.tex, 0.62f, 0.62f * 110 / 1200, 0.028f, hudA, true)
         }

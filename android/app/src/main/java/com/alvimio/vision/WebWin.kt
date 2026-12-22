@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.util.Log
 import android.view.Display
+import android.view.Gravity
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
@@ -25,6 +26,7 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import android.widget.TextView
 import androidx.webkit.WebViewAssetLoader
 import org.json.JSONObject
 
@@ -84,7 +86,9 @@ class WebWin(world: World, id: String, title: String, icon: String, private val 
             // built with the page's own context, so text and layout use this display's size and not the phone's
             val fl = FrameLayout(p.context); frame = fl
             val w = WebView(p.context); web = w
-            fl.setBackgroundColor(Color.BLACK)
+            fl.setBackgroundColor(Ui.BG)
+            val wait = TextView(p.context).apply { text = "Loading…"; textSize = 20f; setTextColor(Ui.MUTED); gravity = Gravity.CENTER }
+            fl.addView(wait, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             fl.addView(w, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             setUp(w)
             p.v = fl
@@ -97,7 +101,7 @@ class WebWin(world: World, id: String, title: String, icon: String, private val 
 
     @SuppressLint("SetJavaScriptEnabled")
     private fun setUp(w: WebView) {
-        w.setBackgroundColor(Color.BLACK)
+        w.setBackgroundColor(Color.TRANSPARENT) // shows "Loading…" until the first page is there
         w.isLongClickable = false
         w.setOnLongClickListener { true }
         w.isHapticFeedbackEnabled = false
@@ -113,6 +117,8 @@ class WebWin(world: World, id: String, title: String, icon: String, private val 
         w.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): WebResourceResponse? = assets.shouldInterceptRequest(r.url)
             override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean { val s = r.url.scheme; return !(s == "http" || s == "https") }
+            // white like every browser: plain pages have dark text and set no background of their own
+            override fun onPageCommitVisible(v: WebView, u: String?) { v.setBackgroundColor(Color.WHITE) }
             override fun onPageStarted(v: WebView, u: String?, i: android.graphics.Bitmap?) { if (u != null) url = u }
             override fun onPageFinished(v: WebView, u: String?) {
                 v.evaluateJavascript(SELECT_JS, null)
