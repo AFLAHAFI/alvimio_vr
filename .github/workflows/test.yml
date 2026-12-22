@@ -37,6 +37,7 @@ jobs:
         working-directory: android
         run: |
           set -o pipefail
+          gradle assembleDebug --no-daemon -q || sleep 20 # downloads fail now and then
           gradle assembleDebug testDebugUnitTest --no-daemon --continue 2>&1 | tee /tmp/build.log || {
             E=$(grep -E "^e: |error:|FAILED|AssertionError|What went wrong" -A2 /tmp/build.log | sed "s#file:///home/runner/work/alvimio_vr/alvimio_vr/android/app/src/##" | head -c 3500)
             echo "::error::${E//$'\n'/%0A}"; exit 1; }

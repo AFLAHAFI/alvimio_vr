@@ -7,17 +7,35 @@ import kotlin.math.abs
 
 class SteadyTest {
     private val up = V3(0f, 0f, 1f)
-    private val hold = Quat.axis(V3(1f, 0f, 0f), 1.4f)
-    private fun yaw(q: Quat): Float { val r = q * hold.inv(); return 2 * kotlin.math.atan2(r.z, r.w) }
 
-    @Test fun realTurnsPassAndFalseJumpsAreUndone() {
-        val s = Steady(); var t = 0L; var y = 0f; var jump = 0f; var out = 0f
-        fun run(sec: Float, speed: Float) { for (i in 0 until (sec * 120).toInt()) { t += 8_333_333L; y += speed / 120; s.gyro(0f, speed, 0f, t); out = yaw(s.turn(Quat.axis(up, y + jump) * hold)) } }
-        run(1f, 0.5f); run(0.2f, 9f); assertEquals(0, s.fixes); assertEquals(y, out, 0.01f)
-        val a = out; jump = 1.34f; run(0.5f, 0f)
-        assertEquals(1, s.fixes); assertTrue("jump of ${out - a}", abs(out - a) < 0.02f)
-        run(0.5f, 1f); assertEquals(a + 0.5f, out, 0.03f)
-        s.resume = true; jump = -2f; run(0.1f, 0f); assertEquals(a + 0.5f, out, 0.03f)
+    /** A phone held at a slant. [y] is where it really looks, [lie] is what the sensor adds by mistake. */
+    private class Phone(slant: Float) {
+        val hold = Quat.axis(V3(1f, 0f, 0f), slant) * Quat.axis(V3(0f, 0f, 1f), 0.3f)
+        val s = Steady(); var t = 0L; var y = 0f; var lie = 0f; var out = 0f
+        fun run(sec: Float, speed: Float, slide: Float = 0f) {
+            for (i in 0 until (sec * 120).toInt()) {
+                t += 8_333_333L; y += speed / 120; lie += slide / 120
+                val raw = Quat.axis(V3(0f, 0f, 1f), y + lie) * hold
+                val w = raw.inv().rot(V3(0f, 0f, speed)) // the same turn, seen from the phone's own axes
+                s.gyro(w.x, w.y, w.z, t)
+                val r = s.turn(raw, t) * hold.inv(); out = wrapPi(2 * kotlin.math.atan2(r.z, r.w))
+            }
+        }
+        fun off() = abs(wrapPi(out - y))
+    }
+
+    @Test fun realTurnsPassAndFalseOnesAreUndone() {
+        for (slant in listOf(1.4f, 0.9f, 2f)) {
+            val p = Phone(slant)
+            p.run(1f, 0.5f); p.run(0.3f, 9f); p.run(1f, -3f)
+            assertEquals(0, p.s.fixes); assertTrue("real turns, off by ${p.off()}", p.off() < 0.01f)
+            p.lie += 1.34f; p.run(0.5f, 0f)
+            assertEquals(1, p.s.fixes); assertTrue("jump, off by ${p.off()}", p.off() < 0.02f)
+            p.run(5f, 0.4f); assertTrue("after it, off by ${p.off()}", p.off() < 0.03f)
+            p.run(1.2f, 0f, 0.75f); p.run(0.5f, 0f); assertTrue("slide, off by ${p.off()}", p.off() < 0.03f)
+            p.run(5f, 0.4f); val a = p.out
+            p.s.resume = true; p.lie -= 2f; p.run(0.05f, 0f); assertTrue("pause moved it by ${p.out - a}", abs(wrapPi(p.out - a)) < 0.03f)
+        }
     }
 
     @Test fun aFistIsNotAPinch() {

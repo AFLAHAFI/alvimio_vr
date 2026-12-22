@@ -42,7 +42,7 @@ class HeadTracker(ctx: Context) : SensorEventListener {
         if (e.sensor.type == Sensor.TYPE_GYROSCOPE) { steady.gyro(v[0], v[1], v[2], e.timestamp); return }
         t[0] = v[0]; t[1] = v[1]; t[2] = v[2]
         t[3] = if (v.size >= 4) v[3] else sqrt(max(0f, 1f - v[0] * v[0] - v[1] * v[1] - v[2] * v[2]))
-        val s = steady.turn(Quat(t[0], t[1], t[2], t[3])); t[0] = s.x; t[1] = s.y; t[2] = s.z; t[3] = s.w
+        val s = steady.turn(Quat(t[0], t[1], t[2], t[3]), e.timestamp); t[0] = s.x; t[1] = s.y; t[2] = s.z; t[3] = s.w
         if (!ready) { System.arraycopy(t, 0, q, 0, 4); ready = true; return }
         slerpToward(t)
     }

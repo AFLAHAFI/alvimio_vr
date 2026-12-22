@@ -55,7 +55,10 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: gradle testReleaseUnitTest assembleRelease --no-daemon --stacktrace
+        run: |
+          # downloads fail now and then: fetch everything first, with retries
+          for i in 1 2 3; do gradle :app:dependencies --configuration releaseRuntimeClasspath --no-daemon -q >/dev/null && break; sleep 20; done
+          gradle testReleaseUnitTest assembleRelease --no-daemon --stacktrace || { sleep 30; gradle testReleaseUnitTest assembleRelease --no-daemon --stacktrace; }
 
       - name: Rename APK
         run: |

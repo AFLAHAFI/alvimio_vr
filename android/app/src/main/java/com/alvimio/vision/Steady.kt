@@ -1,44 +1,57 @@
 package com.alvimio.vision
 
 import kotlin.math.abs
-import kotlin.math.acos
+import kotlin.math.atan2
+import kotlin.math.exp
 import kotlin.math.min
-import kotlin.math.sqrt
 
 /**
- * Guards the direction sensor. When a phone stalls or wakes up, Android can restart its sensor maths and the
- * direction jumps although nobody moved. The raw gyro knows the truth: a jump that it did not feel is undone.
+ * Guards the direction sensor. When a phone stalls or wakes up, Android's sensor maths can turn the direction by
+ * itself, in one jump or in a slow slide, although nobody moved. The raw gyro knows the truth. As long as both agree
+ * the sensor is used as it is. When they disagree, the direction follows the gyro for a while and the error is undone.
  */
 class Steady {
     private var prev: Quat? = null
-    private var off = Quat.ID
-    private var turned = 0f
-    private var before = 0f
+    private var yaw = 0f       // added to the sensor's direction
+    private var felt = 0f      // turn around the vertical that the gyro measured since the last call
+    private var owed = 0f      // recent disagreement that has not been corrected
     private var gT = 0L
-    private var gyro = false
+    private var lastT = 0L
+    private var until = 0L
     /** Set after a pause: the next direction continues where the last one ended. */
     var resume = false
     var fixes = 0
         private set
 
+    /** Turning speed around the phone's own axes. */
     fun gyro(x: Float, y: Float, z: Float, tNs: Long) {
-        if (gT != 0L) turned += sqrt(x * x + y * y + z * z) * min((tNs - gT) / 1e9f, 0.5f)
-        gT = tNs; gyro = true
+        val p = prev
+        if (gT != 0L && p != null) felt += p.rot(V3(x, y, z)).z * min((tNs - gT) / 1e9f, 0.5f)
+        gT = tNs
     }
 
     /** Takes the sensor's rotation (world z = up) and gives the one to use. */
-    fun turn(raw: Quat): Quat {
+    fun turn(raw: Quat, tNs: Long): Quat {
         val p = prev
-        if (p != null && (resume || (gyro && angle(p, raw) > (turned + before) * 1.3f + 0.14f))) {
-            // the part of the jump around the vertical; up and down always come from gravity
-            val d = (off * p) * raw.inv()
-            off = if (d.z * d.z + d.w * d.w < 1e-6f) off else Quat(0f, 0f, d.z, d.w).norm()
-            fixes++
+        if (p != null) {
+            val d = raw * p.inv()
+            val told = wrapPi(2 * atan2(d.z, d.w))
+            if (resume) { yaw -= told; owed = 0f }
+            else if (gT != 0L) {
+                val err = felt - told
+                val dt = ((tNs - lastT) / 1e9f).coerceIn(0f, 0.5f)
+                if (abs(owed + err) > 0.1f) { if (tNs > until) fixes++; until = tNs + 3_000_000_000L }
+                if (tNs < until) {
+                    val back = owed * min(1f, dt * 12f)
+                    yaw += err + back; owed -= back
+                } else owed = (owed + err) * exp(-dt / 2.5f)
+            }
+            yaw = wrapPi(yaw)
         }
         resume = false
-        before = turned; turned = 0f; prev = raw
-        return (off * raw).norm()
+        felt = 0f; prev = raw; lastT = tNs
+        return (Quat.axis(Z, yaw) * raw).norm()
     }
 
-    private fun angle(a: Quat, b: Quat) = 2 * acos(min(1f, abs(a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w)))
+    private companion object { val Z = V3(0f, 0f, 1f) }
 }
