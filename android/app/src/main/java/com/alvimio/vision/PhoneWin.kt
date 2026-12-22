@@ -202,6 +202,8 @@ class PhoneWin(world: World, val wide: Boolean) : CanvasWin(world, "phone", "Pho
     override fun backspace(n: Int) { io { s -> repeat(n) { s.key(KeyEvent.KEYCODE_DEL) } } }
     override fun enter() { io { it.key(KeyEvent.KEYCODE_ENTER) } }
     fun recheck() = link.check()
+    /** Debug: opens an app by its name. */
+    fun test(n: String) { val a = apps.firstOrNull { it.name == n }; if (a != null && link.state == PhoneLink.State.READY) start(a) else Log.i("AVDEMO", "PHONE not ready: ${link.state} ${apps.size}") }
 
     override fun free() { super.free(); link.close(); world.main.postDelayed({ world.gl { screen.free() } }, 600) }
 }

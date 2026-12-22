@@ -188,8 +188,8 @@ class KeyboardWin(world: World, private val words: () -> Words?) : CanvasWin(wor
             press(0, kx[w[0] - 'a'], ky[w[0] - 'a'])
             for (i in 1 until w.length) for (k in 1..8) { val a = w[i - 1] - 'a'; val b = w[i] - 'a'; drag(0, kx[a] + (kx[b] - kx[a]) * k / 8f, ky[a] + (ky[b] - ky[a]) * k / 8f) }
             release(0, kx[w.last() - 'a'], ky[w.last() - 'a'], false)
-        } else for (n in t.split(' ')) {
-            val k = (if (n.startsWith("#")) keys.filter { it.k == K.WORD }.getOrNull(n.drop(1).toInt()) else keys.firstOrNull { it.s == n && it.k != K.WORD }) ?: continue
+        } else for (n in t.split(' ')) { if (n.isEmpty()) continue
+            val k = (if (n.startsWith("#")) keys.filter { it.k == K.WORD }.getOrNull(n.drop(1).toInt()) else keys.firstOrNull { if (n == "enter") it.k == K.ENTER else it.s == n && it.k != K.WORD }) ?: continue
             press(0, k.r.centerX(), k.r.centerY()); release(0, k.r.centerX(), k.r.centerY(), false)
         }
     }

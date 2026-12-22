@@ -23,7 +23,7 @@ D=$(adb shell pm path moe.shizuku.privileged.api | head -1 | sed 's/package://;s
 adb shell "$D/lib/x86_64/libshizuku.so" 2>&1 | tail -4
 adb shell sh /storage/emulated/0/Android/data/moe.shizuku.privileged.api/start.sh 2>&1 | tail -3
 adb shell pm grant $P moe.shizuku.manager.permission.API_V23
-start --ez noar true --es open phone; sleep 14; shot 40-phone-a
-adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb shell cat /sdcard/u.xml | grep -oE 'text="[^"]+"[^>]*bounds="[^"]+"' | sed 's/resource-id.*bounds/ bounds/' | head -20
+start --ez noar true --es open phone; sleep 12; shot 40-phone-a
 adb shell input tap 800 540; sleep 3; shot 40-phone-b
+start --ez noar true --es open phone,phonego; sleep 13; shot 41-settings; sleep 6; shot 41-search; sleep 5; shot 41-typed
 fi

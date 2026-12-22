@@ -27,12 +27,12 @@ echo "== without ARCore"
 start --ez noar true; sleep 20; shot 01-start
 for o in keyboard studio,shapes phone space,youtube box,help help ring arrange; do adb shell pm clear $P >/dev/null; for x in CAMERA RECORD_AUDIO; do adb shell pm grant $P android.permission.$x; done; start --ez noar true --es open $o; sleep 14; shot 02-$o; done
 adb shell pm clear $P >/dev/null; adb shell pm grant $P android.permission.CAMERA
-start --ez noar true --es open type; sleep 19; shot 04-type; sleep 9; shot 04-type-go
+start --ez noar true --es open type; sleep 8; shot 04-type-a; sleep 2; shot 04-type-b; sleep 5; shot 04-type-c; sleep 14; shot 04-type-go
 for d in push resize move two ring point; do start --ez noar true --es open real --es demo $d; sleep 11; shot 03-$d-a; sleep 6; shot 03-$d-b; done
 start --ez noar true --es open studio --es demo cube; sleep 16; shot 03-cube
 
 echo "== phone helper from the shell"
-adb shell "CLASSPATH=\$(pm path $P | cut -d: -f2 | head -1) app_process -Djava.class.path=\$(pm path $P | cut -d: -f2 | head -1) / com.alvimio.vision.PhoneServiceTest com.android.settings/.Settings 200" > $O/phone.txt 2>&1
+adb shell "CLASSPATH=\$(pm path $P | cut -d: -f2 | head -1) app_process -Djava.class.path=\$(pm path $P | cut -d: -f2 | head -1) / com.alvimio.vision.PhoneServiceTest com.android.settings/.Settings 410" > $O/phone.txt 2>&1
 for i in 1 2 3 4; do adb pull /data/local/tmp/phone$i.png $O/ >/dev/null 2>&1; done; cat $O/phone.txt
 
 fi
@@ -41,8 +41,8 @@ if [ $API != 33 ]; then
 echo "== hand AI with real photos (ARM build, translated)"
 mkdir -p /tmp/h; for f in pointing_up victory thumb_up thumbs_down fist right_hands left_hands woman_hands hand_landmarker_hands pointing_up_rotated; do curl -fsSL -o /tmp/h/$f.jpg https://storage.googleapis.com/mediapipe-assets/$f.jpg || rm -f /tmp/h/$f.jpg; done; ls /tmp/h
 adb uninstall $P >/dev/null; adb install --abi arm64-v8a $APK; adb shell pm grant $P android.permission.CAMERA
-adb shell mkdir -p /sdcard/Android/data/$P/files/h; adb push /tmp/h/. /sdcard/Android/data/$P/files/h/ | tail -1
-start --ez noar true --es demo img:/sdcard/Android/data/$P/files/h; sleep 70; shot 30-arm
+adb shell rm -rf /data/local/tmp/h; adb push /tmp/h /data/local/tmp/ | tail -1; adb shell chmod -R a+rX /data/local/tmp/h; adb shell run-as $P mkdir -p files/h; for f in $(ls /tmp/h); do adb shell "run-as $P sh -c 'cat > files/h/$f' < /data/local/tmp/h/$f"; done; adb shell run-as $P ls -l files/h
+start --ez noar true --es demo img:/data/data/$P/files/h; sleep 70; shot 30-arm
 fi
 adb logcat -d -v time > $O/logcat.txt
 grep -E "AndroidRuntime|FATAL|Vision|World|WebWin|ArTracker|GyroTracker|HandEngine|PhoneService|PhoneWin|Gl  |AVDEMO|ExtTex|CanvasTex" $O/logcat.txt | grep -v "ActivityTaskManager" > $O/app.txt

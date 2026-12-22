@@ -37,7 +37,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
     override val air: AirTool get() = studio
     private val prefs = act.getSharedPreferences("vision", Context.MODE_PRIVATE)
 
-    private val engine = HandEngine(act) { s -> if (s == "FAIL") toast("Hand tracking could not start. Touch still works.", 5000) }
+    private val engine = HandEngine(act) { s -> if (s == "FAIL") main.post { toast("Hand tracking could not start. Touch still works.", 5000) } }
     private val hands = HandSet()
     private val inter = Interaction(this)
     private var seen: HandEngine.Result? = null
@@ -93,6 +93,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
     private var hud: CanvasTex? = null
     private var hudText = ""; private var hudUntil = 0L; private var hudDirty = false; private var hudA = 0f
     private var started = false
+    private var tickNs = 0L
 
     override fun onSurfaceCreated(g: GL10?, c: EGLConfig?) {
         pBg = Prog(Shaders.BG_V, Shaders.BG_F); pWin = Prog(Shaders.WIN_V, Shaders.WIN_F); pFrame = Prog(Shaders.FRAME_V, Shaders.FRAME_F); pCap = Prog(Shaders.CAP_V, Shaders.CAP_F)
@@ -151,6 +152,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
             if ((sure && now - calmNs > 450_000_000L) || now - bornNs > 9_000_000_000L) begin()
         }
 
+        if (openFirst.isNotEmpty() && placed && now - tickNs > 1_000_000_000L) { tickNs = now; Log.i("AVDEMO", "TICK yaw=%.2f pitch=%.2f ap=%s ".format(eye.yaw, eye.f.y, all.joinToString("/") { "%.2f".format(it.appear) }) + describe()) }
         inter.update(dt, now, hands.hands)
         engine.eager = inter.pointers.any { it.mode == Mode.MOVE || it.mode == Mode.RESIZE || it.mode == Mode.AIR }
         step(dt, now)
@@ -232,10 +234,10 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         // 3. windows, far ones first
         val order = all.filter { it.appear > 0.01f }.sortedByDescending { (it.pos - eye.pos).len }
         for (o in order) window(o)
-        ring?.let { window(it) }
 
-        // 4. your real hand in front of the windows
+        // 4. your real hand in front of the windows; the menu stays on top so no icon hides behind your fingers
         if (capN > 0) hand(t, sx, sy)
+        ring?.let { GLES30.glDisable(GLES30.GL_DEPTH_TEST); window(it) }
 
         // 5. cursors and message
         GLES30.glDisable(GLES30.GL_DEPTH_TEST)
@@ -450,7 +452,13 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
                 fun at(ms: Long, f: () -> Unit) = main.postDelayed({ gl(f) }, ms)
                 fun kb(t: String) = (all.firstOrNull { it is KeyboardWin } as KeyboardWin?)?.play(t) ?: Log.i("AVDEMO", "NO KEYBOARD for $t")
                 at(3000) { all.first { it is WebWin }.run { press(2, 500f, 72f); release(2, 500f, 72f, false) } }
-                at(5000) { kb("k e r") }; at(5600) { kb("#0") }; at(6500) { kb("~video") }; at(7500) { kb("space 123") }; at(7900) { kb("7 8 ⌫ ABC") }; at(16000) { kb("Go ↵") }
+                at(5000) { kb("k e r") }; at(5600) { kb("#0") }; at(6500) { kb("~video") }; at(7500) { kb("space 123") }; at(7900) { kb("7 8 ⌫ ABC") }; at(16000) { kb("enter") }
+            }
+            "phonego" -> { // opens Settings on the phone display, taps its search box and types
+                fun at(ms: Long, f: () -> Unit) = main.postDelayed({ gl(f) }, ms)
+                fun p() = all.first { it is PhoneWin } as PhoneWin
+                at(4000) { p().test("Settings") }; at(10000) { p().press(2, 400f, 410f) }; at(10080) { p().release(2, 400f, 410f, false) }
+                at(14000) { openKeyboard(p()) }; at(14500) { (all.first { it is KeyboardWin } as KeyboardWin).play("w i f i") }
             }
             "shapes" -> { studio.tool = Tool.CUBE; for ((i, t) in listOf(Tool.CUBE, Tool.SPHERE, Tool.CYLINDER, Tool.CONE, Tool.RING, Tool.PEN).withIndex()) { studio.tool = t; studio.color = StudioWin.COLORS[i + 1]
                 val p = face(eye.yaw + 0.5f - i * 0.2f, 0.12f, 0.9f); studio.press(0, p, eye.pos, V3(0f, 1f, 0f)); for (k in 1..12) studio.move(0, p + eye.r * (0.01f * k) - eye.u * (0.01f * k) + eye.u * (if (t == Tool.PEN) 0.03f * sin(k * 1f) else 0f)); studio.release(0) } }
@@ -720,7 +728,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         const val ASSETS = "https://appassets.androidplatform.net/assets/"
         private const val MAX_WEB = 5
         private const val STARS = 1400
-                private const val BOX = 1.25f
+        private const val BOX = 1.25f
         private const val EYE_GAP = 0.034f
     }
 }
