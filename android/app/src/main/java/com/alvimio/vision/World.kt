@@ -43,6 +43,8 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
     private var seen: HandEngine.Result? = null
     var demo: Demo? = null
     var openFirst = ""
+    /** Debug: as little work as possible, so that ARCore gets enough time in the slow test emulator. */
+    var light = false
     val ready: Boolean get() = placed
     fun corner(sx: Int, sy: Int): FloatArray? { val w = all.firstOrNull { it is WebWin } ?: return null; return eye.project(w.pos + w.b.off(sx * w.w / 2, sy * w.h / 2)) }
     fun testPhoto(b: Bitmap, f: (HandEngine.Result) -> Unit) = engine.testPhoto(b, f)
@@ -158,6 +160,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         step(dt, now)
         draw(now)
         if (shoot) { shoot = false; save() }
+        if (light) { if (level != 4) setLevel(4); Thread.sleep(50) }
     }
 
     private fun screen(f: HandEngine.Found, t: Tracker): RawHand {
@@ -444,7 +447,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         studio.load(prefs.getString("studio", "") ?: "")
         val l = prefs.getString("layout", null)
         if (l != null) restore(l)
-        if (all.isEmpty()) openWeb("browser")
+        if (light) open(HelpWin(this)) else if (all.isEmpty()) openWeb("browser")
         for (o in openFirst.split(',')) when (o) { // debug only
             "keyboard" -> openKeyboard(); "studio" -> openStudio(); "phone" -> openPhone(false); "help" -> open(HelpWin(this)); "youtube" -> openWeb("youtube"); "cast" -> openWeb("cast")
             "space" -> room = 2; "dim" -> room = 1; "real" -> room = 0; "box" -> { box = true; main.post { act.boxChanged(true) } }; "arrange" -> arrange(); "photo" -> photo(); "ring" -> toggleRing()

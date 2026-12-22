@@ -8,8 +8,9 @@ export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p $ANDROID_AVD_HOME
 IMG="system-images;android-$API;google_apis;x86_64"
 yes | sdkmanager --install "$IMG" emulator platform-tools 2>&1 | tail -3
 echo no | avdmanager create avd -n t -k "$IMG" -d pixel_6 --force 2>&1 | tail -3
+[ $API = 33 ] && L='360 800 160' || L='720 1600 280'; set -- $L
 C=~/.android/avd/t.avd/config.ini; [ -f $C ] || C=$(find ~ -name config.ini -path "*t.avd*" | head -1)
-sed -i '/hw.camera/d;/hw.ramSize/d;/hw.lcd/d' $C; printf 'hw.camera.back=virtualscene\nhw.camera.front=emulated\nhw.ramSize=5120\nhw.lcd.width=720\nhw.lcd.height=1600\nhw.lcd.density=280\nhw.gyroscope=yes\n' >> $C
+sed -i '/hw.camera/d;/hw.ramSize/d;/hw.lcd/d' $C; printf 'hw.camera.back=virtualscene\nhw.camera.front=emulated\nhw.ramSize=5120\nhw.lcd.width=%s\nhw.lcd.height=%s\nhw.lcd.density=%s\nhw.gyroscope=yes\n' $1 $2 $3 >> $C
 nohup emulator -avd t -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back virtualscene -cores 4 -grpc 8554 > $O/emulator.log 2>&1 &
 sleep 5; pgrep -f 'qemu|emulator' >/dev/null || { cat $O/emulator.log; echo "::error::$(tail -3 $O/emulator.log | tr '\n' ' ')"; exit 1; }
 timeout 420 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { echo "::error::emulator did not start"; exit 1; }
@@ -18,6 +19,7 @@ adb emu rotate; adb emu rotate; adb emu rotate; sleep 3
 APK=app/build/outputs/apk/debug/app-debug.apk
 adb install -r $APK || exit 1
 P=com.alvimio.vision; for x in CAMERA RECORD_AUDIO; do adb shell pm grant $P android.permission.$x; done
+adb() { timeout 120 $ANDROID_HOME/platform-tools/adb "$@"; }  # nothing may hang
 shot() { adb exec-out screencap -p > $O/$1.png; echo "shot $1"; }
 start() { adb shell am force-stop $P; sleep 1; adb shell am start -n $P/.MainActivity "$@" >/dev/null; }
 adb logcat -G 8M; adb logcat -c
@@ -44,7 +46,7 @@ adb uninstall $P >/dev/null; adb install --abi arm64-v8a $APK; adb shell pm gran
 adb shell rm -rf /data/local/tmp/h; adb push /tmp/h /data/local/tmp/ | tail -1; adb shell chmod -R a+rX /data/local/tmp/h; adb shell run-as $P mkdir -p files/h; for f in $(ls /tmp/h); do adb shell "run-as $P sh -c 'cat > files/h/$f' < /data/local/tmp/h/$f"; done; adb shell run-as $P ls -l files/h
 start --ez noar true --es demo img:/data/data/$P/files/h; sleep 70; shot 30-arm
 fi
-adb logcat -d -v time > $O/logcat.txt
+timeout 100 $ANDROID_HOME/platform-tools/adb logcat -d -v time > $O/logcat.txt
 grep -E "AndroidRuntime|FATAL|Vision|World|WebWin|ArTracker|GyroTracker|HandEngine|PhoneService|PhoneWin|Gl  |AVDEMO|ExtTex|CanvasTex" $O/logcat.txt | grep -v "ActivityTaskManager" > $O/app.txt
 grep -A25 "FATAL EXCEPTION" $O/logcat.txt | head -80 > $O/crash.txt
 if [ -s $O/crash.txt ]; then E=$(head -c 2500 $O/crash.txt); echo "::error::${E//$'\n'/%0A}"; fi

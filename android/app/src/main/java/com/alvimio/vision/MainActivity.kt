@@ -121,6 +121,7 @@ class MainActivity : ComponentActivity() {
         if (BuildConfig.DEBUG) intent.getStringExtra("demo")?.let { world.demo = Demo(it) }
         if (BuildConfig.DEBUG) intent.getStringExtra("open")?.let { world.openFirst = it }
         if (BuildConfig.DEBUG && intent.getBooleanExtra("noar", false)) arOff = true
+        if (BuildConfig.DEBUG && intent.getBooleanExtra("light", false)) world.light = true
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() { world.gl { world.toggleRing() } } })
         if (Build.VERSION.SDK_INT >= 29) (getSystemService(POWER_SERVICE) as PowerManager).addThermalStatusListener(mainExecutor) { s -> world.hot = s >= PowerManager.THERMAL_STATUS_SEVERE }
@@ -154,6 +155,7 @@ class MainActivity : ComponentActivity() {
             })
             val f = CameraConfigFilter(s).setTargetFps(EnumSet.of(CameraConfig.TargetFps.TARGET_FPS_30))
             s.getSupportedCameraConfigs(f).minByOrNull { val z = it.imageSize; kotlin.math.abs(z.width * z.height - 640 * 480) }?.let { s.cameraConfig = it }
+            if (world.light) s.getSupportedCameraConfigs(CameraConfigFilter(s)).also { l -> Log.i(TAG, "cameras " + l.joinToString { "${it.imageSize} ${it.textureSize} ${it.fpsRange}" }) }.minByOrNull { it.textureSize.width * it.textureSize.height * 10L + it.imageSize.width }?.let { s.cameraConfig = it }
             session = s
             tracking = true
             splash.setMessage("Look around slowly…")
