@@ -39,9 +39,9 @@ for i in 1 2 3 4; do adb pull /data/local/tmp/phone$i.png $O/ >/dev/null 2>&1; d
 fi
 [ -f extra-test.sh ] && . ./extra-test.sh
 if [ $API != 33 ]; then
+timeout 100 $ANDROID_HOME/platform-tools/adb logcat -d -v time > $O/logcat0.txt; grep -A12 "FATAL EXCEPTION\|ANR in com.alv" $O/logcat0.txt > $O/crash0.txt
 echo "== typing in a web page"; adb shell pm clear $P >/dev/null; adb shell pm grant $P android.permission.CAMERA
-start --ez noar true --es open type; sleep 8; shot 04-type-a; sleep 2; shot 04-type-b; sleep 5; shot 04-type-c; sleep 14; shot 04-type-go
-adb logcat -d -v time > $O/logcat1.txt
+start --ez noar true --es open type; sleep 8; shot 04-type-a; sleep 2; shot 04-type-b; sleep 5; shot 04-type-c; adb logcat -d -v time > $O/logcat1.txt; sleep 14; shot 04-type-go
 echo "== hand AI with real photos (ARM build, translated)"
 mkdir -p /tmp/h; for f in pointing_up victory thumb_up thumbs_down fist right_hands left_hands woman_hands hand_landmarker_hands pointing_up_rotated; do curl -fsSL -o /tmp/h/$f.jpg https://storage.googleapis.com/mediapipe-assets/$f.jpg || rm -f /tmp/h/$f.jpg; done; ls /tmp/h
 adb uninstall $P >/dev/null; adb install --abi arm64-v8a $APK; adb shell pm grant $P android.permission.CAMERA
