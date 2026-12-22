@@ -117,6 +117,7 @@ class MainActivity : ComponentActivity() {
         makeClick()
         thread(isDaemon = true) { world.words = Words(assets.open("words.txt").bufferedReader().use { it.readLines() }) }
         if (BuildConfig.DEBUG) intent.getStringExtra("demo")?.let { world.demo = Demo(it) }
+        if (BuildConfig.DEBUG) intent.getStringExtra("open")?.let { world.openFirst = it }
         if (BuildConfig.DEBUG && intent.getBooleanExtra("noar", false)) arOff = true
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() { world.gl { world.toggleRing() } } })

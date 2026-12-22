@@ -42,6 +42,9 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
     private val inter = Interaction(this)
     private var seen: HandEngine.Result? = null
     var demo: Demo? = null
+    var openFirst = ""
+    val ready: Boolean get() = placed
+    fun testPhoto(b: Bitmap, f: (HandEngine.Result) -> Unit) = engine.testPhoto(b, f)
 
     @Volatile private var tracker: Tracker? = null
     private var W = 1; private var H = 1
@@ -433,7 +436,13 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         val l = prefs.getString("layout", null)
         if (l != null) restore(l)
         if (all.isEmpty()) openWeb("browser")
-        if (!prefs.getBoolean("helped", false)) { prefs.edit().putBoolean("helped", true).apply(); open(HelpWin(this)) }
+        for (o in openFirst.split(',')) when (o) { // debug only
+            "keyboard" -> openKeyboard(); "studio" -> openStudio(); "phone" -> openPhone(false); "help" -> open(HelpWin(this)); "youtube" -> openWeb("youtube"); "cast" -> openWeb("cast")
+            "space" -> room = 2; "dim" -> room = 1; "real" -> room = 0; "box" -> { box = true; main.post { act.boxChanged(true) } }; "arrange" -> arrange(); "photo" -> photo(); "ring" -> toggleRing()
+            "shapes" -> { studio.tool = Tool.CUBE; for ((i, t) in listOf(Tool.CUBE, Tool.SPHERE, Tool.CYLINDER, Tool.CONE, Tool.RING, Tool.PEN).withIndex()) { studio.tool = t; studio.color = StudioWin.COLORS[i + 1]
+                val p = face(eye.yaw + 0.5f - i * 0.2f, 0.12f, 0.9f); studio.press(0, p, eye.pos, V3(0f, 1f, 0f)); for (k in 1..12) studio.move(0, p + eye.r * (0.01f * k) - eye.u * (0.01f * k) + eye.u * (if (t == Tool.PEN) 0.03f * sin(k * 1f) else 0f)); studio.release(0) } }
+        }
+        if (openFirst.isEmpty() && !prefs.getBoolean("helped", false)) { prefs.edit().putBoolean("helped", true).apply(); open(HelpWin(this)) }
         main.post { act.ready(tracker?.where == "AR") }
     }
 

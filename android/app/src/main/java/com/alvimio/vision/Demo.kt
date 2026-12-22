@@ -24,8 +24,29 @@ class Demo(private val what: String) {
         else -> emptyList()
     }
 
+    private var photos: List<java.io.File>? = null
+    private var shown = 0
+
+    /** Runs real hand photos through the real hand AI and logs which poses it sees. */
+    private fun photo(now: Long, eye: Eye, w: World) {
+        val l = photos ?: (java.io.File(what.removePrefix("img:")).listFiles()?.sorted() ?: emptyList()).also { photos = it; Log.i("AVDEMO", "photos ${it.size}") }
+        if (shown >= l.size || now - lastFeed < 300_000_000L) return
+        lastFeed = now
+        val f = l[shown++]
+        val b = android.graphics.BitmapFactory.decodeFile(f.path) ?: return
+        w.testPhoto(b) { r ->
+            val k = b.width.toFloat() / b.height / eye.aspect
+            val hs = HandSet()
+            repeat(3) { i -> hs.feed(r.hands.map { h -> RawHand(FloatArray(21) { (h.xy[2 * it] * 2 - 1) * k }, FloatArray(21) { 1 - h.xy[2 * it + 1] * 2 }, h.world) }, now + i * 33_000_000L, eye) }
+            Log.i("AVDEMO", "PHOTO ${f.name} ${r.ms.toInt()}ms " + hs.hands.filter { it.valid }.joinToString(" & ") { "gap=%.2f z=%.2f pinch=${it.pinch} point=${it.pointing} open=${it.open} fist=${it.fist} victory=${it.victory}".format(it.pinchAmount, it.z) }.ifEmpty { "no hand" })
+        }
+    }
+
     fun step(now: Long, eye: Eye, set: HandSet, w: World) {
-        if (t0 == 0L) t0 = now
+        if (what.startsWith("img:")) { photo(now, eye, w); return }
+        if (!w.ready) return
+        if (t0 == 0L) t0 = now + 1_500_000_000L
+        if (now < t0) return
         val t = (now - t0) / 1e9f
         if (now - lastLog > 500_000_000L) { lastLog = now; Log.i("AVDEMO", "$what t=%.1f ".format(t) + w.describe()) }
         if (now - lastFeed < 32_000_000L || script.isEmpty()) return

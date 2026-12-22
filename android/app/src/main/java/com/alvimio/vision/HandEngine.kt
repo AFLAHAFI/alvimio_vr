@@ -145,6 +145,13 @@ class HandEngine(private val ctx: Context, private val status: (String) -> Unit)
         status(mode)
     }
 
+    /** Debug: looks at one photo. */
+    fun testPhoto(p: Bitmap, f: (Result) -> Unit) = hd.post {
+        val t0 = System.nanoTime(); val l = build(delegate, 2)
+        val r = l.detectForVideo(BitmapImageBuilder(p.copy(Bitmap.Config.ARGB_8888, false)).build(), 1); l.close()
+        f(Result(r.landmarks().mapIndexed { i, a -> Found(FloatArray(42) { if (it % 2 == 0) a[it / 2].x() else a[it / 2].y() }, FloatArray(63) { val q = r.worldLandmarks()[i][it / 3]; when (it % 3) { 0 -> q.x(); 1 -> q.y(); else -> q.z() } }) }, t0, (System.nanoTime() - t0) / 1e6f))
+    }
+
     fun close() { hd.post { shut() }; thread.quitSafely() }
 
     companion object { private const val TAG = "HandEngine" }
