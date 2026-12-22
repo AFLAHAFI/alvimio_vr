@@ -1,0 +1,1004 @@
+12-22 21:05:44.652 I/GCoreUlr( 1184): WorldUpdater:com.google.android.gsf.settings.GoogleLocationSettings.UPDATE_LOCATION_SETTINGS: Ensuring that reporting is stopped because of reasons: (no Google accounts)
+12-22 21:05:46.945 W/HandEngine( 3557): GPU not available
+12-22 21:05:46.945 W/HandEngine( 3557): java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-22 21:05:46.945 W/HandEngine( 3557): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-22 21:05:46.945 W/HandEngine( 3557): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-22 21:05:46.945 W/HandEngine( 3557): 	at java.lang.System.loadLibrary(System.java:1661)
+12-22 21:05:46.945 W/HandEngine( 3557): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-22 21:05:46.945 W/HandEngine( 3557): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-22 21:05:46.945 W/HandEngine( 3557): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:67)
+12-22 21:05:46.945 W/HandEngine( 3557): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:76)
+12-22 21:05:46.945 W/HandEngine( 3557): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:62)
+12-22 21:05:46.945 W/HandEngine( 3557): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-22 21:05:46.945 W/HandEngine( 3557): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-22 21:05:46.945 W/HandEngine( 3557): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-22 21:05:46.945 W/HandEngine( 3557): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-22 21:05:46.945 W/HandEngine( 3557): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-22 21:05:46.945 W/HandEngine( 3557): 	at android.os.Looper.loop(Looper.java:288)
+12-22 21:05:46.945 W/HandEngine( 3557): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-22 21:05:46.945 W/HandEngine( 3557): CPU not available
+12-22 21:05:46.945 W/HandEngine( 3557): java.lang.NoClassDefFoundError: com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker
+12-22 21:05:46.945 W/HandEngine( 3557): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:67)
+12-22 21:05:46.945 W/HandEngine( 3557): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:76)
+12-22 21:05:46.945 W/HandEngine( 3557): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:62)
+12-22 21:05:46.945 W/HandEngine( 3557): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-22 21:05:46.945 W/HandEngine( 3557): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-22 21:05:46.945 W/HandEngine( 3557): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-22 21:05:46.945 W/HandEngine( 3557): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-22 21:05:46.945 W/HandEngine( 3557): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-22 21:05:46.945 W/HandEngine( 3557): 	at android.os.Looper.loop(Looper.java:288)
+12-22 21:05:46.945 W/HandEngine( 3557): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-22 21:05:46.945 W/HandEngine( 3557): Caused by: java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-22 21:05:46.945 W/HandEngine( 3557): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-22 21:05:46.945 W/HandEngine( 3557): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-22 21:05:46.945 W/HandEngine( 3557): 	at java.lang.System.loadLibrary(System.java:1661)
+12-22 21:05:46.945 W/HandEngine( 3557): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-22 21:05:46.945 W/HandEngine( 3557): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-22 21:05:46.945 W/HandEngine( 3557): 	... 10 more
+12-22 21:05:47.383 W/PhoneWindow( 1876): Previously focused view reported id 2131435089 during save, but can't be found during restore.
+12-22 21:05:48.268 I/GCoreUlr( 1184): WorldUpdater received intent Intent { act=com.google.android.location.reporting.ACTION_UPDATE_WORLD cmp=com.google.android.gms/com.google.android.location.reporting.service.DispatchingService (has extras) } with receiverAction android.location.PROVIDERS_CHANGED
+12-22 21:05:48.268 I/GCoreUlr( 1184): WorldUpdater:android.location.PROVIDERS_CHANGED: Ensuring that reporting is stopped because of reasons: (no Google accounts)
+12-22 21:05:53.974 I/Vision  ( 3557): ready ar=false
+12-22 21:05:54.908 I/GCoreUlr( 1184): WorldUpdater received intent Intent { act=com.google.android.location.reporting.ACTION_UPDATE_WORLD cmp=com.google.android.gms/com.google.android.location.reporting.service.DispatchingService (has extras) } with receiverAction com.google.android.location.internal.server.ACTION_RESTARTED
+12-22 21:05:54.912 I/GCoreUlr( 1184): WorldUpdater:com.google.android.location.internal.server.ACTION_RESTARTED: Ensuring that reporting is stopped because of reasons: (no Google accounts)
+12-22 21:06:05.950 I/GCoreUlr( 1184): WorldUpdater received intent Intent { act=com.google.android.location.reporting.ACTION_UPDATE_WORLD cmp=com.google.android.gms/com.google.android.location.reporting.service.DispatchingService (has extras) } with receiverAction com.google.gservices.intent.action.GSERVICES_CHANGED
+12-22 21:06:06.043 I/GCoreUlr( 1184): WorldUpdater:com.google.gservices.intent.action.GSERVICES_CHANGED: Ensuring that reporting is stopped because of reasons: (no Google accounts)
+12-22 21:06:08.137 I/Vision  ( 1402): Supported ABIS: [x86_64]
+12-22 21:06:09.291 W/HandEngine( 4901): GPU not available
+12-22 21:06:09.291 W/HandEngine( 4901): java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-22 21:06:09.291 W/HandEngine( 4901): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-22 21:06:09.291 W/HandEngine( 4901): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-22 21:06:09.291 W/HandEngine( 4901): 	at java.lang.System.loadLibrary(System.java:1661)
+12-22 21:06:09.291 W/HandEngine( 4901): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-22 21:06:09.291 W/HandEngine( 4901): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-22 21:06:09.291 W/HandEngine( 4901): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:67)
+12-22 21:06:09.291 W/HandEngine( 4901): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:76)
+12-22 21:06:09.291 W/HandEngine( 4901): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:62)
+12-22 21:06:09.291 W/HandEngine( 4901): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-22 21:06:09.291 W/HandEngine( 4901): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-22 21:06:09.291 W/HandEngine( 4901): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-22 21:06:09.291 W/HandEngine( 4901): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-22 21:06:09.291 W/HandEngine( 4901): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-22 21:06:09.291 W/HandEngine( 4901): 	at android.os.Looper.loop(Looper.java:288)
+12-22 21:06:09.291 W/HandEngine( 4901): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-22 21:06:09.291 W/HandEngine( 4901): CPU not available
+12-22 21:06:09.291 W/HandEngine( 4901): java.lang.NoClassDefFoundError: com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker
+12-22 21:06:09.291 W/HandEngine( 4901): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:67)
+12-22 21:06:09.291 W/HandEngine( 4901): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:76)
+12-22 21:06:09.291 W/HandEngine( 4901): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:62)
+12-22 21:06:09.291 W/HandEngine( 4901): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-22 21:06:09.291 W/HandEngine( 4901): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-22 21:06:09.291 W/HandEngine( 4901): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-22 21:06:09.291 W/HandEngine( 4901): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-22 21:06:09.291 W/HandEngine( 4901): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-22 21:06:09.291 W/HandEngine( 4901): 	at android.os.Looper.loop(Looper.java:288)
+12-22 21:06:09.291 W/HandEngine( 4901): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-22 21:06:09.291 W/HandEngine( 4901): Caused by: java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-22 21:06:09.291 W/HandEngine( 4901): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-22 21:06:09.291 W/HandEngine( 4901): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-22 21:06:09.291 W/HandEngine( 4901): 	at java.lang.System.loadLibrary(System.java:1661)
+12-22 21:06:09.291 W/HandEngine( 4901): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-22 21:06:09.291 W/HandEngine( 4901): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-22 21:06:09.291 W/HandEngine( 4901): 	... 10 more
+12-22 21:06:11.777 I/GCoreUlr( 1184): WorldUpdater received intent Intent { act=com.google.android.location.reporting.ACTION_UPDATE_WORLD cmp=com.google.android.gms/com.google.android.location.reporting.service.DispatchingService (has extras) } with receiverAction com.google.gservices.intent.action.GSERVICES_CHANGED
+12-22 21:06:11.786 I/GCoreUlr( 1184): WorldUpdater:com.google.gservices.intent.action.GSERVICES_CHANGED: Ensuring that reporting is stopped because of reasons: (no Google accounts)
+12-22 21:06:13.027 I/Vision  ( 4901): ready ar=false
+12-22 21:06:20.753 I/GCoreUlr( 1184): WorldUpdater received intent Intent { act=com.google.android.location.reporting.ACTION_UPDATE_WORLD cmp=com.google.android.gms/com.google.android.location.reporting.service.DispatchingService (has extras) } with receiverAction init
+12-22 21:06:20.755 I/GCoreUlr( 1184): WorldUpdater:init: Ensuring that reporting is stopped because of reasons: (no Google accounts)
+12-22 21:06:25.235 W/HandEngine( 5702): GPU not available
+12-22 21:06:25.235 W/HandEngine( 5702): java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-22 21:06:25.235 W/HandEngine( 5702): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-22 21:06:25.235 W/HandEngine( 5702): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-22 21:06:25.235 W/HandEngine( 5702): 	at java.lang.System.loadLibrary(System.java:1661)
+12-22 21:06:25.235 W/HandEngine( 5702): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-22 21:06:25.235 W/HandEngine( 5702): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-22 21:06:25.235 W/HandEngine( 5702): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:67)
+12-22 21:06:25.235 W/HandEngine( 5702): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:76)
+12-22 21:06:25.235 W/HandEngine( 5702): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:62)
+12-22 21:06:25.235 W/HandEngine( 5702): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-22 21:06:25.235 W/HandEngine( 5702): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-22 21:06:25.235 W/HandEngine( 5702): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-22 21:06:25.235 W/HandEngine( 5702): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-22 21:06:25.235 W/HandEngine( 5702): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-22 21:06:25.235 W/HandEngine( 5702): 	at android.os.Looper.loop(Looper.java:288)
+12-22 21:06:25.235 W/HandEngine( 5702): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-22 21:06:25.265 W/HandEngine( 5702): CPU not available
+12-22 21:06:25.265 W/HandEngine( 5702): java.lang.NoClassDefFoundError: com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker
+12-22 21:06:25.265 W/HandEngine( 5702): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:67)
+12-22 21:06:25.265 W/HandEngine( 5702): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:76)
+12-22 21:06:25.265 W/HandEngine( 5702): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:62)
+12-22 21:06:25.265 W/HandEngine( 5702): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-22 21:06:25.265 W/HandEngine( 5702): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-22 21:06:25.265 W/HandEngine( 5702): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-22 21:06:25.265 W/HandEngine( 5702): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-22 21:06:25.265 W/HandEngine( 5702): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-22 21:06:25.265 W/HandEngine( 5702): 	at android.os.Looper.loop(Looper.java:288)
+12-22 21:06:25.265 W/HandEngine( 5702): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-22 21:06:25.265 W/HandEngine( 5702): Caused by: java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-22 21:06:25.265 W/HandEngine( 5702): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-22 21:06:25.265 W/HandEngine( 5702): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-22 21:06:25.265 W/HandEngine( 5702): 	at java.lang.System.loadLibrary(System.java:1661)
+12-22 21:06:25.265 W/HandEngine( 5702): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-22 21:06:25.265 W/HandEngine( 5702): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-22 21:06:25.265 W/HandEngine( 5702): 	... 10 more
+12-22 21:06:28.116 I/GCoreUlr( 1184): WorldUpdater received intent Intent { act=com.google.android.location.reporting.ACTION_UPDATE_WORLD cmp=com.google.android.gms/com.google.android.location.reporting.service.DispatchingService (has extras) } with receiverAction init
+12-22 21:06:28.155 I/GCoreUlr( 1184): WorldUpdater:init: Ensuring that reporting is stopped because of reasons: (no Google accounts)
+12-22 21:06:29.144 I/Vision  ( 5702): ready ar=false
+12-22 21:06:38.536 I/AndroidRuntime( 4841): VM exiting with result code 0, cleanup skipped.
+12-22 21:06:38.980 I/AndroidRuntime( 6041): VM exiting with result code 0, cleanup skipped.
+12-22 21:06:39.277 I/AndroidRuntime( 6065): VM exiting with result code 0, cleanup skipped.
+12-22 21:06:39.650 I/AndroidRuntime( 6089): VM exiting with result code 0, cleanup skipped.
+12-22 21:06:40.448 I/AndroidRuntime( 6121): VM exiting with result code 0, cleanup skipped.
+12-22 21:06:40.711 I/AndroidRuntime( 6152): VM exiting with result code 0, cleanup skipped.
+12-22 21:06:41.694 W/HandEngine( 6176): GPU not available
+12-22 21:06:41.694 W/HandEngine( 6176): java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-22 21:06:41.694 W/HandEngine( 6176): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-22 21:06:41.694 W/HandEngine( 6176): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-22 21:06:41.694 W/HandEngine( 6176): 	at java.lang.System.loadLibrary(System.java:1661)
+12-22 21:06:41.694 W/HandEngine( 6176): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-22 21:06:41.694 W/HandEngine( 6176): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-22 21:06:41.694 W/HandEngine( 6176): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:67)
+12-22 21:06:41.694 W/HandEngine( 6176): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:76)
+12-22 21:06:41.694 W/HandEngine( 6176): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:62)
+12-22 21:06:41.694 W/HandEngine( 6176): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-22 21:06:41.694 W/HandEngine( 6176): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-22 21:06:41.694 W/HandEngine( 6176): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-22 21:06:41.694 W/HandEngine( 6176): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-22 21:06:41.694 W/HandEngine( 6176): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-22 21:06:41.694 W/HandEngine( 6176): 	at android.os.Looper.loop(Looper.java:288)
+12-22 21:06:41.694 W/HandEngine( 6176): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-22 21:06:41.694 W/HandEngine( 6176): CPU not available
+12-22 21:06:41.694 W/HandEngine( 6176): java.lang.NoClassDefFoundError: com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker
+12-22 21:06:41.694 W/HandEngine( 6176): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:67)
+12-22 21:06:41.694 W/HandEngine( 6176): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:76)
+12-22 21:06:41.694 W/HandEngine( 6176): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:62)
+12-22 21:06:41.694 W/HandEngine( 6176): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-22 21:06:41.694 W/HandEngine( 6176): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-22 21:06:41.694 W/HandEngine( 6176): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-22 21:06:41.694 W/HandEngine( 6176): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-22 21:06:41.694 W/HandEngine( 6176): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-22 21:06:41.694 W/HandEngine( 6176): 	at android.os.Looper.loop(Looper.java:288)
+12-22 21:06:41.694 W/HandEngine( 6176): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-22 21:06:41.694 W/HandEngine( 6176): Caused by: java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-22 21:06:41.694 W/HandEngine( 6176): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-22 21:06:41.694 W/HandEngine( 6176): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-22 21:06:41.694 W/HandEngine( 6176): 	at java.lang.System.loadLibrary(System.java:1661)
+12-22 21:06:41.694 W/HandEngine( 6176): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-22 21:06:41.694 W/HandEngine( 6176): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-22 21:06:41.694 W/HandEngine( 6176): 	... 10 more
+12-22 21:06:42.078 I/AndroidRuntime( 6214): VM exiting with result code 0, cleanup skipped.
+12-22 21:06:42.491 I/AndroidRuntime( 6234): VM exiting with result code 0, cleanup skipped.
+12-22 21:06:43.022 I/AndroidRuntime( 6259): VM exiting with result code 0, cleanup skipped.
+12-22 21:06:43.119 W/BcSmartspaceView( 1106): 	at com.android.internal.policy.PhoneWindow.setContentView(PhoneWindow.java:507)
+12-22 21:06:43.119 W/BcSmartspaceView( 1106): 	at com.android.internal.policy.PhoneWindow.setContentView(PhoneWindow.java:488)
+12-22 21:06:43.161 I/AndroidRuntime( 6286): VM exiting with result code 0, cleanup skipped.
+12-22 21:06:43.825 I/AndroidRuntime( 6305): VM exiting with result code 0, cleanup skipped.
+12-22 21:06:44.280 I/AndroidRuntime( 6374): VM exiting with result code 0, cleanup skipped.
+12-22 21:06:44.840 I/AndroidRuntime( 6395): VM exiting with result code 0, cleanup skipped.
+12-22 21:06:45.264 I/AndroidRuntime( 6416): VM exiting with result code 0, cleanup skipped.
+12-22 21:06:45.679 I/AndroidRuntime( 6447): VM exiting with result code 0, cleanup skipped.
+12-22 21:06:45.896 I/AndroidRuntime( 6496): VM exiting with result code 0, cleanup skipped.
+12-22 21:06:46.325 I/Vision  ( 6176): ready ar=false
+12-22 21:06:46.769 I/AndroidRuntime( 6551): VM exiting with result code 0, cleanup skipped.
+12-22 21:06:47.179 I/AndroidRuntime( 6575): VM exiting with result code 0, cleanup skipped.
+12-22 21:06:47.541 I/AndroidRuntime( 6597): VM exiting with result code 0, cleanup skipped.
+12-22 21:06:52.984 I/GmsDebugLogger( 1402): [30] [VisionOcrDynamite.integ:231602402100000],[VisionBarcode.optional:231818100800],[MapsCoreDynamite.integ:264320701100800],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800],[MlkitBarcodeUi.optional:231818100000]
+12-22 21:06:53.925 I/GmsDebugLogger( 1402): [30] [VisionBarcode.optional:231818100800],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitBarcodeUi.optional:231818100000]
+12-22 21:06:54.156 I/GmsDebugLogger( 1402): [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+12-22 21:06:54.170 W/Vision  ( 1402): Request for optional module download of ocr failed. Request again.
+12-22 21:06:54.172 W/Vision  ( 1402): Would have logged:
+12-22 21:06:54.172 W/Vision  ( 1402): # dsae@37884fe7
+12-22 21:06:54.172 I/Vision  ( 1402): Schedule retrying download ocr at 128809 with backoff 10 seconds
+12-22 21:06:54.429 I/GmsDebugLogger( 1402): [30] [VisionBarcode.optional:231818100800],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitBarcodeUi.optional:231818100000]
+12-22 21:06:57.446 W/HandEngine( 6747): GPU not available
+12-22 21:06:57.446 W/HandEngine( 6747): java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-22 21:06:57.446 W/HandEngine( 6747): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-22 21:06:57.446 W/HandEngine( 6747): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-22 21:06:57.446 W/HandEngine( 6747): 	at java.lang.System.loadLibrary(System.java:1661)
+12-22 21:06:57.446 W/HandEngine( 6747): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-22 21:06:57.446 W/HandEngine( 6747): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-22 21:06:57.446 W/HandEngine( 6747): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:67)
+12-22 21:06:57.446 W/HandEngine( 6747): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:76)
+12-22 21:06:57.446 W/HandEngine( 6747): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:62)
+12-22 21:06:57.446 W/HandEngine( 6747): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-22 21:06:57.446 W/HandEngine( 6747): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-22 21:06:57.446 W/HandEngine( 6747): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-22 21:06:57.446 W/HandEngine( 6747): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-22 21:06:57.446 W/HandEngine( 6747): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-22 21:06:57.446 W/HandEngine( 6747): 	at android.os.Looper.loop(Looper.java:288)
+12-22 21:06:57.446 W/HandEngine( 6747): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-22 21:06:57.446 W/HandEngine( 6747): CPU not available
+12-22 21:06:57.446 W/HandEngine( 6747): java.lang.NoClassDefFoundError: com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker
+12-22 21:06:57.446 W/HandEngine( 6747): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:67)
+12-22 21:06:57.446 W/HandEngine( 6747): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:76)
+12-22 21:06:57.446 W/HandEngine( 6747): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:62)
+12-22 21:06:57.446 W/HandEngine( 6747): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-22 21:06:57.446 W/HandEngine( 6747): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-22 21:06:57.446 W/HandEngine( 6747): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-22 21:06:57.446 W/HandEngine( 6747): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-22 21:06:57.446 W/HandEngine( 6747): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-22 21:06:57.446 W/HandEngine( 6747): 	at android.os.Looper.loop(Looper.java:288)
+12-22 21:06:57.446 W/HandEngine( 6747): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-22 21:06:57.446 W/HandEngine( 6747): Caused by: java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-22 21:06:57.446 W/HandEngine( 6747): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-22 21:06:57.446 W/HandEngine( 6747): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-22 21:06:57.446 W/HandEngine( 6747): 	at java.lang.System.loadLibrary(System.java:1661)
+12-22 21:06:57.446 W/HandEngine( 6747): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-22 21:06:57.446 W/HandEngine( 6747): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-22 21:06:57.446 W/HandEngine( 6747): 	... 10 more
+12-22 21:07:01.166 I/Vision  ( 6747): ready ar=false
+12-22 21:07:04.500 I/AndroidRuntime( 6912): VM exiting with result code 0, cleanup skipped.
+12-22 21:07:04.722 I/AndroidRuntime( 6931): VM exiting with result code 0, cleanup skipped.
+12-22 21:07:04.934 I/AndroidRuntime( 6951): VM exiting with result code 0, cleanup skipped.
+12-22 21:07:05.120 I/AndroidRuntime( 6970): VM exiting with result code 0, cleanup skipped.
+12-22 21:07:05.336 I/AndroidRuntime( 6989): VM exiting with result code 0, cleanup skipped.
+12-22 21:07:09.132 I/AndroidRuntime( 7130): VM exiting with result code 0, cleanup skipped.
+12-22 21:07:09.347 I/AndroidRuntime( 7149): VM exiting with result code 0, cleanup skipped.
+12-22 21:07:09.509 I/AndroidRuntime( 7168): VM exiting with result code 0, cleanup skipped.
+12-22 21:07:13.232 W/HandEngine( 7218): GPU not available
+12-22 21:07:13.232 W/HandEngine( 7218): java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-22 21:07:13.232 W/HandEngine( 7218): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-22 21:07:13.232 W/HandEngine( 7218): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-22 21:07:13.232 W/HandEngine( 7218): 	at java.lang.System.loadLibrary(System.java:1661)
+12-22 21:07:13.232 W/HandEngine( 7218): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-22 21:07:13.232 W/HandEngine( 7218): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-22 21:07:13.232 W/HandEngine( 7218): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:67)
+12-22 21:07:13.232 W/HandEngine( 7218): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:76)
+12-22 21:07:13.232 W/HandEngine( 7218): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:62)
+12-22 21:07:13.232 W/HandEngine( 7218): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-22 21:07:13.232 W/HandEngine( 7218): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-22 21:07:13.232 W/HandEngine( 7218): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-22 21:07:13.232 W/HandEngine( 7218): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-22 21:07:13.232 W/HandEngine( 7218): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-22 21:07:13.232 W/HandEngine( 7218): 	at android.os.Looper.loop(Looper.java:288)
+12-22 21:07:13.232 W/HandEngine( 7218): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-22 21:07:13.232 W/HandEngine( 7218): CPU not available
+12-22 21:07:13.232 W/HandEngine( 7218): java.lang.NoClassDefFoundError: com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker
+12-22 21:07:13.232 W/HandEngine( 7218): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:67)
+12-22 21:07:13.232 W/HandEngine( 7218): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:76)
+12-22 21:07:13.232 W/HandEngine( 7218): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:62)
+12-22 21:07:13.232 W/HandEngine( 7218): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-22 21:07:13.232 W/HandEngine( 7218): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-22 21:07:13.232 W/HandEngine( 7218): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-22 21:07:13.232 W/HandEngine( 7218): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-22 21:07:13.232 W/HandEngine( 7218): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-22 21:07:13.232 W/HandEngine( 7218): 	at android.os.Looper.loop(Looper.java:288)
+12-22 21:07:13.232 W/HandEngine( 7218): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-22 21:07:13.232 W/HandEngine( 7218): Caused by: java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-22 21:07:13.232 W/HandEngine( 7218): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-22 21:07:13.232 W/HandEngine( 7218): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-22 21:07:13.232 W/HandEngine( 7218): 	at java.lang.System.loadLibrary(System.java:1661)
+12-22 21:07:13.232 W/HandEngine( 7218): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-22 21:07:13.232 W/HandEngine( 7218): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-22 21:07:13.232 W/HandEngine( 7218): 	... 10 more
+12-22 21:07:13.791 I/AndroidRuntime( 7249): VM exiting with result code 0, cleanup skipped.
+12-22 21:07:13.951 I/AndroidRuntime( 7272): VM exiting with result code 0, cleanup skipped.
+12-22 21:07:14.185 I/AndroidRuntime( 7293): VM exiting with result code 0, cleanup skipped.
+12-22 21:07:16.999 I/Vision  ( 7218): ready ar=false
+12-22 21:07:18.330 I/GCoreUlr( 7351): WorldUpdater received intent Intent { act=com.google.android.location.reporting.ACTION_UPDATE_WORLD cmp=com.google.android.gms/com.google.android.location.reporting.service.DispatchingService (has extras) } with receiverAction android.location.PROVIDERS_CHANGED
+12-22 21:07:18.437 I/GCoreUlr( 7351): WorldUpdater:android.location.PROVIDERS_CHANGED: Ensuring that reporting is stopped because of reasons: (no Google accounts)
+12-22 21:07:18.460 I/GCoreUlr( 7351): WorldUpdater received intent Intent { act=com.google.android.location.reporting.ACTION_UPDATE_WORLD cmp=com.google.android.gms/com.google.android.location.reporting.service.DispatchingService (has extras) } with receiverAction android.location.PROVIDERS_CHANGED
+12-22 21:07:18.460 I/GCoreUlr( 7351): WorldUpdater:android.location.PROVIDERS_CHANGED: Ensuring that reporting is stopped because of reasons: (no Google accounts)
+12-22 21:07:18.462 I/GCoreUlr( 7351): WorldUpdater received intent Intent { act=com.google.android.location.reporting.ACTION_UPDATE_WORLD cmp=com.google.android.gms/com.google.android.location.reporting.service.DispatchingService (has extras) } with receiverAction android.location.PROVIDERS_CHANGED
+12-22 21:07:18.462 I/GCoreUlr( 7351): WorldUpdater:android.location.PROVIDERS_CHANGED: Ensuring that reporting is stopped because of reasons: (no Google accounts)
+12-22 21:07:18.463 I/GCoreUlr( 7351): WorldUpdater received intent Intent { act=com.google.android.location.reporting.ACTION_UPDATE_WORLD cmp=com.google.android.gms/com.google.android.location.reporting.service.DispatchingService (has extras) } with receiverAction android.location.PROVIDERS_CHANGED
+12-22 21:07:18.464 I/GCoreUlr( 7351): WorldUpdater:android.location.PROVIDERS_CHANGED: Ensuring that reporting is stopped because of reasons: (no Google accounts)
+12-22 21:07:29.238 W/HandEngine( 7772): GPU not available
+12-22 21:07:29.238 W/HandEngine( 7772): java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-22 21:07:29.238 W/HandEngine( 7772): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-22 21:07:29.238 W/HandEngine( 7772): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-22 21:07:29.238 W/HandEngine( 7772): 	at java.lang.System.loadLibrary(System.java:1661)
+12-22 21:07:29.238 W/HandEngine( 7772): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-22 21:07:29.238 W/HandEngine( 7772): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-22 21:07:29.238 W/HandEngine( 7772): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:67)
+12-22 21:07:29.238 W/HandEngine( 7772): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:76)
+12-22 21:07:29.238 W/HandEngine( 7772): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:62)
+12-22 21:07:29.238 W/HandEngine( 7772): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-22 21:07:29.238 W/HandEngine( 7772): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-22 21:07:29.238 W/HandEngine( 7772): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-22 21:07:29.238 W/HandEngine( 7772): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-22 21:07:29.238 W/HandEngine( 7772): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-22 21:07:29.238 W/HandEngine( 7772): 	at android.os.Looper.loop(Looper.java:288)
+12-22 21:07:29.238 W/HandEngine( 7772): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-22 21:07:29.238 W/HandEngine( 7772): CPU not available
+12-22 21:07:29.238 W/HandEngine( 7772): java.lang.NoClassDefFoundError: com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker
+12-22 21:07:29.238 W/HandEngine( 7772): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:67)
+12-22 21:07:29.238 W/HandEngine( 7772): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:76)
+12-22 21:07:29.238 W/HandEngine( 7772): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:62)
+12-22 21:07:29.238 W/HandEngine( 7772): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-22 21:07:29.238 W/HandEngine( 7772): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-22 21:07:29.238 W/HandEngine( 7772): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-22 21:07:29.238 W/HandEngine( 7772): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-22 21:07:29.238 W/HandEngine( 7772): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-22 21:07:29.238 W/HandEngine( 7772): 	at android.os.Looper.loop(Looper.java:288)
+12-22 21:07:29.238 W/HandEngine( 7772): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-22 21:07:29.238 W/HandEngine( 7772): Caused by: java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-22 21:07:29.238 W/HandEngine( 7772): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-22 21:07:29.238 W/HandEngine( 7772): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-22 21:07:29.238 W/HandEngine( 7772): 	at java.lang.System.loadLibrary(System.java:1661)
+12-22 21:07:29.238 W/HandEngine( 7772): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-22 21:07:29.238 W/HandEngine( 7772): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-22 21:07:29.238 W/HandEngine( 7772): 	... 10 more
+12-22 21:07:33.786 I/Vision  ( 7772): ready ar=false
+12-22 21:07:34.391 W/Vision  ( 7416): Error loading optional module com.google.android.gms.vision.ocr: ahbb: No acceptable module com.google.android.gms.vision.ocr found. Local version is 0 and remote version is 0.
+12-22 21:07:34.398 W/Vision  ( 7416): Error loading optional module com.google.android.gms.vision.ocr: ahbb: No acceptable module com.google.android.gms.vision.ocr found. Local version is 0 and remote version is 0.
+12-22 21:07:36.302 I/Vision  ( 7416): Supported ABIS: [x86_64]
+12-22 21:07:36.536 I/GmsDebugLogger( 7416): [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+12-22 21:07:36.540 W/Vision  ( 7416): Request for optional module download of ocr failed. Request again.
+12-22 21:07:36.540 W/Vision  ( 7416): Would have logged:
+12-22 21:07:36.540 W/Vision  ( 7416): # dsae@37884fe7
+12-22 21:07:36.540 I/Vision  ( 7416): Schedule retrying download ocr at 171178 with backoff 20 seconds
+12-22 21:07:36.625 W/Vision  ( 7416): Error loading optional module com.google.android.gms.vision.ocr: ahbb: No acceptable module com.google.android.gms.vision.ocr found. Local version is 0 and remote version is 0.
+12-22 21:07:36.627 W/Vision  ( 7416): Error loading optional module com.google.android.gms.vision.ocr: ahbb: No acceptable module com.google.android.gms.vision.ocr found. Local version is 0 and remote version is 0.
+12-22 21:07:36.937 W/Vision  ( 7416): Error loading optional module com.google.android.gms.vision.ocr: ahbb: No acceptable module com.google.android.gms.vision.ocr found. Local version is 0 and remote version is 0.
+12-22 21:07:36.938 W/Vision  ( 7416): Error loading optional module com.google.android.gms.vision.ocr: ahbb: No acceptable module com.google.android.gms.vision.ocr found. Local version is 0 and remote version is 0.
+12-22 21:07:37.260 I/GCoreUlr( 7351): WorldUpdater received intent Intent { act=com.google.android.location.reporting.ACTION_UPDATE_WORLD cmp=com.google.android.gms/com.google.android.location.reporting.service.DispatchingService (has extras) } with receiverAction com.google.android.location.internal.server.ACTION_RESTARTED
+12-22 21:07:37.296 I/GCoreUlr( 7351): WorldUpdater:com.google.android.location.internal.server.ACTION_RESTARTED: Ensuring that reporting is stopped because of reasons: (no Google accounts)
+12-22 21:07:37.538 I/GmsDebugLogger( 7416): [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+12-22 21:07:37.543 W/Vision  ( 7416): Request for optional module download of ocr failed. Request again.
+12-22 21:07:37.543 W/Vision  ( 7416): Would have logged:
+12-22 21:07:37.543 W/Vision  ( 7416): # dsae@37884fe7
+12-22 21:07:37.543 I/Vision  ( 7416): Schedule retrying download ocr at 172181 with backoff 10 seconds
+12-22 21:07:37.653 I/GmsDebugLogger( 7416): [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+12-22 21:07:37.658 W/Vision  ( 7416): Request for optional module download of ocr failed. Request again.
+12-22 21:07:37.658 W/Vision  ( 7416): Would have logged:
+12-22 21:07:37.658 W/Vision  ( 7416): # dsae@37884fe7
+12-22 21:07:37.658 I/Vision  ( 7416): Schedule retrying download ocr at 172296 with backoff 10 seconds
+12-22 21:07:37.809 I/GmsDebugLogger( 7416): [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+12-22 21:07:37.812 W/Vision  ( 7416): Request for optional module download of ocr failed. Request again.
+12-22 21:07:37.812 W/Vision  ( 7416): Would have logged:
+12-22 21:07:37.812 W/Vision  ( 7416): # dsae@37884fe7
+12-22 21:07:37.812 I/Vision  ( 7416): Schedule retrying download ocr at 172449 with backoff 10 seconds
+12-22 21:07:45.327 W/HandEngine( 8072): GPU not available
+12-22 21:07:45.327 W/HandEngine( 8072): java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-22 21:07:45.327 W/HandEngine( 8072): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-22 21:07:45.327 W/HandEngine( 8072): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-22 21:07:45.327 W/HandEngine( 8072): 	at java.lang.System.loadLibrary(System.java:1661)
+12-22 21:07:45.327 W/HandEngine( 8072): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-22 21:07:45.327 W/HandEngine( 8072): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-22 21:07:45.327 W/HandEngine( 8072): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:67)
+12-22 21:07:45.327 W/HandEngine( 8072): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:76)
+12-22 21:07:45.327 W/HandEngine( 8072): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:62)
+12-22 21:07:45.327 W/HandEngine( 8072): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-22 21:07:45.327 W/HandEngine( 8072): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-22 21:07:45.327 W/HandEngine( 8072): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-22 21:07:45.327 W/HandEngine( 8072): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-22 21:07:45.327 W/HandEngine( 8072): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-22 21:07:45.327 W/HandEngine( 8072): 	at android.os.Looper.loop(Looper.java:288)
+12-22 21:07:45.327 W/HandEngine( 8072): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-22 21:07:45.329 W/HandEngine( 8072): CPU not available
+12-22 21:07:45.329 W/HandEngine( 8072): java.lang.NoClassDefFoundError: com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker
+12-22 21:07:45.329 W/HandEngine( 8072): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:67)
+12-22 21:07:45.329 W/HandEngine( 8072): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:76)
+12-22 21:07:45.329 W/HandEngine( 8072): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:62)
+12-22 21:07:45.329 W/HandEngine( 8072): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-22 21:07:45.329 W/HandEngine( 8072): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-22 21:07:45.329 W/HandEngine( 8072): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-22 21:07:45.329 W/HandEngine( 8072): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-22 21:07:45.329 W/HandEngine( 8072): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-22 21:07:45.329 W/HandEngine( 8072): 	at android.os.Looper.loop(Looper.java:288)
+12-22 21:07:45.329 W/HandEngine( 8072): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-22 21:07:45.329 W/HandEngine( 8072): Caused by: java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-22 21:07:45.329 W/HandEngine( 8072): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-22 21:07:45.329 W/HandEngine( 8072): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-22 21:07:45.329 W/HandEngine( 8072): 	at java.lang.System.loadLibrary(System.java:1661)
+12-22 21:07:45.329 W/HandEngine( 8072): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-22 21:07:45.329 W/HandEngine( 8072): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-22 21:07:45.329 W/HandEngine( 8072): 	... 10 more
+12-22 21:07:47.111 I/GCoreUlr( 7351): WorldUpdater received intent Intent { act=com.google.android.location.reporting.ACTION_UPDATE_WORLD cmp=com.google.android.gms/com.google.android.location.reporting.service.DispatchingService (has extras) } with receiverAction com.google.gservices.intent.action.GSERVICES_CHANGED
+12-22 21:07:47.116 I/GCoreUlr( 7351): WorldUpdater:com.google.gservices.intent.action.GSERVICES_CHANGED: Ensuring that reporting is stopped because of reasons: (no Google accounts)
+12-22 21:07:49.238 I/Vision  ( 8072): ready ar=false
+12-22 21:08:01.333 W/HandEngine( 8304): GPU not available
+12-22 21:08:01.333 W/HandEngine( 8304): java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-22 21:08:01.333 W/HandEngine( 8304): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-22 21:08:01.333 W/HandEngine( 8304): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-22 21:08:01.333 W/HandEngine( 8304): 	at java.lang.System.loadLibrary(System.java:1661)
+12-22 21:08:01.333 W/HandEngine( 8304): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-22 21:08:01.333 W/HandEngine( 8304): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-22 21:08:01.333 W/HandEngine( 8304): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:67)
+12-22 21:08:01.333 W/HandEngine( 8304): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:76)
+12-22 21:08:01.333 W/HandEngine( 8304): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:62)
+12-22 21:08:01.333 W/HandEngine( 8304): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-22 21:08:01.333 W/HandEngine( 8304): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-22 21:08:01.333 W/HandEngine( 8304): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-22 21:08:01.333 W/HandEngine( 8304): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-22 21:08:01.333 W/HandEngine( 8304): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-22 21:08:01.333 W/HandEngine( 8304): 	at android.os.Looper.loop(Looper.java:288)
+12-22 21:08:01.333 W/HandEngine( 8304): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-22 21:08:01.333 W/HandEngine( 8304): CPU not available
+12-22 21:08:01.333 W/HandEngine( 8304): java.lang.NoClassDefFoundError: com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker
+12-22 21:08:01.333 W/HandEngine( 8304): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:67)
+12-22 21:08:01.333 W/HandEngine( 8304): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:76)
+12-22 21:08:01.333 W/HandEngine( 8304): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:62)
+12-22 21:08:01.333 W/HandEngine( 8304): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-22 21:08:01.333 W/HandEngine( 8304): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-22 21:08:01.333 W/HandEngine( 8304): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-22 21:08:01.333 W/HandEngine( 8304): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-22 21:08:01.333 W/HandEngine( 8304): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-22 21:08:01.333 W/HandEngine( 8304): 	at android.os.Looper.loop(Looper.java:288)
+12-22 21:08:01.333 W/HandEngine( 8304): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-22 21:08:01.333 W/HandEngine( 8304): Caused by: java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-22 21:08:01.333 W/HandEngine( 8304): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-22 21:08:01.333 W/HandEngine( 8304): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-22 21:08:01.333 W/HandEngine( 8304): 	at java.lang.System.loadLibrary(System.java:1661)
+12-22 21:08:01.333 W/HandEngine( 8304): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-22 21:08:01.333 W/HandEngine( 8304): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-22 21:08:01.333 W/HandEngine( 8304): 	... 10 more
+12-22 21:08:05.028 I/Vision  ( 8304): ready ar=false
+12-22 21:08:08.684 I/GmsDebugLogger( 7416): [30] [VisionOcrDynamite.integ:231602402100000],[VisionBarcode.optional:231818100800],[MapsCoreDynamite.integ:264320701100800],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800],[MlkitBarcodeUi.optional:231818100000]
+12-22 21:08:13.008 I/GmsDebugLogger( 7416): [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+12-22 21:08:13.024 W/Vision  ( 7416): Request for optional module download of ocr failed. Request again.
+12-22 21:08:13.024 W/Vision  ( 7416): Would have logged:
+12-22 21:08:13.024 W/Vision  ( 7416): # dsae@37884fe7
+12-22 21:08:13.024 I/Vision  ( 7416): Schedule retrying download ocr at 207662 with backoff 20 seconds
+12-22 21:08:13.089 I/AndroidRuntime( 8514): VM exiting with result code 0, cleanup skipped.
+12-22 21:08:13.254 I/AndroidRuntime( 8534): VM exiting with result code 0, cleanup skipped.
+12-22 21:08:13.422 I/AndroidRuntime( 8553): VM exiting with result code 0, cleanup skipped.
+12-22 21:08:17.376 W/HandEngine( 8596): GPU not available
+12-22 21:08:17.376 W/HandEngine( 8596): java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-22 21:08:17.376 W/HandEngine( 8596): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-22 21:08:17.376 W/HandEngine( 8596): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-22 21:08:17.376 W/HandEngine( 8596): 	at java.lang.System.loadLibrary(System.java:1661)
+12-22 21:08:17.376 W/HandEngine( 8596): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-22 21:08:17.376 W/HandEngine( 8596): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-22 21:08:17.376 W/HandEngine( 8596): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:67)
+12-22 21:08:17.376 W/HandEngine( 8596): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:76)
+12-22 21:08:17.376 W/HandEngine( 8596): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:62)
+12-22 21:08:17.376 W/HandEngine( 8596): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-22 21:08:17.376 W/HandEngine( 8596): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-22 21:08:17.376 W/HandEngine( 8596): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-22 21:08:17.376 W/HandEngine( 8596): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-22 21:08:17.376 W/HandEngine( 8596): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-22 21:08:17.376 W/HandEngine( 8596): 	at android.os.Looper.loop(Looper.java:288)
+12-22 21:08:17.376 W/HandEngine( 8596): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-22 21:08:17.376 W/HandEngine( 8596): CPU not available
+12-22 21:08:17.376 W/HandEngine( 8596): java.lang.NoClassDefFoundError: com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker
+12-22 21:08:17.376 W/HandEngine( 8596): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:67)
+12-22 21:08:17.376 W/HandEngine( 8596): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:76)
+12-22 21:08:17.376 W/HandEngine( 8596): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:62)
+12-22 21:08:17.376 W/HandEngine( 8596): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-22 21:08:17.376 W/HandEngine( 8596): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-22 21:08:17.376 W/HandEngine( 8596): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-22 21:08:17.376 W/HandEngine( 8596): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-22 21:08:17.376 W/HandEngine( 8596): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-22 21:08:17.376 W/HandEngine( 8596): 	at android.os.Looper.loop(Looper.java:288)
+12-22 21:08:17.376 W/HandEngine( 8596): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-22 21:08:17.376 W/HandEngine( 8596): Caused by: java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-22 21:08:17.376 W/HandEngine( 8596): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-22 21:08:17.376 W/HandEngine( 8596): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-22 21:08:17.376 W/HandEngine( 8596): 	at java.lang.System.loadLibrary(System.java:1661)
+12-22 21:08:17.376 W/HandEngine( 8596): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-22 21:08:17.376 W/HandEngine( 8596): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-22 21:08:17.376 W/HandEngine( 8596): 	... 10 more
+12-22 21:08:21.781 I/Vision  ( 8596): ready ar=false
+12-22 21:08:22.673 I/AVDEMO  ( 8596): push t=0.1 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.001) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 13 fps 672x302
+12-22 21:08:23.185 I/AVDEMO  ( 8596): push t=0.6 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.001) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 13 fps 672x302
+12-22 21:08:24.072 I/AVDEMO  ( 8596): push t=1.5 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.560, 0.099, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 13 fps 672x302
+12-22 21:08:24.588 I/AVDEMO  ( 8596): push t=2.0 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.857, 0.105, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 8 fps 672x302
+12-22 21:08:25.167 I/AVDEMO  ( 8596): push t=2.5 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.903, 0.106, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 8 fps 672x302
+12-22 21:08:25.687 I/AVDEMO  ( 8596): push t=3.1 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.911, 0.106, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 8 fps 672x302
+12-22 21:08:26.219 I/AVDEMO  ( 8596): push t=3.6 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.911, 0.106, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 19 fps 672x302
+12-22 21:08:26.736 I/AVDEMO  ( 8596): push t=4.1 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.911, 0.106, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 19 fps 672x302
+12-22 21:08:27.252 I/AVDEMO  ( 8596): push t=4.6 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.911, 0.106, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 20 fps 672x302
+12-22 21:08:27.795 I/AVDEMO  ( 8596): push t=5.2 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.911, 0.106, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 20 fps 672x302
+12-22 21:08:28.376 I/AVDEMO  ( 8596): push t=5.8 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.911, 0.106, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 20 fps 672x302
+12-22 21:08:28.902 I/AVDEMO  ( 8596): push t=6.3 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.911, 0.106, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 15 fps 672x302
+12-22 21:08:29.395 I/AVDEMO  ( 8596): push t=6.8 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.911, 0.106, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 15 fps 672x302
+12-22 21:08:29.912 I/AVDEMO  ( 8596): push t=7.3 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.911, 0.106, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 15 fps 672x302
+12-22 21:08:30.433 I/AVDEMO  ( 8596): push t=7.8 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.911, 0.106, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 33 fps 672x302
+12-22 21:08:30.957 I/AVDEMO  ( 8596): push t=8.3 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.911, 0.106, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 33 fps 672x302
+12-22 21:08:31.491 I/AVDEMO  ( 8596): push t=8.9 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.911, 0.106, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 33 fps 672x302
+12-22 21:08:31.998 I/AVDEMO  ( 8596): push t=9.4 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.911, 0.106, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 40 fps 672x302
+12-22 21:08:32.514 I/AVDEMO  ( 8596): push t=9.9 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.911, 0.106, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 40 fps 672x302
+12-22 21:08:33.020 I/AVDEMO  ( 8596): push t=10.4 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.911, 0.106, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 40 fps 672x302
+12-22 21:08:33.513 I/AVDEMO  ( 8596): push t=10.9 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.911, 0.106, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 37 fps 672x302
+12-22 21:08:34.046 I/AVDEMO  ( 8596): push t=11.4 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.911, 0.106, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 37 fps 672x302
+12-22 21:08:34.579 I/AVDEMO  ( 8596): push t=12.0 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.911, 0.106, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 37 fps 672x302
+12-22 21:08:35.085 I/AVDEMO  ( 8596): push t=12.5 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.911, 0.106, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 38 fps 672x302
+12-22 21:08:35.601 I/AVDEMO  ( 8596): push t=13.0 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.911, 0.106, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 38 fps 672x302
+12-22 21:08:37.567 W/HandEngine( 8892): GPU not available
+12-22 21:08:37.567 W/HandEngine( 8892): java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-22 21:08:37.567 W/HandEngine( 8892): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-22 21:08:37.567 W/HandEngine( 8892): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-22 21:08:37.567 W/HandEngine( 8892): 	at java.lang.System.loadLibrary(System.java:1661)
+12-22 21:08:37.567 W/HandEngine( 8892): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-22 21:08:37.567 W/HandEngine( 8892): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-22 21:08:37.567 W/HandEngine( 8892): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:67)
+12-22 21:08:37.567 W/HandEngine( 8892): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:76)
+12-22 21:08:37.567 W/HandEngine( 8892): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:62)
+12-22 21:08:37.567 W/HandEngine( 8892): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-22 21:08:37.567 W/HandEngine( 8892): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-22 21:08:37.567 W/HandEngine( 8892): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-22 21:08:37.567 W/HandEngine( 8892): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-22 21:08:37.567 W/HandEngine( 8892): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-22 21:08:37.567 W/HandEngine( 8892): 	at android.os.Looper.loop(Looper.java:288)
+12-22 21:08:37.567 W/HandEngine( 8892): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-22 21:08:37.567 W/HandEngine( 8892): CPU not available
+12-22 21:08:37.567 W/HandEngine( 8892): java.lang.NoClassDefFoundError: com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker
+12-22 21:08:37.567 W/HandEngine( 8892): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:67)
+12-22 21:08:37.567 W/HandEngine( 8892): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:76)
+12-22 21:08:37.567 W/HandEngine( 8892): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:62)
+12-22 21:08:37.567 W/HandEngine( 8892): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-22 21:08:37.567 W/HandEngine( 8892): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-22 21:08:37.567 W/HandEngine( 8892): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-22 21:08:37.567 W/HandEngine( 8892): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-22 21:08:37.567 W/HandEngine( 8892): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-22 21:08:37.567 W/HandEngine( 8892): 	at android.os.Looper.loop(Looper.java:288)
+12-22 21:08:37.567 W/HandEngine( 8892): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-22 21:08:37.567 W/HandEngine( 8892): Caused by: java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-22 21:08:37.567 W/HandEngine( 8892): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-22 21:08:37.567 W/HandEngine( 8892): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-22 21:08:37.567 W/HandEngine( 8892): 	at java.lang.System.loadLibrary(System.java:1661)
+12-22 21:08:37.567 W/HandEngine( 8892): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-22 21:08:37.567 W/HandEngine( 8892): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-22 21:08:37.567 W/HandEngine( 8892): 	... 10 more
+12-22 21:08:40.530 I/AndroidRuntime( 8945): VM exiting with result code 0, cleanup skipped.
+12-22 21:08:40.702 I/AndroidRuntime( 8995): VM exiting with result code 0, cleanup skipped.
+12-22 21:08:40.862 I/AndroidRuntime( 9032): VM exiting with result code 0, cleanup skipped.
+12-22 21:08:41.167 I/Vision  ( 8892): ready ar=false
+12-22 21:08:42.744 I/AVDEMO  ( 8892): resize t=0.0 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 3 fps 672x302
+12-22 21:08:43.256 I/AVDEMO  ( 8892): resize t=0.6 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 15 fps 672x302
+12-22 21:08:43.795 I/AVDEMO  ( 8892): resize t=1.1 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 15 fps 672x302
+12-22 21:08:44.352 I/AVDEMO  ( 8892): resize t=1.7 ptr=DRAG+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 15 fps 672x302
+12-22 21:08:44.977 I/AVDEMO  ( 8892): resize t=2.3 ptr=DRAG+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 20 fps 672x302
+12-22 21:08:45.599 I/AVDEMO  ( 8892): resize t=2.9 ptr=DRAG+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 20 fps 672x302
+12-22 21:08:46.104 I/AVDEMO  ( 8892): resize t=3.4 ptr=DRAG+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 15 fps 672x302
+12-22 21:08:46.613 I/AVDEMO  ( 8892): resize t=3.9 ptr=DRAG+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 15 fps 672x302
+12-22 21:08:47.133 I/AVDEMO  ( 8892): resize t=4.4 ptr=DRAG+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 15 fps 672x302
+12-22 21:08:47.799 I/AVDEMO  ( 8892): resize t=5.0 ptr=DRAG+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 16 fps 672x302
+12-22 21:08:48.130 I/GmsDebugLogger( 7416): [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+12-22 21:08:48.303 I/AVDEMO  ( 8892): resize t=5.6 ptr=DRAG+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 16 fps 672x302
+12-22 21:08:48.421 W/Vision  ( 7416): Request for optional module download of ocr failed. Request again.
+12-22 21:08:48.421 W/Vision  ( 7416): Would have logged:
+12-22 21:08:48.421 W/Vision  ( 7416): # dsae@37884fe7
+12-22 21:08:48.422 I/Vision  ( 7416): Schedule retrying download ocr at 243059 with backoff 40 seconds
+12-22 21:08:48.788 I/AVDEMO  ( 8892): resize t=6.1 ptr=DRAG+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 16 fps 672x302
+12-22 21:08:49.293 I/AVDEMO  ( 8892): resize t=6.6 ptr=DRAG+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 27 fps 672x302
+12-22 21:08:49.818 I/AVDEMO  ( 8892): resize t=7.1 ptr=DRAG+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 27 fps 672x302
+12-22 21:08:50.331 I/AVDEMO  ( 8892): resize t=7.6 ptr=DRAG+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 27 fps 672x302
+12-22 21:08:50.846 I/AVDEMO  ( 8892): resize t=8.1 ptr=DRAG+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 34 fps 672x302
+12-22 21:08:51.348 I/AVDEMO  ( 8892): resize t=8.6 ptr=DRAG+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 34 fps 672x302
+12-22 21:08:51.858 I/AVDEMO  ( 8892): resize t=9.2 ptr=DRAG+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 34 fps 672x302
+12-22 21:08:52.361 I/AVDEMO  ( 8892): resize t=9.7 ptr=DRAG+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 36 fps 672x302
+12-22 21:08:52.867 I/AVDEMO  ( 8892): resize t=10.2 ptr=DRAG+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 36 fps 672x302
+12-22 21:08:53.378 I/AVDEMO  ( 8892): resize t=10.7 ptr=DRAG+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 36 fps 672x302
+12-22 21:08:53.876 I/AVDEMO  ( 8892): resize t=11.2 ptr=DRAG+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 38 fps 672x302
+12-22 21:08:54.380 I/AVDEMO  ( 8892): resize t=11.7 ptr=DRAG+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 38 fps 672x302
+12-22 21:08:54.887 I/AVDEMO  ( 8892): resize t=12.2 ptr=DRAG+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 38 fps 672x302
+12-22 21:08:55.388 I/AVDEMO  ( 8892): resize t=12.7 ptr=DRAG+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 34 fps 672x302
+12-22 21:08:57.222 W/HandEngine( 9216): GPU not available
+12-22 21:08:57.222 W/HandEngine( 9216): java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-22 21:08:57.222 W/HandEngine( 9216): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-22 21:08:57.222 W/HandEngine( 9216): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-22 21:08:57.222 W/HandEngine( 9216): 	at java.lang.System.loadLibrary(System.java:1661)
+12-22 21:08:57.222 W/HandEngine( 9216): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-22 21:08:57.222 W/HandEngine( 9216): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-22 21:08:57.222 W/HandEngine( 9216): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:67)
+12-22 21:08:57.222 W/HandEngine( 9216): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:76)
+12-22 21:08:57.222 W/HandEngine( 9216): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:62)
+12-22 21:08:57.222 W/HandEngine( 9216): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-22 21:08:57.222 W/HandEngine( 9216): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-22 21:08:57.222 W/HandEngine( 9216): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-22 21:08:57.222 W/HandEngine( 9216): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-22 21:08:57.222 W/HandEngine( 9216): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-22 21:08:57.222 W/HandEngine( 9216): 	at android.os.Looper.loop(Looper.java:288)
+12-22 21:08:57.222 W/HandEngine( 9216): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-22 21:08:57.222 W/HandEngine( 9216): CPU not available
+12-22 21:08:57.222 W/HandEngine( 9216): java.lang.NoClassDefFoundError: com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker
+12-22 21:08:57.222 W/HandEngine( 9216): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:67)
+12-22 21:08:57.222 W/HandEngine( 9216): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:76)
+12-22 21:08:57.222 W/HandEngine( 9216): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:62)
+12-22 21:08:57.222 W/HandEngine( 9216): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-22 21:08:57.222 W/HandEngine( 9216): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-22 21:08:57.222 W/HandEngine( 9216): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-22 21:08:57.222 W/HandEngine( 9216): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-22 21:08:57.222 W/HandEngine( 9216): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-22 21:08:57.222 W/HandEngine( 9216): 	at android.os.Looper.loop(Looper.java:288)
+12-22 21:08:57.222 W/HandEngine( 9216): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-22 21:08:57.222 W/HandEngine( 9216): Caused by: java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-22 21:08:57.222 W/HandEngine( 9216): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-22 21:08:57.222 W/HandEngine( 9216): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-22 21:08:57.222 W/HandEngine( 9216): 	at java.lang.System.loadLibrary(System.java:1661)
+12-22 21:08:57.222 W/HandEngine( 9216): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-22 21:08:57.222 W/HandEngine( 9216): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-22 21:08:57.222 W/HandEngine( 9216): 	... 10 more
+12-22 21:09:00.845 I/Vision  ( 9216): ready ar=false
+12-22 21:09:01.927 I/AVDEMO  ( 9216): move t=0.0 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.001) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 9 fps 672x302
+12-22 21:09:02.624 I/AVDEMO  ( 9216): move t=0.7 ptr=PRESS+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.001) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 11 fps 672x302
+12-22 21:09:03.174 I/AVDEMO  ( 9216): move t=1.2 ptr=PRESS+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.001) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 11 fps 672x302
+12-22 21:09:03.683 I/AVDEMO  ( 9216): move t=1.8 ptr=MOVE+, IDLE-, IDLE- browser1 pos=(1.341, 0.096, -0.019) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 11 fps 672x302
+12-22 21:09:04.194 I/AVDEMO  ( 9216): move t=2.3 ptr=MOVE+, IDLE-, IDLE- browser1 pos=(1.350, 0.104, -0.120) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 21 fps 672x302
+12-22 21:09:04.724 I/AVDEMO  ( 9216): move t=2.8 ptr=MOVE+, IDLE-, IDLE- browser1 pos=(1.396, 0.115, -0.235) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 21 fps 672x302
+12-22 21:09:05.654 I/AVDEMO  ( 9216): move t=3.7 ptr=MOVE+, IDLE-, IDLE- browser1 pos=(1.417, 0.117, -0.243) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 21 fps 672x302
+12-22 21:09:06.197 I/AVDEMO  ( 9216): move t=4.2 ptr=MOVE+, IDLE-, IDLE- browser1 pos=(1.419, 0.119, -0.243) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 9 fps 672x302
+12-22 21:09:06.684 I/AVDEMO  ( 9216): move t=4.8 ptr=MOVE+, IDLE-, IDLE- browser1 pos=(1.418, 0.117, -0.244) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 9 fps 672x302
+12-22 21:09:07.192 I/AVDEMO  ( 9216): move t=5.3 ptr=MOVE+, IDLE-, IDLE- browser1 pos=(1.418, 0.116, -0.244) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 9 fps 672x302
+12-22 21:09:07.708 I/AVDEMO  ( 9216): move t=5.8 ptr=MOVE+, IDLE-, IDLE- browser1 pos=(1.418, 0.117, -0.244) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 35 fps 672x302
+12-22 21:09:08.238 I/AVDEMO  ( 9216): move t=6.3 ptr=MOVE+, IDLE-, IDLE- browser1 pos=(1.415, 0.116, -0.244) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 35 fps 672x302
+12-22 21:09:08.744 I/AVDEMO  ( 9216): move t=6.8 ptr=MOVE+, IDLE-, IDLE- browser1 pos=(1.417, 0.117, -0.245) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 35 fps 672x302
+12-22 21:09:09.244 I/AVDEMO  ( 9216): move t=7.3 ptr=MOVE+, IDLE-, IDLE- browser1 pos=(1.416, 0.119, -0.245) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 37 fps 672x302
+12-22 21:09:09.747 I/AVDEMO  ( 9216): move t=7.8 ptr=MOVE+, IDLE-, IDLE- browser1 pos=(1.415, 0.119, -0.245) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 37 fps 672x302
+12-22 21:09:10.258 I/AVDEMO  ( 9216): move t=8.3 ptr=MOVE+, IDLE-, IDLE- browser1 pos=(1.417, 0.117, -0.246) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 37 fps 672x302
+12-22 21:09:10.776 I/AVDEMO  ( 9216): move t=8.8 ptr=MOVE+, IDLE-, IDLE- browser1 pos=(1.418, 0.115, -0.247) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 41 fps 672x302
+12-22 21:09:11.296 I/AVDEMO  ( 9216): move t=9.4 ptr=MOVE+, IDLE-, IDLE- browser1 pos=(1.416, 0.116, -0.246) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 41 fps 672x302
+12-22 21:09:11.806 I/AVDEMO  ( 9216): move t=9.9 ptr=MOVE+, IDLE-, IDLE- browser1 pos=(1.416, 0.118, -0.247) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 41 fps 672x302
+12-22 21:09:12.314 I/AVDEMO  ( 9216): move t=10.4 ptr=MOVE+, IDLE-, IDLE- browser1 pos=(1.419, 0.118, -0.248) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 41 fps 672x302
+12-22 21:09:12.831 I/AVDEMO  ( 9216): move t=10.9 ptr=MOVE+, IDLE-, IDLE- browser1 pos=(1.416, 0.118, -0.248) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 41 fps 672x302
+12-22 21:09:13.335 I/AVDEMO  ( 9216): move t=11.4 ptr=MOVE+, IDLE-, IDLE- browser1 pos=(1.417, 0.119, -0.248) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 41 fps 672x302
+12-22 21:09:13.842 I/AVDEMO  ( 9216): move t=11.9 ptr=MOVE+, IDLE-, IDLE- browser1 pos=(1.415, 0.118, -0.248) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 38 fps 672x302
+12-22 21:09:14.371 I/AVDEMO  ( 9216): move t=12.4 ptr=MOVE+, IDLE-, IDLE- browser1 pos=(1.415, 0.115, -0.249) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 38 fps 672x302
+12-22 21:09:14.891 I/AVDEMO  ( 9216): move t=13.0 ptr=MOVE+, IDLE-, IDLE- browser1 pos=(1.416, 0.115, -0.249) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 38 fps 672x302
+12-22 21:09:16.871 W/HandEngine( 9403): GPU not available
+12-22 21:09:16.871 W/HandEngine( 9403): java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-22 21:09:16.871 W/HandEngine( 9403): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-22 21:09:16.871 W/HandEngine( 9403): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-22 21:09:16.871 W/HandEngine( 9403): 	at java.lang.System.loadLibrary(System.java:1661)
+12-22 21:09:16.871 W/HandEngine( 9403): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-22 21:09:16.871 W/HandEngine( 9403): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-22 21:09:16.871 W/HandEngine( 9403): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:67)
+12-22 21:09:16.871 W/HandEngine( 9403): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:76)
+12-22 21:09:16.871 W/HandEngine( 9403): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:62)
+12-22 21:09:16.871 W/HandEngine( 9403): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-22 21:09:16.871 W/HandEngine( 9403): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-22 21:09:16.871 W/HandEngine( 9403): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-22 21:09:16.871 W/HandEngine( 9403): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-22 21:09:16.871 W/HandEngine( 9403): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-22 21:09:16.871 W/HandEngine( 9403): 	at android.os.Looper.loop(Looper.java:288)
+12-22 21:09:16.871 W/HandEngine( 9403): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-22 21:09:16.871 W/HandEngine( 9403): CPU not available
+12-22 21:09:16.871 W/HandEngine( 9403): java.lang.NoClassDefFoundError: com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker
+12-22 21:09:16.871 W/HandEngine( 9403): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:67)
+12-22 21:09:16.871 W/HandEngine( 9403): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:76)
+12-22 21:09:16.871 W/HandEngine( 9403): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:62)
+12-22 21:09:16.871 W/HandEngine( 9403): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-22 21:09:16.871 W/HandEngine( 9403): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-22 21:09:16.871 W/HandEngine( 9403): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-22 21:09:16.871 W/HandEngine( 9403): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-22 21:09:16.871 W/HandEngine( 9403): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-22 21:09:16.871 W/HandEngine( 9403): 	at android.os.Looper.loop(Looper.java:288)
+12-22 21:09:16.871 W/HandEngine( 9403): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-22 21:09:16.871 W/HandEngine( 9403): Caused by: java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-22 21:09:16.871 W/HandEngine( 9403): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-22 21:09:16.871 W/HandEngine( 9403): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-22 21:09:16.871 W/HandEngine( 9403): 	at java.lang.System.loadLibrary(System.java:1661)
+12-22 21:09:16.871 W/HandEngine( 9403): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-22 21:09:16.871 W/HandEngine( 9403): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-22 21:09:16.871 W/HandEngine( 9403): 	... 10 more
+12-22 21:09:19.961 I/Vision  ( 9403): ready ar=false
+12-22 21:09:21.610 I/AVDEMO  ( 9403): two t=0.0 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 8 fps 672x302
+12-22 21:09:22.132 I/AVDEMO  ( 9403): two t=0.5 ptr=PRESS+, IDLE+, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 14 fps 672x302
+12-22 21:09:22.650 I/AVDEMO  ( 9403): two t=1.1 ptr=TWO+, TWO+, IDLE- browser1 pos=(1.339, 0.089, 0.009) w=0.84 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 14 fps 672x302
+12-22 21:09:23.176 I/AVDEMO  ( 9403): two t=1.6 ptr=TWO+, TWO+, IDLE- browser1 pos=(1.333, 0.094, 0.052) w=1.13 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 14 fps 672x302
+12-22 21:09:23.681 I/AVDEMO  ( 9403): two t=2.1 ptr=TWO+, TWO+, IDLE- browser1 pos=(1.032, 0.100, -0.832) w=1.43 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 19 fps 672x302
+12-22 21:09:24.206 I/AVDEMO  ( 9403): two t=2.6 ptr=TWO+, TWO+, IDLE- browser1 pos=(1.033, 0.099, -0.831) w=1.46 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 19 fps 672x302
+12-22 21:09:25.113 I/AVDEMO  ( 9403): two t=3.5 ptr=TWO+, TWO+, IDLE- browser1 pos=(1.033, 0.098, -0.832) w=1.46 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 8 fps 672x302
+12-22 21:09:25.631 I/AVDEMO  ( 9403): two t=4.0 ptr=TWO+, TWO+, IDLE- browser1 pos=(1.033, 0.098, -0.832) w=1.46 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 8 fps 672x302
+12-22 21:09:26.155 I/AVDEMO  ( 9403): two t=4.6 ptr=TWO+, TWO+, IDLE- browser1 pos=(1.032, 0.100, -0.832) w=1.46 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 8 fps 672x302
+12-22 21:09:26.661 I/AVDEMO  ( 9403): two t=5.1 ptr=TWO+, TWO+, IDLE- browser1 pos=(1.032, 0.100, -0.833) w=1.46 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 24 fps 672x302
+12-22 21:09:27.175 I/AVDEMO  ( 9403): two t=5.6 ptr=TWO+, TWO+, IDLE- browser1 pos=(1.032, 0.100, -0.833) w=1.46 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 24 fps 672x302
+12-22 21:09:27.692 I/AVDEMO  ( 9403): two t=6.1 ptr=TWO+, TWO+, IDLE- browser1 pos=(1.032, 0.099, -0.833) w=1.46 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 24 fps 672x302
+12-22 21:09:28.208 I/AVDEMO  ( 9403): two t=6.6 ptr=TWO+, TWO+, IDLE- browser1 pos=(1.031, 0.098, -0.834) w=1.46 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 31 fps 672x302
+12-22 21:09:28.731 I/AVDEMO  ( 9403): two t=7.1 ptr=TWO+, TWO+, IDLE- browser1 pos=(1.031, 0.097, -0.834) w=1.46 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 31 fps 672x302
+12-22 21:09:29.246 I/AVDEMO  ( 9403): two t=7.6 ptr=TWO+, TWO+, IDLE- browser1 pos=(1.031, 0.099, -0.834) w=1.46 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 31 fps 672x302
+12-22 21:09:29.748 I/AVDEMO  ( 9403): two t=8.2 ptr=TWO+, TWO+, IDLE- browser1 pos=(1.031, 0.100, -0.834) w=1.46 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 34 fps 672x302
+12-22 21:09:30.249 I/AVDEMO  ( 9403): two t=8.7 ptr=TWO+, TWO+, IDLE- browser1 pos=(1.030, 0.100, -0.835) w=1.46 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 34 fps 672x302
+12-22 21:09:30.760 I/AVDEMO  ( 9403): two t=9.2 ptr=TWO+, TWO+, IDLE- browser1 pos=(1.030, 0.100, -0.835) w=1.46 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 34 fps 672x302
+12-22 21:09:31.262 I/AVDEMO  ( 9403): two t=9.7 ptr=TWO+, TWO+, IDLE- browser1 pos=(1.030, 0.099, -0.835) w=1.46 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 34 fps 672x302
+12-22 21:09:31.773 I/AVDEMO  ( 9403): two t=10.2 ptr=TWO+, TWO+, IDLE- browser1 pos=(1.030, 0.098, -0.835) w=1.46 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 34 fps 672x302
+12-22 21:09:32.280 I/AVDEMO  ( 9403): two t=10.7 ptr=TWO+, TWO+, IDLE- browser1 pos=(1.029, 0.098, -0.836) w=1.46 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 34 fps 672x302
+12-22 21:09:32.826 I/AVDEMO  ( 9403): two t=11.2 ptr=TWO+, TWO+, IDLE- browser1 pos=(1.029, 0.099, -0.836) w=1.46 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 33 fps 672x302
+12-22 21:09:33.344 I/AVDEMO  ( 9403): two t=11.8 ptr=TWO+, TWO+, IDLE- browser1 pos=(1.029, 0.100, -0.836) w=1.46 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 33 fps 672x302
+12-22 21:09:33.856 I/AVDEMO  ( 9403): two t=12.3 ptr=TWO+, TWO+, IDLE- browser1 pos=(1.029, 0.101, -0.836) w=1.46 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 33 fps 672x302
+12-22 21:09:34.394 I/AVDEMO  ( 9403): two t=12.8 ptr=TWO+, TWO+, IDLE- browser1 pos=(1.029, 0.099, -0.837) w=1.46 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 34 fps 672x302
+12-22 21:09:36.446 W/HandEngine( 9601): GPU not available
+12-22 21:09:36.446 W/HandEngine( 9601): java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-22 21:09:36.446 W/HandEngine( 9601): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-22 21:09:36.446 W/HandEngine( 9601): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-22 21:09:36.446 W/HandEngine( 9601): 	at java.lang.System.loadLibrary(System.java:1661)
+12-22 21:09:36.446 W/HandEngine( 9601): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-22 21:09:36.446 W/HandEngine( 9601): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-22 21:09:36.446 W/HandEngine( 9601): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:67)
+12-22 21:09:36.446 W/HandEngine( 9601): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:76)
+12-22 21:09:36.446 W/HandEngine( 9601): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:62)
+12-22 21:09:36.446 W/HandEngine( 9601): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-22 21:09:36.446 W/HandEngine( 9601): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-22 21:09:36.446 W/HandEngine( 9601): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-22 21:09:36.446 W/HandEngine( 9601): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-22 21:09:36.446 W/HandEngine( 9601): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-22 21:09:36.446 W/HandEngine( 9601): 	at android.os.Looper.loop(Looper.java:288)
+12-22 21:09:36.446 W/HandEngine( 9601): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-22 21:09:36.447 W/HandEngine( 9601): CPU not available
+12-22 21:09:36.447 W/HandEngine( 9601): java.lang.NoClassDefFoundError: com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker
+12-22 21:09:36.447 W/HandEngine( 9601): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:67)
+12-22 21:09:36.447 W/HandEngine( 9601): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:76)
+12-22 21:09:36.447 W/HandEngine( 9601): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:62)
+12-22 21:09:36.447 W/HandEngine( 9601): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-22 21:09:36.447 W/HandEngine( 9601): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-22 21:09:36.447 W/HandEngine( 9601): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-22 21:09:36.447 W/HandEngine( 9601): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-22 21:09:36.447 W/HandEngine( 9601): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-22 21:09:36.447 W/HandEngine( 9601): 	at android.os.Looper.loop(Looper.java:288)
+12-22 21:09:36.447 W/HandEngine( 9601): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-22 21:09:36.447 W/HandEngine( 9601): Caused by: java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-22 21:09:36.447 W/HandEngine( 9601): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-22 21:09:36.447 W/HandEngine( 9601): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-22 21:09:36.447 W/HandEngine( 9601): 	at java.lang.System.loadLibrary(System.java:1661)
+12-22 21:09:36.447 W/HandEngine( 9601): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-22 21:09:36.447 W/HandEngine( 9601): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-22 21:09:36.447 W/HandEngine( 9601): 	... 10 more
+12-22 21:09:40.219 I/Vision  ( 9601): ready ar=false
+12-22 21:09:41.269 I/AVDEMO  ( 9601): ring t=0.0 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 11 fps 672x302
+12-22 21:09:41.863 I/AVDEMO  ( 9601): ring t=0.6 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 16 fps 672x302
+12-22 21:09:42.365 I/AVDEMO  ( 9601): ring t=1.1 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 16 fps 672x302
+12-22 21:09:42.907 I/AVDEMO  ( 9601): ring t=1.6 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=true 16 fps 672x302
+12-22 21:09:43.482 I/AVDEMO  ( 9601): ring t=2.2 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=true 22 fps 672x302
+12-22 21:09:44.003 I/AVDEMO  ( 9601): ring t=2.7 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=true 22 fps 672x302
+12-22 21:09:44.511 I/AVDEMO  ( 9601): ring t=3.2 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=true 22 fps 672x302
+12-22 21:09:45.059 I/AVDEMO  ( 9601): ring t=3.8 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=true 21 fps 672x302
+12-22 21:09:45.612 I/AVDEMO  ( 9601): ring t=4.3 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=true 21 fps 672x302
+12-22 21:09:46.147 I/AVDEMO  ( 9601): ring t=4.9 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=true 21 fps 672x302
+12-22 21:09:46.687 I/AVDEMO  ( 9601): ring t=5.4 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=true 18 fps 672x302
+12-22 21:09:47.215 I/AVDEMO  ( 9601): ring t=5.9 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=true 18 fps 672x302
+12-22 21:09:47.734 I/AVDEMO  ( 9601): ring t=6.5 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=true 18 fps 672x302
+12-22 21:09:48.253 I/AVDEMO  ( 9601): ring t=7.0 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=true 34 fps 672x302
+12-22 21:09:48.761 I/AVDEMO  ( 9601): ring t=7.5 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=true 34 fps 672x302
+12-22 21:09:49.271 I/AVDEMO  ( 9601): ring t=8.0 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=true 34 fps 672x302
+12-22 21:09:49.788 I/AVDEMO  ( 9601): ring t=8.5 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=true 36 fps 672x302
+12-22 21:09:50.312 I/AVDEMO  ( 9601): ring t=9.0 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=true 36 fps 672x302
+12-22 21:09:50.838 I/AVDEMO  ( 9601): ring t=9.6 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=true 36 fps 672x302
+12-22 21:09:51.376 I/AVDEMO  ( 9601): ring t=10.1 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=true 34 fps 672x302
+12-22 21:09:51.891 I/AVDEMO  ( 9601): ring t=10.6 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=true 34 fps 672x302
+12-22 21:09:52.402 I/AVDEMO  ( 9601): ring t=11.1 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=true 34 fps 672x302
+12-22 21:09:52.920 I/AVDEMO  ( 9601): ring t=11.7 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=true 38 fps 672x302
+12-22 21:09:53.447 I/AVDEMO  ( 9601): ring t=12.2 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=true 38 fps 672x302
+12-22 21:09:53.963 I/AVDEMO  ( 9601): ring t=12.7 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.002) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=true 38 fps 672x302
+12-22 21:09:55.930 W/HandEngine( 9785): GPU not available
+12-22 21:09:55.930 W/HandEngine( 9785): java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-22 21:09:55.930 W/HandEngine( 9785): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-22 21:09:55.930 W/HandEngine( 9785): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-22 21:09:55.930 W/HandEngine( 9785): 	at java.lang.System.loadLibrary(System.java:1661)
+12-22 21:09:55.930 W/HandEngine( 9785): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-22 21:09:55.930 W/HandEngine( 9785): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-22 21:09:55.930 W/HandEngine( 9785): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:67)
+12-22 21:09:55.930 W/HandEngine( 9785): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:76)
+12-22 21:09:55.930 W/HandEngine( 9785): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:62)
+12-22 21:09:55.930 W/HandEngine( 9785): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-22 21:09:55.930 W/HandEngine( 9785): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-22 21:09:55.930 W/HandEngine( 9785): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-22 21:09:55.930 W/HandEngine( 9785): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-22 21:09:55.930 W/HandEngine( 9785): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-22 21:09:55.930 W/HandEngine( 9785): 	at android.os.Looper.loop(Looper.java:288)
+12-22 21:09:55.930 W/HandEngine( 9785): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-22 21:09:55.931 W/HandEngine( 9785): CPU not available
+12-22 21:09:55.931 W/HandEngine( 9785): java.lang.NoClassDefFoundError: com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker
+12-22 21:09:55.931 W/HandEngine( 9785): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:67)
+12-22 21:09:55.931 W/HandEngine( 9785): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:76)
+12-22 21:09:55.931 W/HandEngine( 9785): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:62)
+12-22 21:09:55.931 W/HandEngine( 9785): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-22 21:09:55.931 W/HandEngine( 9785): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-22 21:09:55.931 W/HandEngine( 9785): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-22 21:09:55.931 W/HandEngine( 9785): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-22 21:09:55.931 W/HandEngine( 9785): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-22 21:09:55.931 W/HandEngine( 9785): 	at android.os.Looper.loop(Looper.java:288)
+12-22 21:09:55.931 W/HandEngine( 9785): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-22 21:09:55.931 W/HandEngine( 9785): Caused by: java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-22 21:09:55.931 W/HandEngine( 9785): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-22 21:09:55.931 W/HandEngine( 9785): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-22 21:09:55.931 W/HandEngine( 9785): 	at java.lang.System.loadLibrary(System.java:1661)
+12-22 21:09:55.931 W/HandEngine( 9785): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-22 21:09:55.931 W/HandEngine( 9785): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-22 21:09:55.931 W/HandEngine( 9785): 	... 10 more
+12-22 21:09:58.627 I/GmsDebugLogger( 7416): [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+12-22 21:09:58.629 W/Vision  ( 7416): Request for optional module download of ocr failed. Request again.
+12-22 21:09:58.629 W/Vision  ( 7416): Would have logged:
+12-22 21:09:58.629 W/Vision  ( 7416): # dsae@37884fe7
+12-22 21:09:58.629 I/Vision  ( 7416): Schedule retrying download ocr at 313267 with backoff 80 seconds
+12-22 21:09:59.867 I/Vision  ( 9785): ready ar=false
+12-22 21:10:00.833 I/AVDEMO  ( 9785): point t=0.0 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.001) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 7 fps 672x302
+12-22 21:10:01.346 I/AVDEMO  ( 9785): point t=0.5 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.001) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 15 fps 672x302
+12-22 21:10:01.954 I/AVDEMO  ( 9785): point t=1.1 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.001) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 15 fps 672x302
+12-22 21:10:02.533 I/AVDEMO  ( 9785): point t=1.7 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.001) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 15 fps 672x302
+12-22 21:10:03.066 I/AVDEMO  ( 9785): point t=2.2 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.001) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 17 fps 672x302
+12-22 21:10:03.617 I/AVDEMO  ( 9785): point t=2.8 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.001) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 17 fps 672x302
+12-22 21:10:04.146 I/AVDEMO  ( 9785): point t=3.3 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.001) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 17 fps 672x302
+12-22 21:10:04.783 I/AVDEMO  ( 9785): point t=3.9 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.001) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 21 fps 672x302
+12-22 21:10:05.291 I/AVDEMO  ( 9785): point t=4.4 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.001) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 21 fps 672x302
+12-22 21:10:05.817 I/AVDEMO  ( 9785): point t=5.0 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.001) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 21 fps 672x302
+12-22 21:10:06.570 I/AVDEMO  ( 9785): point t=5.7 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.001) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 15 fps 672x302
+12-22 21:10:07.332 I/AVDEMO  ( 9785): point t=6.5 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.001) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 15 fps 672x302
+12-22 21:10:07.845 I/AVDEMO  ( 9785): point t=7.0 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.001) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 3 fps 672x302
+12-22 21:10:08.381 I/AVDEMO  ( 9785): point t=7.5 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.001) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 3 fps 672x302
+12-22 21:10:08.881 I/AVDEMO  ( 9785): point t=8.0 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.001) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 3 fps 672x302
+12-22 21:10:09.395 I/AVDEMO  ( 9785): point t=8.6 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.001) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 28 fps 672x302
+12-22 21:10:09.922 I/AVDEMO  ( 9785): point t=9.1 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.001) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 28 fps 672x302
+12-22 21:10:10.434 I/AVDEMO  ( 9785): point t=9.6 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.001) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 28 fps 672x302
+12-22 21:10:10.949 I/AVDEMO  ( 9785): point t=10.1 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.001) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 38 fps 672x302
+12-22 21:10:11.450 I/AVDEMO  ( 9785): point t=10.6 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.001) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 38 fps 672x302
+12-22 21:10:11.974 I/AVDEMO  ( 9785): point t=11.1 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.001) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 39 fps 672x302
+12-22 21:10:12.510 I/AVDEMO  ( 9785): point t=11.7 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.001) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 39 fps 672x302
+12-22 21:10:13.033 I/AVDEMO  ( 9785): point t=12.2 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.001) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 39 fps 672x302
+12-22 21:10:13.591 I/AVDEMO  ( 9785): point t=12.7 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.001) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 objs=0 ring=false 37 fps 672x302
+12-22 21:10:15.438 W/HandEngine(10009): GPU not available
+12-22 21:10:15.438 W/HandEngine(10009): java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-22 21:10:15.438 W/HandEngine(10009): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-22 21:10:15.438 W/HandEngine(10009): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-22 21:10:15.438 W/HandEngine(10009): 	at java.lang.System.loadLibrary(System.java:1661)
+12-22 21:10:15.438 W/HandEngine(10009): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-22 21:10:15.438 W/HandEngine(10009): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-22 21:10:15.438 W/HandEngine(10009): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:67)
+12-22 21:10:15.438 W/HandEngine(10009): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:76)
+12-22 21:10:15.438 W/HandEngine(10009): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:62)
+12-22 21:10:15.438 W/HandEngine(10009): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-22 21:10:15.438 W/HandEngine(10009): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-22 21:10:15.438 W/HandEngine(10009): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-22 21:10:15.438 W/HandEngine(10009): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-22 21:10:15.438 W/HandEngine(10009): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-22 21:10:15.438 W/HandEngine(10009): 	at android.os.Looper.loop(Looper.java:288)
+12-22 21:10:15.438 W/HandEngine(10009): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-22 21:10:15.438 W/HandEngine(10009): CPU not available
+12-22 21:10:15.438 W/HandEngine(10009): java.lang.NoClassDefFoundError: com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker
+12-22 21:10:15.438 W/HandEngine(10009): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:67)
+12-22 21:10:15.438 W/HandEngine(10009): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:76)
+12-22 21:10:15.438 W/HandEngine(10009): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:62)
+12-22 21:10:15.438 W/HandEngine(10009): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-22 21:10:15.438 W/HandEngine(10009): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-22 21:10:15.438 W/HandEngine(10009): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-22 21:10:15.438 W/HandEngine(10009): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-22 21:10:15.438 W/HandEngine(10009): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-22 21:10:15.438 W/HandEngine(10009): 	at android.os.Looper.loop(Looper.java:288)
+12-22 21:10:15.438 W/HandEngine(10009): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-22 21:10:15.438 W/HandEngine(10009): Caused by: java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-22 21:10:15.438 W/HandEngine(10009): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-22 21:10:15.438 W/HandEngine(10009): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-22 21:10:15.438 W/HandEngine(10009): 	at java.lang.System.loadLibrary(System.java:1661)
+12-22 21:10:15.438 W/HandEngine(10009): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-22 21:10:15.438 W/HandEngine(10009): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-22 21:10:15.438 W/HandEngine(10009): 	... 10 more
+12-22 21:10:19.341 I/Vision  (10009): ready ar=false
+12-22 21:10:20.693 I/AVDEMO  (10009): cube t=0.3 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.001) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 12 fps 672x302
+12-22 21:10:21.263 I/AVDEMO  (10009): cube t=0.9 ptr=RESIZE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, -0.000) w=0.80 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 12 fps 672x302
+12-22 21:10:22.149 I/AVDEMO  (10009): cube t=1.7 ptr=RESIZE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.030) w=0.74 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 12 fps 672x302
+12-22 21:10:22.683 I/AVDEMO  (10009): cube t=2.3 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 5 fps 672x302
+12-22 21:10:23.230 I/AVDEMO  (10009): cube t=2.8 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 5 fps 672x302
+12-22 21:10:23.729 I/AVDEMO  (10009): cube t=3.3 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 21 fps 672x302
+12-22 21:10:24.312 I/AVDEMO  (10009): cube t=3.9 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 21 fps 672x302
+12-22 21:10:24.829 I/AVDEMO  (10009): cube t=4.4 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 21 fps 672x302
+12-22 21:10:25.368 I/AVDEMO  (10009): cube t=5.0 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 22 fps 672x302
+12-22 21:10:25.877 I/AVDEMO  (10009): cube t=5.5 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 22 fps 672x302
+12-22 21:10:26.399 I/AVDEMO  (10009): cube t=6.0 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 22 fps 672x302
+12-22 21:10:26.902 I/AVDEMO  (10009): cube t=6.5 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 37 fps 672x302
+12-22 21:10:27.405 I/AVDEMO  (10009): cube t=7.0 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 37 fps 672x302
+12-22 21:10:27.908 I/AVDEMO  (10009): cube t=7.5 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 37 fps 672x302
+12-22 21:10:28.415 I/AVDEMO  (10009): cube t=8.0 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 37 fps 672x302
+12-22 21:10:28.928 I/AVDEMO  (10009): cube t=8.5 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 37 fps 672x302
+12-22 21:10:29.437 I/AVDEMO  (10009): cube t=9.0 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 37 fps 672x302
+12-22 21:10:29.937 I/AVDEMO  (10009): cube t=9.5 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 37 fps 672x302
+12-22 21:10:30.450 I/AVDEMO  (10009): cube t=10.0 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 37 fps 672x302
+12-22 21:10:30.967 I/AVDEMO  (10009): cube t=10.6 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 37 fps 672x302
+12-22 21:10:31.490 I/AVDEMO  (10009): cube t=11.1 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 33 fps 672x302
+12-22 21:10:31.889 D/AndroidRuntime(10199): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 21:10:31.906 I/AndroidRuntime(10199): Using default boot image
+12-22 21:10:31.906 I/AndroidRuntime(10199): Leaving lock profiling enabled
+12-22 21:10:31.993 I/AVDEMO  (10009): cube t=11.6 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 33 fps 672x302
+12-22 21:10:32.338 D/AndroidRuntime(10199): Calling main entry com.alvimio.vision.PhoneServiceTest
+12-22 21:10:32.531 I/AVDEMO  (10009): cube t=12.1 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 33 fps 672x302
+12-22 21:10:32.588 I/PhoneService(10199): display 38 810x1440
+12-22 21:10:32.787 W/ResourcesCompat( 1233): 	at com.android.internal.policy.PhoneWindow.setContentView(PhoneWindow.java:476)
+12-22 21:10:32.788 W/ResourcesCompat( 1233): 	at com.android.internal.policy.PhoneWindow.setContentView(PhoneWindow.java:476)
+12-22 21:10:32.790 W/ResourcesCompat( 1233): 	at com.android.internal.policy.PhoneWindow.setContentView(PhoneWindow.java:476)
+12-22 21:10:32.791 W/ResourcesCompat( 1233): 	at com.android.internal.policy.PhoneWindow.setContentView(PhoneWindow.java:476)
+12-22 21:10:32.798 I/PhoneService(10199): Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.android.settings/.Settings }
+12-22 21:10:33.088 I/AVDEMO  (10009): cube t=12.7 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 29 fps 672x302
+12-22 21:10:33.646 I/AVDEMO  (10009): cube t=13.2 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 29 fps 672x302
+12-22 21:10:34.174 I/AVDEMO  (10009): cube t=13.8 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 29 fps 672x302
+12-22 21:10:34.675 I/AVDEMO  (10009): cube t=14.3 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 18 fps 672x302
+12-22 21:10:35.259 I/AVDEMO  (10009): cube t=14.8 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 18 fps 672x302
+12-22 21:10:35.732 I/AVDEMO  (10009): cube t=15.3 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 18 fps 672x302
+12-22 21:10:36.261 I/AVDEMO  (10009): cube t=15.9 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 32 fps 672x302
+12-22 21:10:36.765 I/AVDEMO  (10009): cube t=16.4 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 32 fps 672x302
+12-22 21:10:37.276 I/AVDEMO  (10009): cube t=16.9 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 32 fps 672x302
+12-22 21:10:37.781 I/AVDEMO  (10009): cube t=17.4 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 35 fps 672x302
+12-22 21:10:38.287 I/AVDEMO  (10009): cube t=17.9 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 35 fps 672x302
+12-22 21:10:38.792 I/AVDEMO  (10009): cube t=18.4 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 35 fps 672x302
+12-22 21:10:39.300 I/AVDEMO  (10009): cube t=18.9 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 37 fps 672x302
+12-22 21:10:39.806 I/AVDEMO  (10009): cube t=19.4 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 37 fps 672x302
+12-22 21:10:40.311 I/AVDEMO  (10009): cube t=19.9 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 37 fps 672x302
+12-22 21:10:40.832 I/AVDEMO  (10009): cube t=20.4 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 38 fps 672x302
+12-22 21:10:41.360 I/AVDEMO  (10009): cube t=20.9 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 38 fps 672x302
+12-22 21:10:41.842 I/AVDEMO  (10009): cube t=21.4 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 38 fps 672x302
+12-22 21:10:42.363 I/AVDEMO  (10009): cube t=22.0 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 40 fps 672x302
+12-22 21:10:42.881 I/AVDEMO  (10009): cube t=22.5 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 40 fps 672x302
+12-22 21:10:43.395 I/AVDEMO  (10009): cube t=23.0 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 40 fps 672x302
+12-22 21:10:43.902 I/AVDEMO  (10009): cube t=23.5 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 33 fps 672x302
+12-22 21:10:44.420 I/AVDEMO  (10009): cube t=24.0 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 33 fps 672x302
+12-22 21:10:44.929 I/AVDEMO  (10009): cube t=24.5 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 33 fps 672x302
+12-22 21:10:45.464 I/AVDEMO  (10009): cube t=25.1 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 38 fps 672x302
+12-22 21:10:45.981 I/AVDEMO  (10009): cube t=25.6 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 38 fps 672x302
+12-22 21:10:46.140 I/AndroidRuntime(10199): VM exiting with result code 0.
+12-22 21:10:46.517 I/AVDEMO  (10009): cube t=26.1 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 38 fps 672x302
+12-22 21:10:47.017 I/AVDEMO  (10009): cube t=26.6 ptr=IDLE+, IDLE-, IDLE- browser1 pos=(1.340, 0.095, 0.102) w=0.59 | phone pos=(0.756, 0.090, -0.745) w=0.36 | youtube pos=(0.925, 0.095, 0.930) w=0.80 | cast pos=(-0.047, 0.095, -1.242) w=0.95 | studio pos=(0.874, -0.089, -0.001) w=0.62 objs=0 ring=false 36 fps 672x302
+12-22 21:10:48.866 W/HandEngine(10274): GPU not available
+12-22 21:10:48.866 W/HandEngine(10274): java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-22 21:10:48.866 W/HandEngine(10274): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-22 21:10:48.866 W/HandEngine(10274): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-22 21:10:48.866 W/HandEngine(10274): 	at java.lang.System.loadLibrary(System.java:1661)
+12-22 21:10:48.866 W/HandEngine(10274): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-22 21:10:48.866 W/HandEngine(10274): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-22 21:10:48.866 W/HandEngine(10274): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:67)
+12-22 21:10:48.866 W/HandEngine(10274): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:76)
+12-22 21:10:48.866 W/HandEngine(10274): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:62)
+12-22 21:10:48.866 W/HandEngine(10274): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-22 21:10:48.866 W/HandEngine(10274): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-22 21:10:48.866 W/HandEngine(10274): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-22 21:10:48.866 W/HandEngine(10274): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-22 21:10:48.866 W/HandEngine(10274): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-22 21:10:48.866 W/HandEngine(10274): 	at android.os.Looper.loop(Looper.java:288)
+12-22 21:10:48.866 W/HandEngine(10274): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-22 21:10:48.867 W/HandEngine(10274): CPU not available
+12-22 21:10:48.867 W/HandEngine(10274): java.lang.NoClassDefFoundError: com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker
+12-22 21:10:48.867 W/HandEngine(10274): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:67)
+12-22 21:10:48.867 W/HandEngine(10274): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:76)
+12-22 21:10:48.867 W/HandEngine(10274): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:62)
+12-22 21:10:48.867 W/HandEngine(10274): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-22 21:10:48.867 W/HandEngine(10274): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-22 21:10:48.867 W/HandEngine(10274): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-22 21:10:48.867 W/HandEngine(10274): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-22 21:10:48.867 W/HandEngine(10274): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-22 21:10:48.867 W/HandEngine(10274): 	at android.os.Looper.loop(Looper.java:288)
+12-22 21:10:48.867 W/HandEngine(10274): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-22 21:10:48.867 W/HandEngine(10274): Caused by: java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-22 21:10:48.867 W/HandEngine(10274): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-22 21:10:48.867 W/HandEngine(10274): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-22 21:10:48.867 W/HandEngine(10274): 	at java.lang.System.loadLibrary(System.java:1661)
+12-22 21:10:48.867 W/HandEngine(10274): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-22 21:10:48.867 W/HandEngine(10274): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-22 21:10:48.867 W/HandEngine(10274): 	... 10 more
+12-22 21:10:52.131 I/Vision  (10274): ready ar=false
+12-22 21:11:38.954 W/HandEngine(10513): GPU not available
+12-22 21:11:38.954 W/HandEngine(10513): java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-22 21:11:38.954 W/HandEngine(10513): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-22 21:11:38.954 W/HandEngine(10513): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-22 21:11:38.954 W/HandEngine(10513): 	at java.lang.System.loadLibrary(System.java:1661)
+12-22 21:11:38.954 W/HandEngine(10513): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-22 21:11:38.954 W/HandEngine(10513): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-22 21:11:38.954 W/HandEngine(10513): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:67)
+12-22 21:11:38.954 W/HandEngine(10513): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:76)
+12-22 21:11:38.954 W/HandEngine(10513): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:62)
+12-22 21:11:38.954 W/HandEngine(10513): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-22 21:11:38.954 W/HandEngine(10513): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-22 21:11:38.954 W/HandEngine(10513): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-22 21:11:38.954 W/HandEngine(10513): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-22 21:11:38.954 W/HandEngine(10513): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-22 21:11:38.954 W/HandEngine(10513): 	at android.os.Looper.loop(Looper.java:288)
+12-22 21:11:38.954 W/HandEngine(10513): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-22 21:11:38.954 W/HandEngine(10513): CPU not available
+12-22 21:11:38.954 W/HandEngine(10513): java.lang.NoClassDefFoundError: com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker
+12-22 21:11:38.954 W/HandEngine(10513): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:67)
+12-22 21:11:38.954 W/HandEngine(10513): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:76)
+12-22 21:11:38.954 W/HandEngine(10513): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:62)
+12-22 21:11:38.954 W/HandEngine(10513): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-22 21:11:38.954 W/HandEngine(10513): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-22 21:11:38.954 W/HandEngine(10513): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-22 21:11:38.954 W/HandEngine(10513): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-22 21:11:38.954 W/HandEngine(10513): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-22 21:11:38.954 W/HandEngine(10513): 	at android.os.Looper.loop(Looper.java:288)
+12-22 21:11:38.954 W/HandEngine(10513): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-22 21:11:38.954 W/HandEngine(10513): Caused by: java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-22 21:11:38.954 W/HandEngine(10513): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-22 21:11:38.954 W/HandEngine(10513): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-22 21:11:38.954 W/HandEngine(10513): 	at java.lang.System.loadLibrary(System.java:1661)
+12-22 21:11:38.954 W/HandEngine(10513): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-22 21:11:38.954 W/HandEngine(10513): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-22 21:11:38.954 W/HandEngine(10513): 	... 10 more
+12-22 21:11:42.565 I/Vision  (10513): ready ar=false
+12-22 21:11:53.349 D/AndroidRuntime(10679): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 21:11:53.355 I/AndroidRuntime(10679): Using default boot image
+12-22 21:11:53.355 I/AndroidRuntime(10679): Leaving lock profiling enabled
+12-22 21:11:53.632 D/AndroidRuntime(10679): Calling main entry com.android.commands.uiautomator.Launcher
+12-22 21:11:54.947 D/AndroidRuntime(10679): Shutting down VM
+12-22 21:12:18.666 I/GmsDebugLogger( 7416): [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+12-22 21:12:18.668 W/Vision  ( 7416): Request for optional module download of ocr failed. Request again.
+12-22 21:12:18.668 W/Vision  ( 7416): Would have logged:
+12-22 21:12:18.668 W/Vision  ( 7416): # dsae@37884fe7
+12-22 21:12:18.668 I/Vision  ( 7416): Schedule retrying download ocr at 453306 with backoff 160 seconds
+12-22 21:12:18.707 I/AndroidRuntime(10829): VM exiting with result code 0, cleanup skipped.

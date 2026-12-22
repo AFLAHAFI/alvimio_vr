@@ -1,0 +1,258 @@
+INFO         | Android emulator version 37.3.10.0 (build_id 16970787) (CL:N/A)
+INFO         | Graphics backend: gfxstream
+INFO         | Found systemPath /usr/local/lib/android/sdk/system-images/android-33/google_apis/x86_64/
+INFO         | Saving last run QEMU version for the AVD to 2
+INFO         | Guest GLES Driver: Auto (ext controls)
+INFO         | emuglConfig_init: vulkan_mode_selected:swiftshader gles_mode_selected:swiftshader
+INFO         | Checking system compatibility:
+INFO         |   Checking: hasSufficientDiskSpace
+INFO         |      Ok: Disk space requirements to run avd: `t` are met
+INFO         |   Checking: hasSufficientHwGpu
+INFO         |      Ok: Hardware GPU compatibility checks are not required
+INFO         |   Checking: hasSufficientSystem
+INFO         |      Ok: System requirements to run avd: `t` are met
+WARNING      | Feature QuickbootFileBacked is disabled due to stability issues, if you really want that, the environment variable ANDROID_EMU_FORCE_QUICKBOOT_FILE_BACKED need to set to 1
+ERROR        | Unable to connect to adb daemon on port: 5037
+INFO         | Storing crashdata in: /tmp/android-runner/emu-crash-37.3.10.db, detection is enabled for process: 3028
+INFO         | Initializing gfxstream backend
+INFO         | startOpenglesRendererImpl: gpu info
+INFO         | 
+INFO         | initIcdPaths: ICD set to 'swiftshader', using Swiftshader ICD
+INFO         | Setting ICD filenames for the loader = /usr/local/lib/android/sdk/emulator/lib64/vulkan/vk_swiftshader_icd.json
+INFO         | SharedLibrary::open for [/usr/local/lib/android/sdk/emulator/qemu/linux-x86_64/lib64/vulkan/libvulkan.so]
+INFO         | SharedLibrary::open for [/usr/local/lib/android/sdk/emulator/qemu/linux-x86_64/lib64/vulkan/libvulkan.so.1]
+INFO         | SharedLibrary::open for [/usr/local/lib/android/sdk/emulator/lib64/vulkan/libvulkan.so]
+INFO         | Added library: /usr/local/lib/android/sdk/emulator/lib64/vulkan/libvulkan.so
+INFO         | Selecting Vulkan device: SwiftShader Device (Subzero), Version: 1.3.0
+INFO         | Using Vulkan externalMemoryMode: OpaqueFd for VkEmulation
+INFO         | Format VK_FORMAT_G10X6_B10X6R10X6_2PLANE_422_UNORM_3PACK16 does not support YCbCr sampler conversion
+INFO         | SharedLibrary::open for [libX11]
+WARNING      | Could not open libX11.so, try libX11.so.6
+INFO         | SharedLibrary::open for [libX11.so.6]
+INFO         | SharedLibrary::open for [libX11-xcb]
+WARNING      | Could not open libX11-xcb.so, try libX11-xcb.so.1
+INFO         | SharedLibrary::open for [libX11-xcb.so.1]
+INFO         | queryConfigs: Host EGL config 0x10 was not added
+INFO         | queryConfigs: Host EGL config 0x11 was not added
+INFO         | queryConfigs: Host EGL config 0x12 was not added
+INFO         | queryConfigs: Host EGL config 0x13 was not added
+INFO         | queryConfigs: Host EGL config 0x14 was not added
+INFO         | queryConfigs: Host EGL config 0x15 was not added
+INFO         | queryConfigs: Host EGL config 0x17 was not added
+INFO         | queryConfigs: Host EGL config 0x18 was not added
+INFO         | queryConfigs: Host EGL config 0x19 was not added
+INFO         | queryConfigs: Host EGL config 0x1a was not added
+INFO         | queryConfigs: Host EGL config 0x1b was not added
+INFO         | queryConfigs: Host EGL config 0x1c was not added
+INFO         | queryConfigs: Host EGL config 0x1d was not added
+INFO         | queryConfigs: Host EGL config 0x1e was not added
+INFO         | queryConfigs: Host EGL config 0x1f was not added
+INFO         | queryConfigs: Host EGL config 0x21 was not added
+INFO         | queryConfigs: Host EGL config 0x22 was not added
+INFO         | queryConfigs: Host EGL config 0x23 was not added
+INFO         | queryConfigs: Host EGL config 0x24 was not added
+INFO         | queryConfigs: Host EGL config 0x25 was not added
+INFO         | queryConfigs: Host EGL config 0x26 was not added
+INFO         | queryConfigs: Host EGL config 0x27 was not added
+INFO         | queryConfigs: Host EGL config 0x28 was not added
+INFO         | queryConfigs: Host EGL config 0x29 was not added
+INFO         | queryConfigs: Host EGL config 0x2a was not added
+INFO         | queryConfigs: Host EGL config 0x2b was not added
+INFO         | queryConfigs: Host EGL config 0x2c was not added
+INFO         | queryConfigs: Host EGL config 0x2d was not added
+INFO         | queryConfigs: Host EGL config 0x2e was not added
+INFO         | queryConfigs: Host EGL config 0x2f was not added
+INFO         | queryConfigs: Host EGL config 0x30 was not added
+INFO         | queryConfigs: Host EGL config 0x31 was not added
+INFO         | queryConfigs: Host EGL config 0x32 was not added
+INFO         | queryConfigs: Host EGL config 0x33 was not added
+INFO         | queryConfigs: Host EGL config 0x35 was not added
+INFO         | queryConfigs: Host EGL config 0x36 was not added
+INFO         | queryConfigs: Host EGL config 0x37 was not added
+INFO         | queryConfigs: Host EGL config 0x38 was not added
+INFO         | queryConfigs: Host EGL config 0x39 was not added
+INFO         | queryConfigs: Host EGL config 0x3a was not added
+INFO         | queryConfigs: Host EGL config 0x3b was not added
+INFO         | queryConfigs: Host EGL config 0x3c was not added
+INFO         | queryConfigs: Host EGL config 0x3d was not added
+INFO         | queryConfigs: Host EGL config 0x3f was not added
+INFO         | queryConfigs: Host EGL config 0x40 was not added
+INFO         | queryConfigs: Host EGL config 0x41 was not added
+INFO         | queryConfigs: Host EGL config 0x42 was not added
+INFO         | queryConfigs: Host EGL config 0x43 was not added
+INFO         | queryConfigs: Host EGL config 0x44 was not added
+INFO         | queryConfigs: Host EGL config 0x45 was not added
+INFO         | queryConfigs: Host EGL config 0x46 was not added
+INFO         | queryConfigs: Host EGL config 0x47 was not added
+INFO         | queryConfigs: Host EGL config 0x48 was not added
+INFO         | queryConfigs: Host EGL config 0x49 was not added
+INFO         | queryConfigs: Host EGL config 0x4a was not added
+INFO         | queryConfigs: Host EGL config 0x4b was not added
+INFO         | queryConfigs: Host EGL config 0x1 was not added
+INFO         | queryConfigs: Host EGL config 0x2 was not added
+INFO         | queryConfigs: Host EGL config 0x3 was not added
+INFO         | queryConfigs: Host EGL config 0x5 was not added
+INFO         | queryConfigs: Host EGL config 0x6 was not added
+INFO         | queryConfigs: Host EGL config 0x7 was not added
+INFO         | queryConfigs: Host EGL config 0x8 was not added
+INFO         | queryConfigs: Host EGL config 0xa was not added
+INFO         | queryConfigs: Host EGL config 0xb was not added
+INFO         | queryConfigs: Host EGL config 0xc was not added
+INFO         | queryConfigs: Host EGL config 0xd was not added
+INFO         | queryConfigs: Host EGL config 0xe was not added
+INFO         | queryConfigs: Host EGL config 0xf was not added
+INFO         | Initializing VkEmulation features:
+INFO         |     glInteropSupported: false
+INFO         |     useDeferredCommands: true
+INFO         |     createResourceWithRequirements: true
+INFO         |     useVulkanComposition: false
+INFO         |     useVulkanNativeSwapchain: false
+INFO         |     enable guestRenderDoc: false
+INFO         |     enable Ycbcr emulation: false
+INFO         |     guestVulkanOnly: false
+INFO         |     useDedicatedAllocations: false
+INFO         |     guestVulkanMaxApiVersion: 1.3.0
+INFO         |     enableProtectedMemoryEmulation: false
+INFO         |     VulkanDisableShaderFloatControls2: disabled ((vk_util::extensionSupported(mDeviceInfo.extensions, VK_KHR_SHADER_FLOAT_CONTROLS_2_EXTENSION_NAME) || mDeviceInfo.physdevProps.apiVersion >= VK_API_VERSION_1_4) && mDeviceInfo.physdevProps.vendorID == 0x1010)
+INFO         | Graphics Adapter Vendor Google (Google Inc.)
+INFO         | Graphics Adapter Android Emulator OpenGL ES Translator (Google SwiftShader)
+INFO         | Graphics API Version OpenGL ES 3.0 (OpenGL ES 3.0 SwiftShader 4.0.0.1)
+INFO         | Graphics API Extensions GL_OES_EGL_sync GL_OES_EGL_image GL_OES_EGL_image_external GL_OES_depth24 GL_OES_depth32 GL_OES_element_index_uint GL_OES_texture_float GL_OES_texture_float_linear GL_OES_compressed_paletted_texture GL_OES_compressed_ETC1_RGB8_texture GL_OES_depth_texture GL_OES_texture_half_float GL_OES_texture_half_float_linear GL_OES_packed_depth_stencil GL_OES_vertex_half_float GL_OES_standard_derivatives GL_OES_texture_npot GL_OES_rgb8_rgba8 GL_EXT_color_buffer_float GL_EXT_color_buffer_half_float GL_EXT_texture_format_BGRA8888 GL_APPLE_texture_format_BGRA8888 
+INFO         | Graphics Device Extensions N/A
+INFO         | Disabling sparse binding feature support
+INFO         | Sending adb public key [QAAAACNYg0p16JNa4XkPSOPJ/jAROAR9f/o0uIzfk3HtPbYmySlm3HDnEQpbzjGLyhxS/hA6p1fYPafmUH7KpbJm3RiGVsfUCiFavT3aoy7yZ6Z52c6SqlVs4rC15mC6T9JEJEBq6Z6grScJRnvk0qVaH1GSrtK/QIUALaFiamsOsAsvRbYW+NbCOSaP0jI9F3z8Vr4H48q5krMslJzKdzkjizNHnOx7cTHq4c2W7rgrCt1uIZlvH9fDRzMdSzD/n8z9oFCwnsiNwNlhVzgFDiOKdnxULWH9nCde9S7XTdEN5lZhdp0T8sNWEF0rzLRn9XfX4DLjXJja0fMl7UngSiZ5/mRhUWbXDdbneDYMfCoF77m2Mp0TDPTo0mMK/svAJfsCBJg1qNAwluAwlETlkRpSuJr8c0lk/mPbXmZ3wMFlC4uU5iC7kMRmb2idAE/BpK3swvAzz5BbX4P9P/N5RAMVI2UP0Phuko3EPBmbVrpnpmNxl4pZbqF6yD3HS2glx7V/ggYXxBamAKMePT6iclLoWyuK95b/Rd0gkRuQv5aHwxplcUgBFTokX3lAujMV8n1og+IB7wVfgHSuFghyClfhEMl7jELG6PrBuijZZLy+uZQKuj+L8G0UL7yPtF0uzHp2ljsDouWoRz6+N2zhYNYicEEvDzgW0PQZSIjYJYT2buQAvmebEwEAAQA= runner@unknown]
+INFO         | Userspace boot properties:
+INFO         |   androidboot.boot_devices=pci0000:00/0000:00:03.0 pci0000:00/0000:00:06.0
+INFO         |   androidboot.dalvik.vm.heapsize=576m
+INFO         |   androidboot.debug.hwui.renderer=skiagl
+INFO         |   androidboot.debug.sf.nobootanimation=1
+INFO         |   androidboot.hardware=ranchu
+INFO         |   androidboot.hardware.gltransport=pipe
+INFO         |   androidboot.hardware.vulkan=ranchu
+INFO         |   androidboot.logcat=*:V
+INFO         |   androidboot.opengles.version=196608
+INFO         |   androidboot.qemu=1
+INFO         |   androidboot.qemu.adb.pubkey=QAAAACNYg0p16JNa4XkPSOPJ/jAROAR9f/o0uIzfk3HtPbYmySlm3HDnEQpbzjGLyhxS/hA6p1fYPafmUH7KpbJm3RiGVsfUCiFavT3aoy7yZ6Z52c6SqlVs4rC15mC6T9JEJEBq6Z6grScJRnvk0qVaH1GSrtK/QIUALaFiamsOsAsvRbYW+NbCOSaP0jI9F3z8Vr4H48q5krMslJzKdzkjizNHnOx7cTHq4c2W7rgrCt1uIZlvH9fDRzMdSzD/n8z9oFCwnsiNwNlhVzgFDiOKdnxULWH9nCde9S7XTdEN5lZhdp0T8sNWEF0rzLRn9XfX4DLjXJja0fMl7UngSiZ5/mRhUWbXDdbneDYMfCoF77m2Mp0TDPTo0mMK/svAJfsCBJg1qNAwluAwlETlkRpSuJr8c0lk/mPbXmZ3wMFlC4uU5iC7kMRmb2idAE/BpK3swvAzz5BbX4P9P/N5RAMVI2UP0Phuko3EPBmbVrpnpmNxl4pZbqF6yD3HS2glx7V/ggYXxBamAKMePT6iclLoWyuK95b/Rd0gkRuQv5aHwxplcUgBFTokX3lAujMV8n1og+IB7wVfgHSuFghyClfhEMl7jELG6PrBuijZZLy+uZQKuj+L8G0UL7yPtF0uzHp2ljsDouWoRz6+N2zhYNYicEEvDzgW0PQZSIjYJYT2buQAvmebEwEAAQA= runner@unknown
+INFO         |   androidboot.qemu.avd_name=t
+INFO         |   androidboot.qemu.camera_hq_edge_processing=0
+INFO         |   androidboot.qemu.camera_protocol_ver=1
+INFO         |   androidboot.qemu.cpuvulkan.version=4202496
+INFO         |   androidboot.qemu.gltransport.drawFlushInterval=800
+INFO         |   androidboot.qemu.gltransport.name=pipe
+INFO         |   androidboot.qemu.hwcodec.avcdec=2
+INFO         |   androidboot.qemu.hwcodec.hevcdec=2
+INFO         |   androidboot.qemu.hwcodec.vpxdec=2
+INFO         |   androidboot.qemu.settings.system.screen_off_timeout=2147483647
+INFO         |   androidboot.qemu.skin=720x1600
+INFO         |   androidboot.qemu.virtiowifi=1
+INFO         |   androidboot.qemu.vsync=60
+INFO         |   androidboot.serialno=EMULATOR37X3X10X0
+INFO         |   androidboot.vbmeta.digest=cc2acf6c582b63336b71fe51ed136e1a7a577e9e868ae7ba916ef6b3965324e5
+INFO         |   androidboot.vbmeta.hash_alg=sha256
+INFO         |   androidboot.vbmeta.size=6592
+INFO         |   androidboot.veritymode=enforcing
+WARNING: cannnot unmap ptr 0x7f6bd1e01000 as it is in the protected range from 0x7f6a91e00000 to 0x7f6bd2000000
+pc_memory_init: above 4g size: 80000000
+INFO         | Monitoring duration of emulator setup.
+WARNING      | The emulator now requires a signed jwt token for gRPC access! Use the -grpc flag if you really want an open unprotected grpc port
+INFO         | Using security allow list from: /usr/local/lib/android/sdk/emulator/lib/emulator_access.json
+INFO         | The active JSON Web Key Sets can be found here: /run/user/1001/avd/running/3028/jwks/5f1eb068-a40d-475d-8f5f-17b526502929/active.jwk
+INFO         | Scanning /run/user/1001/avd/running/3028/jwks/5f1eb068-a40d-475d-8f5f-17b526502929 for jwk keys.
+INFO         | Started GRPC server at 127.0.0.1:8554, security: Local, auth: +token
+INFO         | Advertising in: /run/user/1001/avd/running/pid_3028.ini
+INFO         | Activated packet streamer for bluetooth emulation
+INFO         | Successfully initialized netsim WiFi
+INFO         | Setting display: 0 configuration to: 720x1600, dpi: 280x280 
+INFO         | setDisplayActiveConfig: id:0, 720x1600
+WARNING      | getEnvironmentConfig: No environment config is provided
+INFO         | getEnvironmentConfig: Using default virtual scene mode for the environment.
+INFO         | getEnvironmentConfig: Using default configuration for mode mesh3d for the environment.
+INFO         | Initializing a scene with mode: mesh3d, argument: Toren1BD.obj
+USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
+WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
+WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
+INFO         | Boot completed in 58092 ms
+INFO         | Increasing screen off timeout, logcat buffer size to 2M.
+INFO         | Initialized camera with name: environment
+INFO         | VER: Using Vulkan device: llvmpipe (LLVM 21.1.8, 256 bits), driver name: llvmpipe, driver version: 109056099
+INFO         | createView
+INFO         | removeView: view=0x55acbb887d90
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x55aca504d3f0
+ERROR        | bad color buffer handle 408
+INFO         | Initialized camera with name: environment
+INFO         | createView
+ERROR        | Failed to find ColorBuffer: 433
+ERROR        | Failed to bind to texture: invalid color buffer.
+INFO         | removeView: view=0x55acb48ae580
+ERROR        | bad color buffer handle 549
+INFO         | Initialized camera with name: environment
+INFO         | createView
+ERROR        | Failed to find ColorBuffer: 546
+ERROR        | Failed to bind to texture: invalid color buffer.
+INFO         | removeView: view=0x55acc9ba4580
+INFO         | Initialized camera with name: environment
+INFO         | createView
+ERROR        | Failed to find ColorBuffer: 650
+ERROR        | Failed to bind to texture: invalid color buffer.
+INFO         | removeView: view=0x55acb48af080
+INFO         | Initialized camera with name: environment
+INFO         | createView
+ERROR        | Failed to find ColorBuffer: 771
+ERROR        | Failed to bind to texture: invalid color buffer.
+INFO         | removeView: view=0x55acb48ae580
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x55acb575f4a0
+INFO         | Initialized camera with name: environment
+INFO         | createView
+ERROR        | Failed to find ColorBuffer: 1018
+ERROR        | Failed to bind to texture: invalid color buffer.
+INFO         | removeView: view=0x55acb5554a50
+INFO         | Initialized camera with name: environment
+INFO         | createView
+ERROR        | Failed to find ColorBuffer: 1137
+ERROR        | Failed to bind to texture: invalid color buffer.
+INFO         | removeView: view=0x55aca4f74dc0
+INFO         | Initialized camera with name: environment
+INFO         | createView
+ERROR        | Failed to find ColorBuffer: 1268
+ERROR        | Failed to bind to texture: invalid color buffer.
+INFO         | removeView: view=0x55aca3a1f760
+INFO         | Initialized camera with name: environment
+INFO         | createView
+ERROR        | Failed to find ColorBuffer: 1396
+ERROR        | Failed to bind to texture: invalid color buffer.
+INFO         | removeView: view=0x55acc8e3e790
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x55acb7a5fce0
+INFO         | Initialized camera with name: environment
+INFO         | createView
+ERROR        | Failed to find ColorBuffer: 1654
+ERROR        | Failed to bind to texture: invalid color buffer.
+INFO         | removeView: view=0x55acc8e3e790
+INFO         | Initialized camera with name: environment
+INFO         | createView
+ERROR        | Failed to find ColorBuffer: 1783
+ERROR        | Failed to bind to texture: invalid color buffer.
+INFO         | removeView: view=0x55acb4b14bb0
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x55acc84da790
+INFO         | Initialized camera with name: environment
+INFO         | createView
+ERROR        | Failed to find ColorBuffer: 2050
+ERROR        | Failed to bind to texture: invalid color buffer.
+INFO         | removeView: view=0x55acf7d9fc30
+ERROR        | bad color buffer handle 2176
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x55acf7d9f290
+ERROR        | bad color buffer handle 2310
+INFO         | Initialized camera with name: environment
+INFO         | createView
+ERROR        | Failed to find ColorBuffer: 2331
+ERROR        | Failed to bind to texture: invalid color buffer.
+INFO         | removeView: view=0x55acc8e3eb00
