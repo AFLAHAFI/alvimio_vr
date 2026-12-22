@@ -10,8 +10,10 @@ echo "== ARCore"
 U=$(gh_apk google-ar/arcore-android-sdk 'for_emulator.*apk$'); echo "$U"
 curl -fsSL -o /tmp/ar.apk "$U" && adb install -r /tmp/ar.apk
 start --es open real; sleep 25; shot 20-ar-a
-ls $ANDROID_HOME/emulator/resources/macros 2>/dev/null
-adb emu automation play $ANDROID_HOME/emulator/resources/macros/Walk_to_image_room; for i in 1 2 3 4 5 6; do sleep 3; shot 20-ar-walk$i; done
+pip install -q grpcio-tools 2>&1 | tail -1
+for f in $(find $ANDROID_HOME/emulator -name emulator_controller.proto | head -1); do mkdir -p /tmp/g; python3 -m grpc_tools.protoc -I"$(dirname $f)" --python_out=/tmp/g --grpc_python_out=/tmp/g emulator_controller.proto; done
+PYTHONPATH=/tmp/g python3 ar-walk.py > $O/walk.txt 2>&1 & W=$!
+for i in 1 2 3 4 5 6 7 8; do sleep 3; shot 20-ar-walk$i; done; wait $W; cat $O/walk.txt
 adb emu sensor status > $O/sensors.txt 2>&1
 
 else

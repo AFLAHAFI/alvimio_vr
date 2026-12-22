@@ -10,10 +10,10 @@ yes | sdkmanager --install "$IMG" emulator platform-tools 2>&1 | tail -3
 echo no | avdmanager create avd -n t -k "$IMG" -d pixel_6 --force 2>&1 | tail -3
 C=~/.android/avd/t.avd/config.ini; [ -f $C ] || C=$(find ~ -name config.ini -path "*t.avd*" | head -1)
 sed -i '/hw.camera/d;/hw.ramSize/d;/hw.lcd/d' $C; printf 'hw.camera.back=virtualscene\nhw.camera.front=emulated\nhw.ramSize=5120\nhw.lcd.width=720\nhw.lcd.height=1600\nhw.lcd.density=280\nhw.gyroscope=yes\n' >> $C
-nohup emulator -avd t -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back virtualscene -cores 4 > $O/emulator.log 2>&1 &
+nohup emulator -avd t -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back virtualscene -cores 4 -grpc 8554 > $O/emulator.log 2>&1 &
 sleep 5; pgrep -f 'qemu|emulator' >/dev/null || { cat $O/emulator.log; echo "::error::$(tail -3 $O/emulator.log | tr '\n' ' ')"; exit 1; }
 timeout 420 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { echo "::error::emulator did not start"; exit 1; }
-adb shell settings put global window_animation_scale 0; adb shell settings put system screen_off_timeout 1800000; adb shell input keyevent 82; adb shell settings put secure immersive_mode_confirmations confirmed
+adb shell settings put global window_animation_scale 0; adb shell settings put global hide_error_dialogs 1; adb shell settings put system screen_off_timeout 1800000; adb shell input keyevent 82; adb shell settings put secure immersive_mode_confirmations confirmed
 adb emu rotate; adb emu rotate; adb emu rotate; sleep 3
 APK=app/build/outputs/apk/debug/app-debug.apk
 adb install -r $APK || exit 1

@@ -39,7 +39,7 @@ class Demo(private val what: String) {
             val k = b.width.toFloat() / b.height / eye.aspect
             val hs = HandSet()
             repeat(3) { i -> hs.feed(r.hands.map { h -> RawHand(FloatArray(21) { (h.xy[2 * it] * 2 - 1) * k }, FloatArray(21) { 1 - h.xy[2 * it + 1] * 2 }, h.world) }, now + i * 33_000_000L, eye) }
-            Log.i("AVDEMO", "PHOTO ${f.name} ${r.ms.toInt()}ms " + hs.hands.filter { it.valid }.joinToString(" & ") { "gap=%.2f z=%.2f pinch=${it.pinch} point=${it.pointing} open=${it.open} fist=${it.fist} victory=${it.victory}".format(it.pinchAmount, it.z) }.ifEmpty { "no hand" })
+            Log.i("AVDEMO", "PHOTO ${f.name} ${r.ms.toInt()}ms " + hs.hands.filter { it.valid }.joinToString(" & ") { "gap=%.2f z=%.2f palm=%.2f pinch=${it.pinch} point=${it.pointing} open=${it.open} fist=${it.fist} victory=${it.victory}".format(it.pinchAmount, it.z, it.inPalm) }.ifEmpty { "no hand" })
         }
     }
 

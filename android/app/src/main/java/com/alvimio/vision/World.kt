@@ -152,7 +152,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
             if ((sure && now - calmNs > 450_000_000L) || now - bornNs > 9_000_000_000L) begin()
         }
 
-        if (openFirst.isNotEmpty() && placed && now - tickNs > 1_000_000_000L) { tickNs = now; Log.i("AVDEMO", "TICK yaw=%.2f pitch=%.2f ap=%s ".format(eye.yaw, eye.f.y, all.joinToString("/") { "%.2f".format(it.appear) }) + describe()) }
+        if (openFirst.isNotEmpty() && placed && now - tickNs > 1_000_000_000L) { tickNs = now; Log.i("AVDEMO", "TICK ${tracker?.where} at=${eye.pos} yaw=%.2f pitch=%.2f ap=%s ".format(eye.yaw, eye.f.y, all.joinToString("/") { "%.2f".format(it.appear) }) + describe()) }
         inter.update(dt, now, hands.hands)
         engine.eager = inter.pointers.any { it.mode == Mode.MOVE || it.mode == Mode.RESIZE || it.mode == Mode.AIR }
         step(dt, now)
@@ -722,7 +722,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
     fun shutdown() { engine.close() }
 
     /** For the debug demo and tests. */
-    fun describe(): String = "ptr=${inter.pointers.joinToString { "${it.mode}${if (it.on) "+" else "-"}" }} " + all.joinToString(" | ") { "${it.id} pos=${it.pos} w=%.2f".format(it.w) } + " objs=${studio.objs.size} ring=${ring != null} $fps fps ${W}x$H"
+    fun describe(): String = "ptr=${inter.pointers.joinToString { "${it.mode}${if (it.on) "+" else "-"}" }} " + all.joinToString(" | ") { "${it.id} pos=${it.pos} w=%.2f".format(it.w) } + " objs=${studio.objs.size} ring=${ring != null} fixes=${act.head.steady.fixes} $fps fps ${W}x$H"
 
     companion object {
         const val ASSETS = "https://appassets.androidplatform.net/assets/"

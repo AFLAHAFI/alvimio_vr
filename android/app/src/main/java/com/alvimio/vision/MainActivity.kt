@@ -59,7 +59,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var world: World
     private lateinit var splash: SplashView
     private lateinit var orb: View
-    private lateinit var head: HeadTracker
+    lateinit var head: HeadTracker
+        private set
     private lateinit var updater: Updater
 
     private var session: Session? = null

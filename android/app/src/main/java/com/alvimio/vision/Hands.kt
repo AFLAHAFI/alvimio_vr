@@ -35,6 +35,9 @@ class Hand(val id: Int) {
         private set
     var pinchAmount = 1f
         private set
+    /** How far the index tip is from the wrist, compared with its knuckle. Below 1: folded into the palm. */
+    var inPalm = 2f
+        private set
     var pointing = false
         private set
     var open = false
@@ -116,8 +119,11 @@ class Hand(val id: Int) {
         val gap = hypot((r.nx[4] - r.nx[8]) / p[0], (r.ny[4] - r.ny[8]) / p[5]) * z / palm
         pinchAmount = gap
         val gap3 = d(4, 8) / palm
+        // in a fist the thumb also lies on the index finger, but there the finger tip is down in the palm
+        inPalm = d(0, 8) / max(d(0, 5), 0.02f)
+        val closed = inPalm < 1.04f && d(0, 12) < d(0, 10) && d(0, 16) < d(0, 14) && d(0, 20) < d(0, 18)
         if (!pinch) {
-            if (gap < 0.33f && gap3 < 0.62f) { pinch = true; releaseFrames = 0 }
+            if (gap < 0.33f && gap3 < 0.62f && !closed) { pinch = true; releaseFrames = 0 }
         } else if (gap > 0.5f) {
             releaseFrames++
             if (releaseFrames >= 2 || gap > 0.8f) pinch = false
