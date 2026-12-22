@@ -70,7 +70,7 @@ class SplashView(ctx: Context) : FrameLayout(ctx) {
         }
         col.addView(msg)
         col.addView(TextView(ctx).apply {
-            text = "✋ Pinch = click   ·   Pinch + move header = move screen   ·   Open palm = menu"
+            text = "🤏 Pinch = click   ·   Pinch a corner = resize   ·   ✋ Push = move away   ·   🖐 Hold = apps"
             textSize = 12f; setTextColor(0x80FFFFFF.toInt()); gravity = Gravity.CENTER; setPadding(0, ctx.dp(10), 0, 0)
         })
 

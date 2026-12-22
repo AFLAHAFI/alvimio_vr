@@ -2,713 +2,302 @@ package com.alvimio.vision
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
-import android.graphics.PointF
-import android.graphics.Rect
-import android.hardware.display.DisplayManager
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioTrack
+import android.opengl.GLSurfaceView
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.os.VibrationEffect
 import android.os.Vibrator
+import android.provider.MediaStore
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
-import android.util.Size
-import android.view.Choreographer
+import android.util.Log
 import android.view.Gravity
 import android.view.MotionEvent
-import android.view.Surface
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
-import android.webkit.WebView
 import android.widget.FrameLayout
-import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.camera.core.CameraSelector
-import androidx.camera.core.ImageAnalysis
-import androidx.camera.core.Preview
-import androidx.camera.core.resolutionselector.AspectRatioStrategy
-import androidx.camera.core.resolutionselector.ResolutionSelector
-import androidx.camera.core.resolutionselector.ResolutionStrategy
-import androidx.camera.lifecycle.ProcessCameraProvider
-import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
-import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import java.net.URLEncoder
-import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
-import kotlin.math.asin
-import kotlin.math.atan2
-import kotlin.math.cos
-import kotlin.math.hypot
-import kotlin.math.max
-import kotlin.math.min
+import com.google.ar.core.ArCoreApk
+import com.google.ar.core.CameraConfig
+import com.google.ar.core.CameraConfigFilter
+import com.google.ar.core.Config
+import com.google.ar.core.Session
+import java.io.File
+import java.util.EnumSet
+import javax.microedition.khronos.egl.EGL10
+import javax.microedition.khronos.egl.EGLConfig
+import javax.microedition.khronos.egl.EGLDisplay
+import kotlin.concurrent.thread
+import kotlin.math.PI
+import kotlin.math.exp
 import kotlin.math.sin
-import kotlin.math.tan
 
-class MainActivity : ComponentActivity(), PointerController.Listener {
+/** Starts everything: permissions, camera tracking, the GL view, sound, voice and files. */
+class MainActivity : ComponentActivity() {
 
-    private lateinit var root: FrameLayout
-    private lateinit var previewView: PreviewView
-    private lateinit var dimView: View
-    private lateinit var worldLayer: FrameLayout
-    private lateinit var screen: ScreenPanel
-    private lateinit var keyboard: KeyboardPanel
-    private lateinit var ring: AppRing
-    private lateinit var cursor: CursorView
+    val mainHandler = Handler(Looper.getMainLooper())
+    private lateinit var gl: GLSurfaceView
+    private lateinit var world: World
     private lateinit var splash: SplashView
-    private lateinit var statusView: TextView
-    private lateinit var toastView: TextView
-
-    lateinit var screenPanel: WorldPanel
-        private set
-    lateinit var keyboardPanel: WorldPanel
-        private set
-    private val panels = ArrayList<WorldPanel>()
-
+    private lateinit var orb: View
     private lateinit var head: HeadTracker
-    private lateinit var hands: HandTracker
-    private lateinit var pointer: PointerController
     private lateinit var updater: Updater
 
-    private val analysisExecutor: ExecutorService = Executors.newSingleThreadExecutor()
-    val mainHandler = Handler(Looper.getMainLooper())
-    private val prefs by lazy { getSharedPreferences("vision", MODE_PRIVATE) }
-    private var preview: Preview? = null
-    private var analysis: ImageAnalysis? = null
+    private var session: Session? = null
+    private var askedArInstall = false
+    private var arOff = false
+    private var tracking = false
+    private var checks = 0
+    private var resumed = false
     private var recognizer: SpeechRecognizer? = null
-    private var pendingVoiceLang: String? = null
-
-    // head pose
-    private val rm = FloatArray(9)
-    private val fwd = DoubleArray(3)
-    private val up = DoubleArray(3)
-    private val right = DoubleArray(3)
-    private val tmpA = DoubleArray(3)
-    private val tmpB = DoubleArray(3)
-    private val fwdDev = doubleArrayOf(0.0, 0.0, -1.0)
-    private val upDev = DoubleArray(3)
-    private val rightDev = DoubleArray(3)
-    private var rollRad = 0.0
-    private var headYaw = 0.0
-    private var headPitch = 0.0
-    private var placedOnce = false
-
-    private var handMode = "…"
-    private var lastHandNs = 0L
-    private var lastFrameNs = 0L
-    private var hoverView: View? = null
-    private val snapList = ArrayList<View>()
-    private val rect = Rect()
-    private var running = false
-    private var grabbed: WorldPanel? = null
-    private var resizeStart = 1f
-    private var palmT = 0f
-    private var palmPx = 0f
-    private var palmPy = 0f
+    private var pendingLang: String? = null
+    private var clickSound: AudioTrack? = null
+    private val prefs by lazy { getSharedPreferences("vision", MODE_PRIVATE) }
 
     private val camPerm = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        if (ok) startCamera() else splash.setMessage("Camera permission is needed. Allow it and reopen the app.")
+        if (ok) startTracking() else splash.setMessage("ALVIMIO Vision needs the camera. Allow it in the phone settings, then open the app again.")
     }
     private val micPerm = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        val lang = pendingVoiceLang
-        pendingVoiceLang = null
-        if (ok && lang != null) listen(lang) else toast("Microphone permission is needed for voice search")
+        val l = pendingLang; pendingLang = null
+        if (ok && l != null) listen(l) else toast("Voice typing needs the microphone")
     }
 
-    private val frame = object : Choreographer.FrameCallback {
-        override fun doFrame(t: Long) {
-            if (!running) return
-            onFrame(t)
-            Choreographer.getInstance().postFrameCallback(this)
-        }
-    }
-
+    @SuppressLint("ClickableViewAccessibility")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        @Suppress("DEPRECATION")
-        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING or WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
-        hideSystemBars()
-
+        hideBars()
         head = HeadTracker(this)
-        buildUi()
-        updater = Updater(this)
 
-        hands = HandTracker(this,
-            onResult = { lm, labels, w, h -> mainHandler.post { onHands(lm, labels, w, h) } },
-            onStatus = { s -> mainHandler.post { onHandStatus(s) } })
-
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                when {
-                    ring.isOpen -> ring.hide()
-                    keyboardPanel.shown -> closeKeyboard()
-                    screen.goBack() -> {}
-                    else -> finish()
-                }
-            }
-        })
-
-        (getSystemService(DISPLAY_SERVICE) as DisplayManager).registerDisplayListener(object : DisplayManager.DisplayListener {
-            override fun onDisplayAdded(id: Int) {}
-            override fun onDisplayRemoved(id: Int) {}
-            override fun onDisplayChanged(id: Int) {
-                val r = currentRotation()
-                preview?.targetRotation = r
-                analysis?.targetRotation = r
-            }
-        }, mainHandler)
-
-        // a web text box asked for the phone keyboard: hide it and show our VR keyboard instead
-        ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
-            if (insets.isVisible(WindowInsetsCompat.Type.ime())) mainHandler.post {
-                WindowInsetsControllerCompat(window, root).hide(WindowInsetsCompat.Type.ime())
-                openKeyboard()
-            }
-            insets
+        val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
+        gl = GLSurfaceView(this)
+        gl.setEGLContextClientVersion(3)
+        gl.setEGLConfigChooser(Chooser())
+        gl.preserveEGLContextOnPause = true
+        world = World(this, gl, mainHandler)
+        gl.setRenderer(world)
+        gl.renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
+        val fill = ViewGroup.LayoutParams.MATCH_PARENT
+        root.addView(gl, FrameLayout.LayoutParams(fill, fill))
+        root.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+            @Suppress("DEPRECATION") val r = windowManager.defaultDisplay.rotation
+            if (r != world.rotation) { world.rotation = r; world.gl { world.turned() } }
+            if (v.width > v.height && (world.full[0] != v.width || world.full[1] != v.height)) { world.full[0] = v.width; world.full[1] = v.height; world.applyScale() }
         }
+        gl.setOnTouchListener { v, e -> finger(v, e); true }
 
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) startCamera()
-        else camPerm.launch(Manifest.permission.CAMERA)
-
-        mainHandler.postDelayed(object : Runnable {
-            override fun run() { updateStatus(); mainHandler.postDelayed(this, 500) }
-        }, 500)
-        mainHandler.postDelayed({ updater.check(true) }, 4000)
-    }
-
-    // ------------------------------------------------------------------ UI
-
-    private fun buildUi() {
-        root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK); clipChildren = false }
-        val match = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-
-        previewView = PreviewView(this).apply {
-            implementationMode = PreviewView.ImplementationMode.PERFORMANCE
-            scaleType = PreviewView.ScaleType.FILL_CENTER
-        }
-        root.addView(previewView, FrameLayout.LayoutParams(match))
-
-        dimView = View(this).apply { setBackgroundColor(Color.BLACK); alpha = if (prefs.getBoolean("dim", false)) 0.65f else 0f }
-        root.addView(dimView, FrameLayout.LayoutParams(match))
-
-        worldLayer = FrameLayout(this).apply { clipChildren = false }
-        root.addView(worldLayer, FrameLayout.LayoutParams(match))
-
-        screen = ScreenPanel(this)
-        worldLayer.addView(screen.view, FrameLayout.LayoutParams(dp(640), dp(380), Gravity.TOP or Gravity.START))
-        // the screen takes about half the view by default, so the room stays visible around it
-        screenPanel = WorldPanel(screen.view, 0.52f, 0.60f).apply { user = prefs.getFloat("scale", 1f) }
-
-        keyboard = KeyboardPanel(this)
-        worldLayer.addView(keyboard.view, FrameLayout.LayoutParams(dp(560), dp(330), Gravity.TOP or Gravity.START))
-        keyboardPanel = WorldPanel(keyboard.view, 0.5f, 0.55f).apply { shown = false; user = prefs.getFloat("kscale", 1f) }
-        keyboard.view.visibility = View.GONE
-        // pinch-and-hold anywhere on the keyboard's empty area also grabs it
-        keyboard.view.setOnTouchListener(dragListener { keyboardPanel })
-        panels.add(screenPanel); panels.add(keyboardPanel)
-
-        // head-locked HUD
-        statusView = TextView(this).apply {
-            textSize = 12f; setTextColor(0xD9FFFFFF.toInt()); gravity = Gravity.CENTER
-            background = glass(this@MainActivity, 16f, 0xB30B101C.toInt(), 0x33FFFFFF)
-            setPadding(dp(12), dp(5), dp(12), dp(5))
-        }
-        root.addView(statusView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = dp(8) })
-
-        val orb = round(this, "✋", 0xCC0B101C.toInt(), 18f) { ring.show(root.width / 2f, root.height / 2f) }
-        root.addView(orb, FrameLayout.LayoutParams(dp(46), dp(46), Gravity.TOP or Gravity.START).apply { setMargins(dp(12), dp(10), 0, 0) })
-
-        toastView = TextView(this).apply {
-            textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; alpha = 0f
-            background = glass(this@MainActivity, 18f, 0xE60B101C.toInt(), 0x5538E1FF)
-            setPadding(dp(18), dp(10), dp(18), dp(10))
-        }
-        root.addView(toastView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = dp(44) })
-
-        ring = AppRing(this, listOf(
-            AppRing.Item("🌐", "Browser", 0xFF3D7CFF.toInt()) { showScreen(0) },
-            AppRing.Item("▶", "YouTube", 0xFFFF2D2D.toInt()) { showScreen(1) },
-            AppRing.Item("💻", "Laptop Cast", 0xFF14B8D6.toInt()) { showScreen(2) },
-            AppRing.Item("⌨", "Keyboard", 0xFF6C7385.toInt()) { openKeyboard() },
-            AppRing.Item("🎯", "Recenter", 0xFF8B5CFF.toInt()) { recenter() },
-            AppRing.Item("＋", "Bigger", 0xFF0F9D58.toInt()) { scalePanel(screenPanel, 1.15f) },
-            AppRing.Item("－", "Smaller", 0xFFF5A623.toInt()) { scalePanel(screenPanel, 1f / 1.15f) },
-            AppRing.Item("🌗", "Dim room", 0xFF555B6E.toInt()) { toggleDim() },
-            AppRing.Item("🖐", "Hands", 0xFFFF4F9A.toInt()) { toggleSkeleton() },
-            AppRing.Item("⬇", "Update", 0xFFFFB020.toInt()) { updater.updateNow() },
-            AppRing.Item("ℹ", "Help", 0xFF2F5BD3.toInt()) { showHelp() },
-            AppRing.Item("⏻", "Exit", 0xFFE50914.toInt()) { finish() }
-        )) { }
-        root.addView(ring.view, FrameLayout.LayoutParams(match))
-
-        pointer = PointerController(root, this)
-        cursor = CursorView(this, pointer).apply { showSkeleton = prefs.getBoolean("skeleton", true) }
-        root.addView(cursor, FrameLayout.LayoutParams(match))
-
+        // small button for use without hands
+        orb = pill(this, "☰", 18f) { world.gl { world.toggleRing() } }.apply { background = glass(this@MainActivity, 22f, 0x800B101C.toInt(), 0x33FFFFFF); setPadding(0, 0, 0, 0) }
+        root.addView(orb, FrameLayout.LayoutParams(dp(44), dp(44), Gravity.TOP or Gravity.START).apply { setMargins(dp(12), dp(10), 0, 0) })
         splash = SplashView(this)
-        root.addView(splash, FrameLayout.LayoutParams(match))
-
+        root.addView(splash, FrameLayout.LayoutParams(fill, fill))
         setContentView(root)
+
+        updater = Updater(this)
+        makeClick()
+        thread(isDaemon = true) { world.words = Words(assets.open("words.txt").bufferedReader().use { it.readLines() }) }
+        if (BuildConfig.DEBUG) intent.getStringExtra("demo")?.let { world.demo = Demo(it) }
+        if (BuildConfig.DEBUG && intent.getBooleanExtra("noar", false)) arOff = true
+
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() { world.gl { world.toggleRing() } } })
+        if (Build.VERSION.SDK_INT >= 29) (getSystemService(POWER_SERVICE) as PowerManager).addThermalStatusListener(mainExecutor) { s -> world.hot = s >= PowerManager.THERMAL_STATUS_SEVERE }
+        if (has(Manifest.permission.CAMERA)) startTracking() else camPerm.launch(Manifest.permission.CAMERA)
+        mainHandler.postDelayed({ updater.check(true) }, 9000)
     }
 
-    private fun hideSystemBars() {
-        WindowInsetsControllerCompat(window, window.decorView).apply {
-            hide(WindowInsetsCompat.Type.systemBars())
-            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        }
-    }
+    private fun has(p: String) = ContextCompat.checkSelfPermission(this, p) == PackageManager.PERMISSION_GRANTED
 
-    override fun onWindowFocusChanged(hasFocus: Boolean) {
-        super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) hideSystemBars()
-    }
+    // ------------------------------------------------------------------ camera tracking
 
-    fun toast(s: String, ms: Long = 2200) {
-        toastView.text = s
-        toastView.animate().cancel()
-        toastView.animate().alpha(1f).setDuration(150).start()
-        mainHandler.removeCallbacks(hideToast)
-        mainHandler.postDelayed(hideToast, ms)
-    }
-    private val hideToast = Runnable { toastView.animate().alpha(0f).setDuration(300).start() }
-
-    private fun updateStatus() {
-        val seen = System.nanoTime() - lastHandNs < 500_000_000L
-        val n = pointer.hands.count { it.valid }
-        val hand = if (seen) (if (n == 2) "✋✋ 2 hands" else "✋ Hand") else "· No hand"
-        statusView.text = "ALVIMIO Vision   $hand   ·   $handMode"
-    }
-
-    private fun showHelp() {
-        toast("☝ Point + hold = click · 🤏 Pinch = click · Pinch + move = scroll · Pinch + hold on screen = grab · Grab + other hand pinch = resize · 🖐 Open palm = apps · ✊ Fist = close", 7000)
-    }
-
-    private fun showScreen(tab: Int) {
-        screen.showTab(tab)
-        if (!screenPanel.shown) { screenPanel.shown = true; screen.view.visibility = View.VISIBLE }
-    }
-
-    private fun toggleSkeleton() {
-        cursor.showSkeleton = !cursor.showSkeleton
-        prefs.edit().putBoolean("skeleton", cursor.showSkeleton).apply()
-    }
-
-    private fun toggleDim() {
-        val on = dimView.alpha < 0.1f
-        dimView.animate().alpha(if (on) 0.65f else 0f).setDuration(250).start()
-        prefs.edit().putBoolean("dim", on).apply()
-    }
-
-    fun scalePanel(p: WorldPanel, f: Float) {
-        p.user = (p.user * f).coerceIn(0.35f, 2.2f)
-        savePanelScale(p)
-    }
-
-    private fun savePanelScale(p: WorldPanel) {
-        prefs.edit().putFloat(if (p === keyboardPanel) "kscale" else "scale", p.user).apply()
-    }
-
-    fun openKeyboard() {
-        if (keyboardPanel.shown) return
-        keyboardPanel.shown = true
-        keyboard.view.visibility = View.VISIBLE
-        // place it below the screen, a little towards you
-        keyboardPanel.yaw = screenPanel.yaw
-        keyboardPanel.pitch = (screenPanel.pitch - 0.42).coerceAtLeast(-1.1)
-        keyboardPanel.placed = true
-    }
-
-    fun closeKeyboard() {
-        keyboardPanel.shown = false
-        keyboard.view.visibility = View.GONE
-    }
-
-    fun typeText(s: String) = screen.typeText(s)
-    fun typeKey(code: Int) = screen.typeKey(code)
-
-    // ------------------------------------------------------------------ camera
-
-    private fun startCamera() {
-        splash.setMessage("Starting camera…")
-        val future = ProcessCameraProvider.getInstance(this)
-        future.addListener({
-            try {
-                val provider = future.get()
-                val rot = currentRotation()
-                val p = Preview.Builder()
-                    .setResolutionSelector(ResolutionSelector.Builder()
-                        .setAspectRatioStrategy(AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY).build())
-                    .setTargetRotation(rot)
-                    .build()
-                p.setSurfaceProvider(previewView.surfaceProvider)
-                val a = ImageAnalysis.Builder()
-                    .setResolutionSelector(ResolutionSelector.Builder()
-                        .setAspectRatioStrategy(AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY)
-                        .setResolutionStrategy(ResolutionStrategy(Size(640, 360), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER))
-                        .build())
-                    .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                    .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
-                    .setTargetRotation(rot)
-                    .build()
-                a.setAnalyzer(analysisExecutor, hands)
-                provider.unbindAll()
-                provider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, p, a)
-                preview = p; analysis = a
-                splash.setMessage("Loading hand tracking…")
-                mainHandler.postDelayed({
-                    splash.finish()
-                    toast("🖐 Open your palm for apps · ☝ Point and hold to click", 4500)
-                }, 1600)
-            } catch (e: Exception) {
-                splash.setMessage("Camera error: ${e.message}")
-            }
-        }, ContextCompat.getMainExecutor(this))
-    }
-
-    private fun onHandStatus(s: String) {
-        handMode = when (s) { "GPU" -> "GPU"; "CPU" -> "CPU"; else -> "touch only" }
-        if (s == "FAIL") toast("Hand tracking could not start. Touch still works.", 4000)
-    }
-
-    private fun onHands(lm: List<List<FloatArray>>, labels: List<String>, w: Int, h: Int) {
-        if (lm.isNotEmpty()) lastHandNs = System.nanoTime()
-        pointer.onHands(lm, labels, w, h)
-    }
-
-    // ------------------------------------------------------------------ frame loop
-
-    private fun onFrame(nowNs: Long) {
-        val dt = if (lastFrameNs == 0L) 0f else ((nowNs - lastFrameNs) / 1e9f).coerceIn(0f, 0.1f)
-        lastFrameNs = nowNs
-        if (root.width > 0) {
-            if (head.ready) {
-                head.matrix(rm)
-                computeBasis()
-                if (!placedOnce) { recenter(false); placedOnce = true }
-            }
-            for (p in panels) layoutPanel(p, dt)
-        }
-        pointer.onFrame(nowNs)
-        updatePalmRing(dt)
-        updateHover()
-        cursor.invalidate()
-    }
-
-    private fun updatePalmRing(dt: Float) {
-        if (pointer.palmOpen) {
-            val near = hypot(pointer.palmX - palmPx, pointer.palmY - palmPy) < pointer.palmSize * 0.35f
-            if (near) palmT += dt else { palmT = 0f; palmPx = pointer.palmX; palmPy = pointer.palmY }
-            if (!ring.isOpen && palmT > 0.45f) { ring.show(pointer.palmX, pointer.palmY); vibrate(25) }
-            if (ring.isOpen) ring.follow(pointer.palmX, pointer.palmY)
-        } else palmT = 0f
-        ring.tick(dt, pointer.palmOpen)
-        cursor.palmHold = if (!ring.isOpen && pointer.palmOpen) (palmT / 0.45f).coerceIn(0f, 1f) else 0f
-        cursor.palmHoldX = palmPx
-        cursor.palmHoldY = palmPy
-        cursor.palmHoldR = pointer.palmSize * 0.7f
-    }
-
-    @Suppress("DEPRECATION")
-    private fun currentRotation(): Int =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) (display?.rotation ?: Surface.ROTATION_90)
-        else windowManager.defaultDisplay.rotation
-
-    private fun computeBasis() {
-        when (currentRotation()) {
-            Surface.ROTATION_90 -> { upDev[0] = 1.0; upDev[1] = 0.0 }
-            Surface.ROTATION_270 -> { upDev[0] = -1.0; upDev[1] = 0.0 }
-            Surface.ROTATION_180 -> { upDev[0] = 0.0; upDev[1] = -1.0 }
-            else -> { upDev[0] = 0.0; upDev[1] = 1.0 }
-        }
-        upDev[2] = 0.0
-        cross(fwdDev, upDev, rightDev)
-        mul(rm, fwdDev, fwd)
-        mul(rm, upDev, up)
-        mul(rm, rightDev, right)
-        headYaw = atan2(fwd[0], fwd[1])
-        headPitch = asin(fwd[2].coerceIn(-1.0, 1.0))
-        tmpA[0] = -fwd[0] * fwd[2]; tmpA[1] = -fwd[1] * fwd[2]; tmpA[2] = 1.0 - fwd[2] * fwd[2]
-        rollRad = if (normalize(tmpA) < 1e-3) 0.0 else {
-            cross(tmpA, up, tmpB)
-            atan2(dot(tmpB, fwd), dot(tmpA, up))
-        }
-    }
-
-    private fun focal(): Double = (root.width / 2.0) / tan(Math.toRadians(HFOV_DEG / 2.0))
-
-    private fun fitScale(p: WorldPanel): Float {
-        val v = p.view
-        if (v.width == 0 || v.height == 0) return 1f
-        return min(p.fitW * root.width / v.width, p.fitH * root.height / v.height)
-    }
-
-    private fun layoutPanel(p: WorldPanel, dt: Float) {
-        val v = p.view
-        if (!p.shown) return
-        if (v.width == 0) return
-        if (!head.ready) {
-            // no rotation sensor: keep centred
-            v.pivotX = v.width / 2f; v.pivotY = v.height / 2f
-            val s = fitScale(p) * p.user
-            v.scaleX = s; v.scaleY = s
-            v.translationX = (root.width - v.width) / 2f + (p.yaw * 400).toFloat()
-            v.translationY = (root.height - v.height) / 2f - (p.pitch * 400).toFloat()
-            return
-        }
-        val cp = cos(p.pitch)
-        tmpA[0] = sin(p.yaw) * cp; tmpA[1] = cos(p.yaw) * cp; tmpA[2] = sin(p.pitch)
-        val cx = dot(tmpA, right)
-        val cy = dot(tmpA, up)
-        val cz = dot(tmpA, fwd)
-        if (cz < 0.25) { if (v.visibility != View.INVISIBLE) v.visibility = View.INVISIBLE; return }
-        if (v.visibility != View.VISIBLE) v.visibility = View.VISIBLE
-        val f = focal()
-        val sx = root.width / 2.0 + f * cx / cz
-        val sy = root.height / 2.0 - f * cy / cz
-        val s = (fitScale(p) * p.user / cz).toFloat()
-        v.pivotX = v.width / 2f
-        v.pivotY = v.height / 2f
-        v.translationX = (sx - v.width / 2.0).toFloat()
-        v.translationY = (sy - v.height / 2.0).toFloat()
-        v.scaleX = s
-        v.scaleY = s
-        v.rotation = Math.toDegrees(-rollRad).toFloat()
-
-        // see-through while a hand is in front of it, so you can see your real hand
-        val handOver = pointer.visible && handOverlaps(v) && grabbed !== p
-        val target = if (handOver) 1f else 0f
-        p.seeThrough += (target - p.seeThrough) * min(1f, dt * 8f)
-        v.alpha = 1f - 0.45f * p.seeThrough
-    }
-
-    private fun handOverlaps(v: View): Boolean {
-        if (!v.getGlobalVisibleRect(rect)) return false
-        for (h in pointer.hands) {
-            if (!h.valid) continue
-            for (i in intArrayOf(0, 5, 9, 13, 17, 8)) if (rect.contains(h.x(i).toInt(), h.y(i).toInt())) return true
-        }
-        return false
-    }
-
-    fun recenter(showToast: Boolean = true) {
-        screenPanel.yaw = headYaw
-        screenPanel.pitch = headPitch.coerceIn(-0.7, 0.9)
-        screenPanel.placed = true
-        if (keyboardPanel.shown) {
-            keyboardPanel.yaw = screenPanel.yaw
-            keyboardPanel.pitch = (screenPanel.pitch - 0.42).coerceAtLeast(-1.1)
-        }
-        if (showToast) { toast("🎯 Screen moved in front of you"); vibrate(15) }
-    }
-
-    private fun movePanel(p: WorldPanel, dx: Float, dy: Float) {
-        if (!head.ready) { p.yaw += dx / 400.0; p.pitch -= dy / 400.0; return }
-        val f = focal()
-        val c = cos(rollRad)
-        val s = sin(rollRad)
-        val ux = dx * c - dy * s
-        val uy = dx * s + dy * c
-        p.yaw += ux / f / max(cos(p.pitch), 0.3)
-        p.pitch = (p.pitch - uy / f).coerceIn(-1.25, 1.25)
-    }
-
-    /** Drag listener for a panel's top bar; works for finger touch and hand pinch. */
-    @SuppressLint("ClickableViewAccessibility")
-    fun dragListener(get: () -> WorldPanel?): View.OnTouchListener {
-        var lx = 0f
-        var ly = 0f
-        return View.OnTouchListener { v, e ->
-            val p = get() ?: return@OnTouchListener false
-            val pt = toRoot(v, e.x, e.y)
-            when (e.actionMasked) {
-                MotionEvent.ACTION_DOWN -> { lx = pt[0]; ly = pt[1]; grab(p, true) }
-                MotionEvent.ACTION_MOVE -> { movePanel(p, pt[0] - lx, pt[1] - ly); lx = pt[0]; ly = pt[1] }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> grab(p, false)
-            }
-            true
-        }
-    }
-
-    /** Maps a point in a view's local coordinates to root coordinates (handles scale/rotation). */
-    fun toRoot(v: View, x: Float, y: Float): FloatArray {
-        val p = floatArrayOf(x, y)
-        var c: View = v
-        while (c !== root) {
-            if (!c.matrix.isIdentity) c.matrix.mapPoints(p)
-            p[0] += c.left.toFloat(); p[1] += c.top.toFloat()
-            val par = c.parent as? View ?: break
-            p[0] -= par.scrollX.toFloat(); p[1] -= par.scrollY.toFloat()
-            c = par
-        }
-        return p
-    }
-
-    // ------------------------------------------------------------------ PointerController.Listener
-
-    private fun collectSnap(v: View) {
-        if (v.visibility != View.VISIBLE || v.alpha < 0.05f) return
-        if (v.tag == SNAP) snapList.add(v)
-        if (v is ViewGroup && v !is WebView) for (i in 0 until v.childCount) collectSnap(v.getChildAt(i))
-    }
-
-    private fun nearestSnap(x: Float, y: Float, slop: Int): View? {
-        snapList.clear()
-        collectSnap(if (ring.isOpen) ring.view else root)
-        var best: View? = null
-        var bestD = Float.MAX_VALUE
-        for (v in snapList) {
-            if (!v.getGlobalVisibleRect(rect)) continue
-            rect.inset(-slop, -slop)
-            if (!rect.contains(x.toInt(), y.toInt())) continue
-            val d = hypot(rect.exactCenterX() - x, rect.exactCenterY() - y)
-            if (d < bestD) { bestD = d; best = v }
-        }
-        return best
-    }
-
-    private fun updateHover() {
-        val v = when {
-            pointer.pinching -> hoverView
-            pointer.visible -> nearestSnap(pointer.x, pointer.y, dp(6))
-            else -> null
-        }
-        if (v !== hoverView) {
-            hoverView?.let { it.scaleX = 1f; it.scaleY = 1f }
-            v?.let { it.scaleX = 1.15f; it.scaleY = 1.15f; vibrate(4) }
-            hoverView = v
-        }
-        pointer.hovering = v != null
-    }
-
-    override fun snapTarget(x: Float, y: Float): PointF? {
-        val v = nearestSnap(x, y, dp(22)) ?: return null
-        if (!v.getGlobalVisibleRect(rect)) return null
-        return PointF(rect.exactCenterX(), rect.exactCenterY())
-    }
-
-    override fun isOnSnap(x: Float, y: Float): Boolean = nearestSnap(x, y, dp(6)) != null
-
-    override fun panelAt(x: Float, y: Float): WorldPanel? {
-        if (ring.isOpen) return null
-        // keyboard is on top of the screen when both overlap
-        for (p in panels.reversed()) {
-            if (!p.shown || p.view.visibility != View.VISIBLE) continue
-            if (p.view.getGlobalVisibleRect(rect) && rect.contains(x.toInt(), y.toInt())) return p
-        }
-        return null
-    }
-
-    override fun grab(p: WorldPanel, on: Boolean) {
-        grabbed = if (on) p else null
-        val v = p.view
-        if (on) {
-            v.background = glass(this, if (p === keyboardPanel) 24f else 22f, 0xEB0A0F1A.toInt(), ACCENT)
-            vibrate(12)
-        } else {
-            v.background = glass(this, if (p === keyboardPanel) 24f else 22f, 0xEB0A0F1A.toInt(), 0x47FFFFFF)
-            savePanelScale(p)
-        }
-    }
-
-    override fun grabMove(p: WorldPanel, dx: Float, dy: Float) = movePanel(p, dx, dy)
-
-    override fun resize(p: WorldPanel, k: Float, start: Boolean) {
-        if (start) { resizeStart = p.user; toast("↔ Pull hands apart = bigger, together = smaller", 1500); return }
-        p.user = (resizeStart * k).coerceIn(0.35f, 2.2f)
-    }
-
-    override fun fist() {
-        if (ring.isOpen) { ring.hide(); vibrate(20) }
-    }
-
-    override fun feedback(ms: Long) = vibrate(ms)
-
-    @Suppress("DEPRECATION")
-    private fun vibrate(ms: Long) {
+    /** ARCore when the phone supports it; otherwise camera and gyro. */
+    private fun startTracking() {
+        if (tracking || !has(Manifest.permission.CAMERA)) return
+        if (arOff) { useGyro(null); return }
+        splash.setMessage("Checking the phone…")
+        val a = try { ArCoreApk.getInstance().checkAvailability(this) } catch (e: Exception) { Log.w(TAG, "ar", e); useGyro(null); return }
+        if (a.isTransient && checks++ < 20) { mainHandler.postDelayed({ startTracking() }, 250); return }
+        if (!a.isSupported) { useGyro("This phone has no ARCore, so windows follow your direction only"); return }
         try {
-            val vib = getSystemService(VIBRATOR_SERVICE) as? Vibrator ?: return
-            if (vib.hasVibrator()) vib.vibrate(VibrationEffect.createOneShot(ms, 90))
-        } catch (_: Throwable) {}
+            if (ArCoreApk.getInstance().requestInstall(this, !askedArInstall) == ArCoreApk.InstallStatus.INSTALL_REQUESTED) { askedArInstall = true; return } // continues in onResume
+            val s = Session(this)
+            s.configure(Config(s).apply {
+                updateMode = Config.UpdateMode.LATEST_CAMERA_IMAGE
+                focusMode = Config.FocusMode.AUTO // hands are close
+                planeFindingMode = Config.PlaneFindingMode.DISABLED
+                lightEstimationMode = Config.LightEstimationMode.DISABLED
+                depthMode = Config.DepthMode.DISABLED
+                instantPlacementMode = Config.InstantPlacementMode.DISABLED
+                cloudAnchorMode = Config.CloudAnchorMode.DISABLED
+            })
+            val f = CameraConfigFilter(s).setTargetFps(EnumSet.of(CameraConfig.TargetFps.TARGET_FPS_30))
+            s.getSupportedCameraConfigs(f).minByOrNull { val z = it.imageSize; kotlin.math.abs(z.width * z.height - 640 * 480) }?.let { s.cameraConfig = it }
+            session = s
+            tracking = true
+            splash.setMessage("Look around slowly…")
+            gl.queueEvent { world.use(ArTracker(this, head, s)) }
+            if (resumed) resumeSession()
+        } catch (e: Throwable) { Log.w(TAG, "ARCore not usable", e); session = null; tracking = false; useGyro("ARCore could not start, using the gyro") }
     }
 
-    // ------------------------------------------------------------------ voice search
-
-    fun voiceSearch(lang: String) {
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) listen(lang)
-        else { pendingVoiceLang = lang; micPerm.launch(Manifest.permission.RECORD_AUDIO) }
+    private fun useGyro(why: String?) {
+        arOff = true; tracking = true
+        splash.setMessage("Starting camera…")
+        gl.queueEvent { world.use(GyroTracker(this, this, head, mainHandler) { m -> runOnUiThread { splash.setMessage("Camera error: $m") } }) }
+        if (why != null) mainHandler.postDelayed({ toast(why, 6000) }, 3000)
     }
 
-    private fun listen(lang: String) {
-        if (!SpeechRecognizer.isRecognitionAvailable(this)) { toast("Voice search is not available on this phone"); return }
-        recognizer?.destroy()
-        val r = SpeechRecognizer.createSpeechRecognizer(this)
-        recognizer = r
-        r.setRecognitionListener(object : RecognitionListener {
-            override fun onReadyForSpeech(params: Bundle?) { toast(if (lang == "ml-IN") "🎤 പറയൂ…" else "🎤 Listening…", 6000) }
-            override fun onResults(results: Bundle?) {
-                val t = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
-                if (t.isNullOrBlank()) { toast("Didn't catch that"); return }
-                screen.loadInBrowser("https://www.google.com/search?q=" + URLEncoder.encode(t, "UTF-8"))
-                toast("🔎 $t")
-            }
-            override fun onError(error: Int) { toast("Voice: didn't catch that. Try again.") }
-            override fun onBeginningOfSpeech() {}
-            override fun onRmsChanged(rmsdB: Float) {}
-            override fun onBufferReceived(buffer: ByteArray?) {}
-            override fun onEndOfSpeech() {}
-            override fun onPartialResults(partialResults: Bundle?) {}
-            override fun onEvent(eventType: Int, params: Bundle?) {}
-        })
-        val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang)
-            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-        }
-        r.startListening(i)
+    private fun resumeSession() {
+        try { session?.resume() } catch (e: Exception) { Log.w(TAG, "resume", e); session?.close(); session = null; tracking = false; useGyro("The camera is busy, using the gyro") }
     }
 
-    // ------------------------------------------------------------------ lifecycle
+    /** The graphics were lost while the app was in the background. */
+    fun restartTracking() {
+        val s = session
+        if (s != null) gl.queueEvent { world.use(ArTracker(this, head, s)) } else if (tracking) useGyro(null)
+    }
+
+    fun ready(ar: Boolean) {
+        splash.finish()
+        Log.i(TAG, "ready ar=$ar")
+        toast(if (ar) "🖐 Hold up your open hand to see your apps" else "🖐 Hold up your open hand for apps", 5000)
+    }
 
     override fun onResume() {
         super.onResume()
-        hideSystemBars()
-        head.start()
-        screen.resume()
-        if (!running) { running = true; Choreographer.getInstance().postFrameCallback(frame) }
+        resumed = true
+        hideBars(); head.start()
+        if (session != null) resumeSession() else if (!tracking) startTracking()
+        gl.onResume()
+        world.pause(false)
     }
 
     override fun onPause() {
-        running = false
-        Choreographer.getInstance().removeFrameCallback(frame)
+        resumed = false
+        world.gl { world.saveAll() }
+        world.pause(true)
+        gl.onPause()
+        session?.pause()
         head.stop()
-        screen.pause()
         super.onPause()
     }
 
     override fun onDestroy() {
         mainHandler.removeCallbacksAndMessages(null)
-        recognizer?.destroy()
-        screen.destroy()
-        analysisExecutor.execute { hands.close() }
-        analysisExecutor.shutdown()
+        recognizer?.destroy(); world.shutdown(); session?.close(); clickSound?.release()
         super.onDestroy()
+        if (isFinishing) mainHandler.postDelayed({ android.os.Process.killProcess(android.os.Process.myPid()) }, 400) // frees all pages and GPU memory at once
     }
 
-    companion object {
-        /** Horizontal field of view of the back camera as shown on screen. */
-        const val HFOV_DEG = 64.0
+    // ------------------------------------------------------------------ screen and finger
+
+    private fun hideBars() = WindowInsetsControllerCompat(window, window.decorView).run {
+        hide(WindowInsetsCompat.Type.systemBars()); systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
     }
+
+    override fun onWindowFocusChanged(f: Boolean) { super.onWindowFocusChanged(f); if (f) hideBars() }
+
+    private fun finger(v: View, e: MotionEvent) {
+        val x = e.x / v.width * 2 - 1; val y = 1 - e.y / v.height * 2
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> world.gl { world.touch(x, y, true) }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> world.gl { world.touch(x, y, false) }
+            MotionEvent.ACTION_POINTER_DOWN -> world.gl { world.touch(x, y, false); world.toggleRing() }
+        }
+    }
+
+    fun boxChanged(on: Boolean) { orb.visibility = if (on) View.GONE else View.VISIBLE }
+    fun toast(s: String, ms: Long = 2600) = world.toast(s, ms)
+    fun updateApp() = updater.updateNow()
+
+    // ------------------------------------------------------------------ feedback
+
+    @Suppress("DEPRECATION")
+    private val vib by lazy { getSystemService(VIBRATOR_SERVICE) as? Vibrator }
+    fun vibrate(ms: Long) { try { vib?.vibrate(VibrationEffect.createOneShot(ms, if (ms < 8) 40 else 110)) } catch (_: Throwable) {} }
+
+    private fun makeClick() {
+        try {
+            val n = 48000 * 28 / 1000
+            val d = ShortArray(n) { i -> val t = i / 48000.0; (sin(2 * PI * 1500 * t) * exp(-t * 190) * 9000).toInt().toShort() }
+            clickSound = AudioTrack.Builder()
+                .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+                .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(48000).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+                .setTransferMode(AudioTrack.MODE_STATIC).setBufferSizeInBytes(n * 2).build().apply { write(d, 0, n) }
+        } catch (e: Exception) { Log.w(TAG, "click sound", e) }
+    }
+
+    fun click() { mainHandler.post { try { clickSound?.run { stop(); reloadStaticData(); play() } } catch (_: Exception) {} } }
+
+    // ------------------------------------------------------------------ voice
+
+    fun listen(lang: String) {
+        if (!has(Manifest.permission.RECORD_AUDIO)) { pendingLang = lang; micPerm.launch(Manifest.permission.RECORD_AUDIO); return }
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) { toast("This phone has no voice recognition"); return }
+        recognizer?.destroy()
+        val r = SpeechRecognizer.createSpeechRecognizer(this); recognizer = r
+        r.setRecognitionListener(object : RecognitionListener {
+            override fun onReadyForSpeech(p: Bundle?) = toast(if (lang == "ml-IN") "🎤 പറയൂ…" else "🎤 Listening…", 6000)
+            override fun onResults(b: Bundle?) { val t = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull(); if (t.isNullOrBlank()) toast("I did not catch that") else world.heard(t) }
+            override fun onError(e: Int) = toast("I did not catch that. Try again.")
+            override fun onBeginningOfSpeech() {}
+            override fun onRmsChanged(v: Float) {}
+            override fun onBufferReceived(b: ByteArray?) {}
+            override fun onEndOfSpeech() {}
+            override fun onPartialResults(b: Bundle?) {}
+            override fun onEvent(t: Int, b: Bundle?) {}
+        })
+        r.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang).putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1))
+    }
+
+    // ------------------------------------------------------------------ files
+
+    /** Saves a photo or model where the phone's own apps can find it. Returns the place in words. */
+    fun saveFile(name: String, mime: String, data: ByteArray, photo: Boolean): String {
+        if (Build.VERSION.SDK_INT >= 29) {
+            val dir = if (photo) Environment.DIRECTORY_PICTURES + "/ALVIMIO Vision" else Environment.DIRECTORY_DOWNLOADS + "/ALVIMIO Vision"
+            val v = ContentValues().apply { put(MediaStore.MediaColumns.DISPLAY_NAME, name); put(MediaStore.MediaColumns.MIME_TYPE, mime); put(MediaStore.MediaColumns.RELATIVE_PATH, dir) }
+            val u = contentResolver.insert(if (photo) MediaStore.Images.Media.EXTERNAL_CONTENT_URI else MediaStore.Downloads.EXTERNAL_CONTENT_URI, v) ?: throw java.io.IOException("no storage")
+            contentResolver.openOutputStream(u)!!.use { it.write(data) }
+            return dir
+        }
+        val d = getExternalFilesDir(if (photo) Environment.DIRECTORY_PICTURES else Environment.DIRECTORY_DOWNLOADS) ?: filesDir
+        File(d, name).writeBytes(data)
+        return "Android/data/$packageName"
+    }
+
+    /** Smooth edges (4x MSAA) when the phone has them, plain otherwise. */
+    private class Chooser : GLSurfaceView.EGLConfigChooser {
+        override fun chooseConfig(egl: EGL10, d: EGLDisplay): EGLConfig {
+            for (s in intArrayOf(4, 2, 0)) for (depth in intArrayOf(24, 16)) {
+                val a = intArrayOf(EGL10.EGL_RED_SIZE, 8, EGL10.EGL_GREEN_SIZE, 8, EGL10.EGL_BLUE_SIZE, 8, EGL10.EGL_DEPTH_SIZE, depth, EGL10.EGL_RENDERABLE_TYPE, 0x40,
+                    EGL10.EGL_SAMPLE_BUFFERS, if (s > 0) 1 else 0, EGL10.EGL_SAMPLES, s, EGL10.EGL_NONE)
+                val n = IntArray(1); val c = arrayOfNulls<EGLConfig>(1)
+                if (egl.eglChooseConfig(d, a, c, 1, n) && n[0] > 0) return c[0]!!
+            }
+            throw IllegalStateException("no graphics config")
+        }
+    }
+
+    companion object { private const val TAG = "Vision" }
 }

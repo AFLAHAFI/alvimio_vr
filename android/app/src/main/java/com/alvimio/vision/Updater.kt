@@ -47,7 +47,7 @@ class Updater(private val act: MainActivity) {
                 act.runOnUiThread {
                     if (code > currentCode && url != null) {
                         apkUrl = url; tag = t
-                        act.toast("⬇ Update $t available. Open palm, then tap Update.", 5000)
+                        act.toast("⬇ Update $t is ready. Open your hand, More, Update.", 6000)
                     } else if (!silent) act.toast("✅ You have the latest version")
                 }
             } catch (e: Exception) {

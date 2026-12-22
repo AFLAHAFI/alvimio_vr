@@ -1,0 +1,689 @@
+package com.alvimio.vision
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.RectF
+import android.opengl.GLES30
+import android.opengl.GLSurfaceView
+import android.os.Handler
+import android.util.Log
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.util.IdentityHashMap
+import javax.microedition.khronos.egl.EGLConfig
+import javax.microedition.khronos.opengles.GL10
+import kotlin.concurrent.thread
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.asin
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sin
+import kotlin.random.Random
+
+/**
+ * Everything you see. Runs on the GL thread: tracking, hands, windows, drawing.
+ * Web pages and phone apps draw into GPU textures by themselves, so this loop stays light.
+ */
+class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Handler) : GLSurfaceView.Renderer, Host {
+    override val eye = Eye()
+    private val all = ArrayList<GlWin>()
+    override val wins: List<Win> get() = all
+    private var ring: RingWin? = null
+    override val modal: Win? get() = ring
+    val studio = Studio({ eye }, { toast(it) })
+    override val air: AirTool get() = studio
+    private val prefs = act.getSharedPreferences("vision", Context.MODE_PRIVATE)
+
+    private val engine = HandEngine(act) { s -> if (s == "FAIL") toast("Hand tracking could not start. Touch still works.", 5000) }
+    private val hands = HandSet()
+    private val inter = Interaction(this)
+    private var seen: HandEngine.Result? = null
+    var demo: Demo? = null
+
+    @Volatile private var tracker: Tracker? = null
+    private var W = 1; private var H = 1
+    @Volatile var rotation = android.view.Surface.ROTATION_90
+    private var placed = false
+    private var bornNs = 0L
+    private var lastNs = 0L
+    private var home = V3(); private var homeYaw = 0f
+    @Volatile var words: Words? = null
+
+    // look
+    private var room = prefs.getInt("room", 0) // 0 real, 1 dim, 2 space
+    private var roomA = 0f
+    private var dimA = 1f
+    private var spaceFrom = V3()
+    @Volatile var box = false
+        private set
+    private var lines = prefs.getBoolean("lines", false)
+    private var shoot = false
+
+    // speed control
+    private val scales = floatArrayOf(1f, 0.85f, 0.7f, 0.55f, 0.42f)
+    private var level = prefs.getInt("level", 1).coerceIn(0, 4)
+    private var bestLevel = 0
+    private var fpsN = 0; private var fpsT = 0L; private var fps = 0
+    private var goodFor = 0
+    @Volatile var hot = false
+    var full = IntArray(2)
+
+    fun gl(f: () -> Unit) = gl.queueEvent(f)
+
+    // ------------------------------------------------------------------ GL setup
+
+    private lateinit var pBg: Prog; private lateinit var pWin: Prog; private lateinit var pFrame: Prog; private lateinit var pCap: Prog
+    private lateinit var pCur: Prog; private lateinit var pObj: Prog; private lateinit var pStar: Prog; private lateinit var pSky: Prog
+    private var quad = 0
+    private var stars = 0
+    private val capBuf = floats(2 * Hand.BONES.size / 2 * 6 * 7)
+    private var capVbo = 0
+    private var capN = 0
+    private val meshes = IdentityHashMap<Mesh, GlMesh>()
+    private val mvp = FloatArray(16); private val mdl = FloatArray(16)
+    private val vp = FloatArray(16); private val tmp = FloatArray(16); private val tmp2 = FloatArray(16)
+    private var hud: CanvasTex? = null
+    private var hudText = ""; private var hudUntil = 0L; private var hudDirty = false; private var hudA = 0f
+    private var started = false
+
+    override fun onSurfaceCreated(g: GL10?, c: EGLConfig?) {
+        pBg = Prog(Shaders.BG_V, Shaders.BG_F); pWin = Prog(Shaders.WIN_V, Shaders.WIN_F); pFrame = Prog(Shaders.FRAME_V, Shaders.FRAME_F); pCap = Prog(Shaders.CAP_V, Shaders.CAP_F)
+        pCur = Prog(Shaders.CUR_V, Shaders.CUR_F); pObj = Prog(Shaders.OBJ_V, Shaders.OBJ_F); pStar = Prog(Shaders.STAR_V, Shaders.STAR_F); pSky = Prog(Shaders.SKY_V, Shaders.SKY_F)
+        val b = IntArray(3); GLES30.glGenBuffers(3, b, 0); quad = b[0]; stars = b[1]; capVbo = b[2]
+        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, quad)
+        GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, 32, floats(floatArrayOf(-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f)), GLES30.GL_STATIC_DRAW)
+        val r = Random(7); val s = FloatArray(STARS * 4)
+        for (i in 0 until STARS) { val u = r.nextFloat() * 2 - 1; val t = r.nextFloat() * 6.283f; val q = kotlin.math.sqrt(1 - u * u); s[4 * i] = q * cos(t); s[4 * i + 1] = u; s[4 * i + 2] = q * sin(t); s[4 * i + 3] = 1.2f + r.nextFloat().let { it * it * it } * 4f }
+        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, stars)
+        GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, s.size * 4, floats(s), GLES30.GL_STATIC_DRAW)
+        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0)
+        meshes.clear()
+        hud = CanvasTex(1200, 110, main, gpu = false)
+        if (started) { // Android threw the old graphics away: build the windows again
+            val keep = layout(); all.clear(); ring = null; tracker = null; placed = false
+            prefs.edit().putString("layout", keep).apply()
+            main.post { act.restartTracking() }
+        }
+        started = true
+        bornNs = System.nanoTime()
+    }
+
+    override fun onSurfaceChanged(g: GL10?, w: Int, h: Int) {
+        W = w; H = h
+        eye.aspect = w.toFloat() / h
+        tracker?.resize(w, h, rotation)
+    }
+
+    fun turned() { tracker?.resize(W, H, rotation) }
+
+    /** GL thread. */
+    fun use(t: Tracker) { tracker?.free(); tracker = t; t.resize(W, H, rotation) }
+    fun dropTracker() { tracker?.free(); tracker = null }
+
+    // ------------------------------------------------------------------ every frame
+
+    override fun onDrawFrame(g: GL10?) {
+        val now = System.nanoTime()
+        val dt = if (lastNs == 0L) 0.016f else ((now - lastNs) / 1e9f).coerceIn(0.001f, 0.06f)
+        lastNs = now
+        speed(now)
+        val t = tracker
+        t?.frame(eye, engine, now)
+
+        val d = demo
+        if (d != null) d.step(now, eye, hands, this) else {
+            val r = engine.latest
+            if (r != null && r !== seen && t != null) { seen = r; hands.feed(r.hands.map { screen(it, t) }, r.tNs, eye) }
+        }
+        hands.predict(now)
+        if (!placed && t != null && t.haveImage && (t.where == "AR" || now - bornNs > 3_500_000_000L || t.where == "gyro only")) begin()
+
+        inter.update(dt, now, hands.hands)
+        engine.eager = inter.pointers.any { it.mode == Mode.MOVE || it.mode == Mode.RESIZE || it.mode == Mode.AIR }
+        step(dt, now)
+        draw(now)
+        if (shoot) { shoot = false; save() }
+    }
+
+    private fun screen(f: HandEngine.Found, t: Tracker): RawHand {
+        val x = FloatArray(21); val y = FloatArray(21)
+        for (i in 0..20) { val a = f.xy[2 * i]; val b = f.xy[2 * i + 1]; x[i] = t.i0[0] * a + t.i0[1] * b + t.i0[2]; y[i] = t.i1[0] * a + t.i1[1] * b + t.i1[2] }
+        return RawHand(x, y, f.world)
+    }
+
+    private fun step(dt: Float, now: Long) {
+        ring?.let { r ->
+            r.step(dt, eye.pos); r.refresh(dt)
+            if (now > ringUntil && inter.pointers.none { it.on && it.hit != null }) closeRing()
+        }
+        var i = 0
+        while (i < all.size) {
+            val w = all[i]
+            w.step(dt, eye.pos); w.refresh(dt)
+            if (w.closing && w.appear < 0.03f) { all.removeAt(i); w.free(); saveSoon() } else i++
+        }
+        val k = approach(5f, dt)
+        // safety: in the space room the real world fades back in when you walk away from where you started
+        val walked = V3(eye.pos.x - spaceFrom.x, 0f, eye.pos.z - spaceFrom.z).len
+        val safe = 1f - ((walked - 0.7f) / 0.5f).coerceIn(0f, 1f)
+        roomA += ((if (room == 2) safe else 0f) - roomA) * k
+        dimA += ((if (room == 1) 0.32f else 1f) - dimA) * k
+        val info = studio.info
+        if (info != null && info != hudText) say(info, 700) else if (info != null) hudUntil = now + 700_000_000L
+        hudA += ((if (now < hudUntil) 1f else 0f) - hudA) * approach(10f, dt)
+        if (hudDirty) { hudDirty = false; hud?.draw { c -> Ui.rr(c, RectF(0f, 0f, 1200f, 110f), 55f, 0xE60B1020.toInt()); Ui.center(c, hudText, 600f, 55f, 46f, Ui.INK, 1130f) } }
+        hud?.tex?.update()
+        if (dirtyLayoutAt != 0L && now > dirtyLayoutAt) { dirtyLayoutAt = 0L; persist() }
+    }
+
+    // ------------------------------------------------------------------ drawing
+
+    private fun draw(now: Long) {
+        GLES30.glClearColor(0f, 0f, 0f, 1f)
+        GLES30.glDepthMask(true)
+        GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT or GLES30.GL_DEPTH_BUFFER_BIT)
+        val t = tracker ?: return
+        if (!t.haveImage) return
+        buildCaps()
+        if (box) {
+            view(t, now, 0, W / 2, 2f / BOX, 1f / BOX, -EYE_GAP / 2)
+            view(t, now, W / 2, W / 2, 2f / BOX, 1f / BOX, EYE_GAP / 2)
+        } else view(t, now, 0, W, 1f, 1f, 0f)
+    }
+
+    private fun view(t: Tracker, now: Long, x: Int, w: Int, kx: Float, ky: Float, shift: Float) {
+        GLES30.glViewport(x, 0, w, H)
+        System.arraycopy(eye.vp, 0, vp, 0, 16)
+        if (kx != 1f || shift != 0f) {
+            System.arraycopy(eye.view, 0, tmp, 0, 16); tmp[12] -= shift
+            M4.mul(tmp2, eye.proj, tmp)
+            for (c in 0..3) { vp[c * 4] = tmp2[c * 4] * kx; vp[c * 4 + 1] = tmp2[c * 4 + 1] * ky; vp[c * 4 + 2] = tmp2[c * 4 + 2]; vp[c * 4 + 3] = tmp2[c * 4 + 3] }
+        }
+        val sx = 1f / kx; val sy = 1f / ky
+
+        // 1. the room
+        GLES30.glDisable(GLES30.GL_BLEND); GLES30.glDisable(GLES30.GL_DEPTH_TEST)
+        bindQuad()
+        if (roomA < 0.995f) {
+            pBg.use(); t.bind(); pBg.i("t", 0); pBg.m4("uT", t.texM); pBg.f("uA0", t.a0[0], t.a0[1], t.a0[2]); pBg.f("uA1", t.a1[0], t.a1[1], t.a1[2])
+            pBg.f("uS", sx, sy); pBg.f("uDim", dimA)
+            GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
+        }
+        GLES30.glEnable(GLES30.GL_BLEND); GLES30.glBlendFuncSeparate(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA, GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA)
+        if (roomA > 0.005f) space(sx, sy)
+
+        // 2. studio shapes
+        GLES30.glEnable(GLES30.GL_DEPTH_TEST); GLES30.glDepthFunc(GLES30.GL_LEQUAL)
+        shapes()
+
+        // 3. windows, far ones first
+        val order = all.filter { it.appear > 0.01f }.sortedByDescending { (it.pos - eye.pos).len }
+        for (o in order) window(o)
+        ring?.let { window(it) }
+
+        // 4. your real hand in front of the windows
+        if (capN > 0) hand(t, sx, sy)
+
+        // 5. cursors and message
+        GLES30.glDisable(GLES30.GL_DEPTH_TEST)
+        cursors()
+        val h = hud
+        if (h != null && hudA > 0.02f && h.tex.ready) {
+            val p = eye.pos + eye.f * 1f - eye.u * (0.8f / eye.proj[5] * (if (box) 0.6f else 1f)) + eye.r * 0f
+            M4.model(mdl, Basis(eye.r, eye.u, -eye.f), p, 0.62f, 0.62f * 110 / 1200)
+            pic(h.tex, 0.62f, 0.62f * 110 / 1200, 0.028f, hudA, true)
+        }
+        GLES30.glDepthMask(true)
+        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0)
+    }
+
+    private fun bindQuad() {
+        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, quad)
+        GLES30.glEnableVertexAttribArray(0); GLES30.glDisableVertexAttribArray(1)
+        GLES30.glVertexAttribPointer(0, 2, GLES30.GL_FLOAT, false, 0, 0)
+    }
+
+    /** Draws a picture with the matrix in [mdl]. */
+    private fun pic(x: ExtTex, w: Float, h: Float, r: Float, a: Float, own: Boolean, mix: Float = 0f, col: Int = 0, ca: Float = 1f) {
+        bindQuad()
+        M4.mul(mvp, vp, mdl)
+        pWin.use(); x.bind(); pWin.i("t", 0); pWin.m4("uMVP", mvp); pWin.m4("uT", x.m); pWin.f("uSize", w, h); pWin.f("uR", r); pWin.f("uA", a)
+        pWin.f("uMix", mix); pWin.color("uC", col, ca); pWin.f("uOwn", if (own) 1f else 0f)
+        GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
+    }
+
+    private fun window(o: GlWin) {
+        val a = o.appear.coerceIn(0f, 1f)
+        val s = 0.85f + 0.15f * a
+        val w = o.w * s; val h = o.h * s
+        val behind = (eye.pos - o.pos) dot o.b.n < 0f
+        // fade when you walk through it
+        val near = ((eye.pos - o.pos).len.let { abs((eye.pos - o.pos) dot o.b.n) + max(0f, it - max(w, h)) } / 0.22f).coerceIn(0.15f, 1f)
+        val al = a * near
+        if (!o.ownAlpha) {
+            val m = 0.085f * max(0.6f, min(w, 1.2f))
+            M4.model(mdl, o.b, o.pos); M4.mul(mvp, vp, mdl)
+            bindQuad(); GLES30.glDepthMask(false)
+            pFrame.use(); pFrame.m4("uMVP", mvp); pFrame.f("uSize", w, h); pFrame.f("uR", o.round); pFrame.f("uM", m)
+            val act = o.held || o.hot == Zone.RESIZE || o.hot == Zone.MOVE
+            pFrame.color("uC", if (act || o.glow > 0f) ACCENT else 0xFFB9C8E6.toInt(), al)
+            pFrame.f("uGlow", max(if (o.held) 0.9f else 0.18f, o.glow))
+            pFrame.f("uHot", o.hotX.toFloat(), o.hotY.toFloat(), if (o.hot == Zone.RESIZE) 1f else 0f)
+            pFrame.f("uGrip", if (o.movable) (if (o.hot == Zone.MOVE) 1f else 0.55f) else 0f)
+            GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
+        }
+        GLES30.glDepthMask(true)
+        M4.model(mdl, o.b, o.pos, w, h)
+        val c = o.content
+        if (c != null && c.ready) pic(c, w, h, if (o.ownAlpha) 0f else o.round, al, o.ownAlpha, if (behind) 0.94f else 0f, 0xFF121A2E.toInt())
+        else pic(hud!!.tex, w, h, o.round, al, false, 1f, 0xFF0B1020.toInt())
+        val b = o.barPic
+        if (o.hasBar && b != null && b.ready) {
+            val bw = o.barW * s; val bh = o.barH * s
+            M4.model(mdl, o.b, o.pos + o.b.off(0f, h / 2 + o.gap + bh / 2), bw, bh)
+            pic(b, bw, bh, bh * 0.45f, al * 0.96f, false, if (behind) 0.94f else 0f, 0xFF121A2E.toInt())
+        }
+    }
+
+    private fun space(sx: Float, sy: Float) {
+        bindQuad()
+        pSky.use()
+        val tx = sx / eye.proj[0]; val ty = sy / eye.proj[5]
+        val r = eye.r * tx; val u = eye.u * ty
+        pSky.f("uF", eye.f.x, eye.f.y, eye.f.z); pSky.f("uR", r.x, r.y, r.z); pSky.f("uU", u.x, u.y, u.z); pSky.f("uA", roomA); pSky.f("uH", 1.5f)
+        GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
+        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, stars)
+        GLES30.glVertexAttribPointer(0, 4, GLES30.GL_FLOAT, false, 0, 0)
+        pStar.use(); pStar.m4("uVP", vp); pStar.f("uE", eye.pos.x, eye.pos.y, eye.pos.z); pStar.f("uPx", H / 620f); pStar.f("uA", roomA)
+        GLES30.glDrawArrays(GLES30.GL_POINTS, 0, STARS)
+    }
+
+    private fun mesh(m: Mesh) = meshes.getOrPut(m) { GlMesh(m) }
+
+    private fun shapes() {
+        if (studio.objs.isEmpty() && !studio.active) return
+        GLES30.glDisable(GLES30.GL_BLEND)
+        pObj.use(); pObj.m4("uVP", vp); pObj.f("uE", eye.pos.x, eye.pos.y, eye.pos.z)
+        for (o in studio.objs) shape(o.mesh ?: Shapes.of(o.shape), o.q, o.pos, o.s, o.color, if (o === studio.hover) 1f else 0f)
+        val b = studio.brush
+        if (studio.active && b != null && studio.tool != Tool.HAND) { val r = if (studio.tool == Tool.PEN) studio.penR * 2 else 0.014f; shape(Shapes.sphere, Quat.ID, b, V3(r, r, r), if (studio.tool == Tool.ERASE) 0xFFFF4D4D.toInt() else studio.color, 1f) }
+        GLES30.glEnable(GLES30.GL_BLEND)
+        if (meshes.size > studio.objs.size + 12) { // free old line meshes
+            val live = studio.objs.mapNotNull { it.mesh } + listOf(Shapes.cube, Shapes.sphere, Shapes.cylinder, Shapes.cone, Shapes.ring)
+            val it = meshes.entries.iterator()
+            while (it.hasNext()) { val e = it.next(); if (live.none { l -> l === e.key }) { e.value.free(); it.remove() } }
+        }
+    }
+
+    private fun shape(m: Mesh, q: Quat, p: V3, s: V3, c: Int, hi: Float) {
+        M4.model(mdl, q, p, s)
+        pObj.m4("uM", mdl); pObj.f("uInv", 1f / (s.x * s.x), 1f / (s.y * s.y), 1f / (s.z * s.z)); pObj.color("uC", c); pObj.f("uHi", hi)
+        mesh(m).draw()
+    }
+
+    /** Sticks along the bones of both hands, in screen space, at the real depth of the hand. */
+    private fun buildCaps() {
+        capN = 0
+        capBuf.position(0)
+        val asp = eye.aspect
+        for (h in hands.hands) {
+            if (!h.valid) continue
+            val b = Hand.BONES
+            var i = 0
+            while (i < b.size) {
+                val a = b[i]; val c = b[i + 1]
+                val rad = h.size * (if (i / 2 >= Hand.PALM_FROM || i < 4) 0.24f else 0.15f)
+                val ax = h.x[a] * asp; val ay = h.y[a]; val bx = h.x[c] * asp; val by = h.y[c]
+                val za = depth(h.pz[a]); val zb = depth(h.pz[c])
+                var dx = bx - ax; var dy = by - ay
+                val len = max(kotlin.math.hypot(dx, dy), 1e-4f); dx /= len; dy /= len
+                val L = len / rad
+                fun v(e: Float, s: Float) {
+                    val along = if (e < 0) -1f else L + 1
+                    val px = (if (e < 0) ax - dx * rad else bx + dx * rad) - dy * rad * s
+                    val py = (if (e < 0) ay - dy * rad else by + dy * rad) + dx * rad * s
+                    capBuf.put(px / asp); capBuf.put(py); capBuf.put(if (e < 0) za else zb); capBuf.put(rad)
+                    capBuf.put(along); capBuf.put(s); capBuf.put(L)
+                }
+                v(-1f, -1f); v(1f, -1f); v(-1f, 1f); v(-1f, 1f); v(1f, -1f); v(1f, 1f)
+                capN += 6
+                i += 2
+            }
+        }
+        if (capN == 0) return
+        capBuf.position(0)
+        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, capVbo)
+        GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, capN * 28, capBuf, GLES30.GL_STREAM_DRAW)
+    }
+
+    private fun depth(z: Float) = (eye.proj[14] - eye.proj[10] * z) / z
+
+    private fun hand(t: Tracker, sx: Float, sy: Float) {
+        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, capVbo)
+        GLES30.glEnableVertexAttribArray(0); GLES30.glEnableVertexAttribArray(1)
+        GLES30.glVertexAttribPointer(0, 4, GLES30.GL_FLOAT, false, 28, 0)
+        GLES30.glVertexAttribPointer(1, 3, GLES30.GL_FLOAT, false, 28, 16)
+        GLES30.glDepthMask(false)
+        pCap.use(); t.bind(); pCap.i("t", 0); pCap.m4("uT", t.texM); pCap.f("uA0", t.a0[0], t.a0[1], t.a0[2]); pCap.f("uA1", t.a1[0], t.a1[1], t.a1[2]); pCap.f("uS", sx, sy)
+        if (demo == null) { pCap.f("uCam", 1f); pCap.f("uSoft", 0.3f); pCap.color("uC", 0, 1f) } else { pCap.f("uCam", 0f); pCap.f("uSoft", 0.3f); pCap.color("uC", 0xFFD9A98A.toInt(), 1f) }
+        GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, capN)
+        if (lines) { pCap.f("uCam", 0f); pCap.f("uSoft", 0.85f); pCap.color("uC", ACCENT, 0.35f); GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, capN) }
+        GLES30.glDisableVertexAttribArray(1)
+        GLES30.glDepthMask(true)
+    }
+
+    private fun cursors() {
+        bindQuad()
+        pCur.use(); pCur.m4("uVP", vp); pCur.f("uR", eye.r.x, eye.r.y, eye.r.z); pCur.f("uU", eye.u.x, eye.u.y, eye.u.z)
+        fun dot(p: V3, k: Float, c: Int, rad: Float, fill: Float, prog: Float, a: Float) {
+            pCur.f("uP", p.x, p.y, p.z); pCur.f("uK", k); pCur.color("uC", c, a); pCur.f("uRad", rad); pCur.f("uFill", fill); pCur.f("uProg", prog)
+            GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
+        }
+        for (p in inter.pointers) {
+            if (p.palmHold > 0.02f && p.id < 2) {
+                val h = hands.hands[p.id]
+                val x = (h.x[0] + h.x[9]) / 2; val y = (h.y[0] + h.y[9]) / 2
+                dot(eye.pos + eye.ray(x, y) * h.z, 0.075f, ACCENT, 0.7f, 0f, p.palmHold, 0.95f)
+            }
+            if (!p.cursorOn || (p.id == 2 && !p.down)) continue
+            val dist = max(0.15f, (p.cursor - eye.pos) dot eye.f)
+            val on = p.mode != Mode.IDLE && p.mode != Mode.DONE
+            dot(p.cursor, dist * 0.024f, if (p.hot) ACCENT else 0xFFFFFFFF.toInt(), if (on) 0.34f else 0.5f, if (on) 1f else 0f, p.progress, 1f)
+        }
+    }
+
+    // ------------------------------------------------------------------ speed
+
+    private fun speed(now: Long) {
+        fpsN++
+        if (fpsT == 0L) fpsT = now
+        val dt = now - fpsT
+        if (dt < 1_500_000_000L) return
+        fps = (fpsN * 1e9 / dt).toInt()
+        fpsN = 0; fpsT = now
+        ring?.dirty = true
+        if (!placed || now - bornNs < 6_000_000_000L) return
+        if (fps < 48 || hot) {
+            goodFor = 0
+            if (level < scales.size - 1) { setLevel(level + 1); if (!hot) bestLevel = max(bestLevel, level) } else engine.minGapNs = 60_000_000L
+        } else if (fps >= 57 && level > bestLevel) { goodFor++; if (goodFor > 20) { goodFor = 0; setLevel(level - 1) } }
+        if (hot) engine.minGapNs = 60_000_000L else if (fps >= 55) engine.minGapNs = 0L
+    }
+
+    private fun setLevel(l: Int) { level = l; prefs.edit().putInt("level", l).apply(); applyScale() }
+
+    /** Draws fewer pixels when the phone struggles; the screen scales the picture up for free. */
+    fun applyScale() = main.post {
+        val s = scales[level]
+        if (full[0] > 0) gl.holder.setFixedSize((full[0] * s).toInt() and 1.inv(), (full[1] * s).toInt() and 1.inv())
+    }
+
+    fun stats(): String = "${tracker?.where ?: "…"} · hands ${engine.mode} ${engine.ms.toInt()} ms · $fps fps"
+
+    // ------------------------------------------------------------------ windows
+
+    private fun begin() {
+        placed = true
+        home = eye.pos.copy(); homeYaw = eye.yaw
+        spaceFrom = eye.pos.copy()
+        studio.load(prefs.getString("studio", "") ?: "")
+        val l = prefs.getString("layout", null)
+        if (l != null) restore(l)
+        if (all.isEmpty()) openWeb("browser")
+        if (!prefs.getBoolean("helped", false)) { prefs.edit().putBoolean("helped", true).apply(); open(HelpWin(this)) }
+        main.post { act.ready(tracker?.where == "AR") }
+    }
+
+    private fun face(yaw: Float, pitch: Float, d: Float) = eye.pos + V3(-sin(yaw) * cos(pitch), sin(pitch), -cos(yaw) * cos(pitch)) * d
+
+    /** Finds an empty place in front of you. */
+    private fun open(w: GlWin, dist: Float = 1.25f, pitch: Float = 0.02f): GlWin {
+        val y0 = eye.yaw
+        var best = y0
+        val half = atan2(w.tW / 2, dist)
+        for (k in intArrayOf(0, 1, -1, 2, -2, 3, -3, 4, -4)) {
+            val y = y0 + k * 0.42f
+            val free = all.none { o ->
+                if (o.closing || o.hasBar.not() && !o.movable) return@none false
+                val d = o.tPos - eye.pos
+                val oy = atan2(-d.x, -d.z); val op = asin((d.y / max(d.len, 0.1f)).coerceIn(-1f, 1f))
+                abs(wrapPi(oy - y)) < (half + atan2(o.tW / 2, d.len)) * 0.92f && abs(op - pitch) < 0.4f
+            }
+            if (free) { best = y; break }
+        }
+        w.place(face(best, pitch, dist), eye.pos, true)
+        all.add(w)
+        saveSoon()
+        return w
+    }
+
+    private fun show(w: GlWin) { // bring an open window in front of you
+        w.closing = false
+        w.place(face(eye.yaw, 0.02f, max(0.6f, min(1.4f, (w.pos - eye.pos).len))), eye.pos); w.glow = 1f
+    }
+
+    fun openWeb(kind: String, url: String? = null): GlWin? {
+        if (all.count { it is WebWin } >= MAX_WEB) { toast("Close a window first: $MAX_WEB web windows are the limit"); return null }
+        if (kind != "browser") all.firstOrNull { it.id == kind }?.let { show(it); return it }
+        val n = generateSequence(1) { it + 1 }.first { i -> all.none { it.id == "browser$i" } }
+        val w = when (kind) {
+            "youtube" -> WebWin(this, "youtube", "YouTube", "▶", "https://m.youtube.com", url)
+            "cast" -> WebWin(this, "cast", "Laptop Cast", "💻", ASSETS + "cast/receiver.html", null, 0.95f)
+            else -> WebWin(this, "browser$n", "Browser", "🌐", ASSETS + "home.html", url)
+        }
+        return open(w)
+    }
+
+    fun openPhone(wide: Boolean) {
+        val o = all.firstOrNull { it is PhoneWin && !it.closing } as PhoneWin?
+        if (o != null && o.wide == wide) { show(o); o.recheck(); return }
+        o?.let { close(it) }
+        open(PhoneWin(this, wide), if (wide) 1.25f else 1.0f)
+    }
+
+    fun openKeyboard(target: GlWin? = null) {
+        val t = target ?: focused ?: all.lastOrNull { it is Typing && !it.closing }
+        var k = all.firstOrNull { it is KeyboardWin && !it.closing } as KeyboardWin?
+        if (k == null) {
+            k = KeyboardWin(this) { words }
+            k.tW = prefs.getFloat("kbW", 0.6f)
+            // low and close, tilted up at you, under the window you type in
+            val yaw = if (t != null) { val d = t.pos - eye.pos; val y = atan2(-d.x, -d.z); if (abs(wrapPi(y - eye.yaw)) < 0.6f) y else eye.yaw } else eye.yaw
+            k.place(face(yaw, asin(eye.f.y.coerceIn(-1f, 1f)).coerceIn(-0.3f, 0.3f) - 0.2f, 0.74f), eye.pos, true)
+            all.add(k)
+        } else if (target == null) k.place(face(eye.yaw, asin(eye.f.y.coerceIn(-1f, 1f)) - 0.14f, 0.74f), eye.pos)
+        k.target = t
+    }
+
+    private fun openStudio() {
+        val o = all.firstOrNull { it is StudioWin && !it.closing }
+        if (o != null) { show(o); return }
+        studio.active = true
+        val w = StudioWin(this, studio)
+        w.place(face(eye.yaw, -0.2f, 0.8f), eye.pos, true)
+        all.add(w)
+        toast("Pinch in the air and pull to make a shape", 5000)
+    }
+
+    fun close(w: GlWin) {
+        w.closing = true
+        if (w is StudioWin) { studio.active = false; saveStudio() }
+        if (w is KeyboardWin) prefs.edit().putFloat("kbW", w.tW).apply()
+        if (focused === w) focused = null
+        all.forEach { if (it is KeyboardWin && it.target === w) it.target = null }
+        saveSoon()
+    }
+
+    private fun arrange() {
+        val l = all.filter { !it.closing && it !is KeyboardWin && it !is StudioWin }.sortedBy { val d = it.pos - eye.pos; -wrapPi(atan2(-d.x, -d.z) - eye.yaw) }
+        if (l.isEmpty()) return
+        val d = 1.3f
+        for (w in l) w.tW = min(w.tW, if (w.h > w.w) 0.42f else 0.8f)
+        val a = l.map { 2 * atan2(it.tW / 2, d) + 0.07f }
+        var y = eye.yaw + a.sum() / 2
+        l.forEachIndexed { i, w -> y -= a[i] / 2; w.place(face(y, 0f, d), eye.pos); y -= a[i] / 2 }
+        toast("Windows arranged around you")
+    }
+
+    /** Turns and moves everything so it sits in front of you again. */
+    private fun recenter() {
+        val dy = wrapPi(eye.yaw - homeYaw); val q = Quat.axis(UP, dy)
+        for (w in all) w.place(eye.pos + q.rot(w.tPos - home), eye.pos)
+        home = eye.pos.copy(); homeYaw = eye.yaw; spaceFrom = eye.pos.copy()
+        toast("Everything is in front of you")
+    }
+
+    // ------------------------------------------------------------------ save
+
+    private var dirtyLayoutAt = 0L
+    private fun saveSoon() { dirtyLayoutAt = System.nanoTime() + 1_500_000_000L }
+
+    private fun layout(): String {
+        val q = Quat.axis(UP, -homeYaw)
+        return all.filter { it.saved && !it.closing && (it is WebWin || it is PhoneWin) }.joinToString("\n") { w ->
+            val p = q.rot(w.tPos - home)
+            val k = when (w) { is WebWin -> w.id.trimEnd { it.isDigit() }; is PhoneWin -> if (w.wide) "phonewide" else "phone"; else -> "" }
+            "$k %.3f %.3f %.3f %.3f %s".format(java.util.Locale.US, p.x, p.y, p.z, w.tW, if (w is WebWin && k == "browser") w.url else "-")
+        }
+    }
+
+    private fun persist() { if (placed && demo == null) prefs.edit().putString("layout", layout()).apply() }
+    private fun saveStudio() = prefs.edit().putString("studio", studio.save()).apply()
+    fun saveAll() { persist(); saveStudio() }
+
+    private fun restore(t: String) {
+        val q = Quat.axis(UP, homeYaw)
+        for (l in t.lines()) try {
+            val a = l.split(' '); if (a.size < 6) continue
+            val w: GlWin? = when (a[0]) { "phone" -> PhoneWin(this, false); "phonewide" -> PhoneWin(this, true); else -> openWeb(a[0], a[5].takeIf { it != "-" })?.also { all.remove(it) } }
+            if (w == null) continue
+            w.tW = a[4].toFloat().coerceIn(w.minW, w.maxW)
+            w.place(home + q.rot(V3(a[1].toFloat(), a[2].toFloat(), a[3].toFloat())), eye.pos, true)
+            all.add(w)
+        } catch (e: Exception) { Log.w("World", "layout: $l", e) }
+    }
+
+    fun pause(p: Boolean) { all.forEach { (it as? WebWin)?.pause(p) } }
+
+    // ------------------------------------------------------------------ Host: what the hands can call
+
+    var focused: GlWin? = null
+        private set
+    override fun focus(w: Win) { if (w is GlWin && w is Typing) { focused = w; all.forEach { if (it is KeyboardWin) it.target = w } }; if (w !is KeyboardWin) saveSoon() }
+    override fun haptic(ms: Long) = act.vibrate(ms)
+    override fun click() = act.click()
+
+    private var ringPid = -1
+    private var ringUntil = 0L
+
+    private fun ringAt(p: V3): V3 {
+        // keep the whole ring inside the view
+        val s = eye.project(p) ?: floatArrayOf(0f, 0f, 1f)
+        val rx = 0.17f / RING_D * eye.proj[0]; val ry = 0.17f / RING_D * eye.proj[5]
+        val x = s[0].coerceIn(-max(0f, 1 - rx), max(0f, 1 - rx)); val y = s[1].coerceIn(-max(0f, 1 - ry), max(0f, 1 - ry))
+        return eye.pos + eye.ray(x, y) * RING_D
+    }
+
+    override fun palmMenu(at: V3, pid: Int) { openRing(ringAt(at)); ringPid = pid }
+    override fun palmFollow(at: V3, pid: Int) {
+        val r = ring ?: return
+        if (pid != ringPid) return
+        ringUntil = System.nanoTime() + 5_000_000_000L
+        r.tPos.set(r.tPos.lerp(ringAt(at), 0.12f)); r.tB = Basis.facing(r.tPos, eye.pos, r.tB)
+    }
+    override fun fist() { if (ring != null) { closeRing(); haptic(20) } }
+    override fun victory() { photo() }
+
+    fun toggleRing() { if (ring != null) closeRing() else { openRing(eye.pos + eye.f * RING_D); ringPid = -1 } }
+    private fun closeRing() { val r = ring ?: return; ring = null; r.free() }
+
+    private fun openRing(p: V3) {
+        closeRing()
+        lateinit var r: RingWin
+        fun b(i: String, n: String, c: Long, on: () -> Boolean = { false }, stay: Boolean = false, f: () -> Unit) = Btn(RectF(), i, n, c.toInt(), true, on) { if (!stay) closeRing(); f() }
+        val one = listOf(
+            b("🌐", "Browser", 0xFF3D7CFF) { openWeb("browser") }, b("▶", "YouTube", 0xFFE5262B) { openWeb("youtube") }, b("💻", "Laptop", 0xFF1198B5) { openWeb("cast") },
+            b("📱", "Phone", 0xFF2F9E62) { openPhone(false) }, b("🧊", "3D Studio", 0xFF8B5CFF) { openStudio() }, b("⌨", "Keyboard", 0xFF5C6680) { openKeyboard() },
+            b("▦", "Arrange", 0xFFB5642A) { arrange() }, b("🎯", "Recenter", 0xFFC43F87) { recenter() },
+            b("🌌", listOf("Real room", "Dim room", "Space")[room], 0xFF3A3F8F) { setRoom((room + 1) % 3) }, b("⋯", "More", 0xFF3A4152, stay = true) { r.show(1) })
+        val two = listOf(
+            b("🥽", "VR box", 0xFF8B5CFF, { box }) { box = !box; toast(if (box) "VR box view on. Put the phone in the headset." else "VR box view off"); main.post { act.boxChanged(box) } },
+            b("📸", "Photo", 0xFFC43F87) { photo() }, b("✋", "Hand glow", 0xFF1198B5, { lines }) { lines = !lines; prefs.edit().putBoolean("lines", lines).apply() },
+            b("🔍", "Sharper", 0xFF3D7CFF) { bestLevel = 0; if (level > 0) setLevel(level - 1); toast("Picture ${(scales[level] * 100).toInt()}%") },
+            b("⚡", "Faster", 0xFF2F9E62) { if (level < scales.size - 1) setLevel(level + 1); bestLevel = level; toast("Picture ${(scales[level] * 100).toInt()}%") },
+            b("⬇", "Update", 0xFFB5862A) { main.post { act.updateApp() } }, b("👋", "Help", 0xFF5C6680) { if (all.none { it is HelpWin && !it.closing }) open(HelpWin(this)) },
+            b("🧹", "Close all", 0xFF8A2F45) { all.toList().forEach { close(it) } }, b("⏻", "Exit", 0xFFB3202A) { main.post { act.finish() } }, b("←", "Back", 0xFF3A4152, stay = true) { r.show(0) })
+        r = RingWin(this, listOf(RingWin.circle(one) { closeRing() }, RingWin.circle(two) { closeRing() }))
+        r.place(p, eye.pos, true)
+        ring = r
+        ringUntil = System.nanoTime() + 6_000_000_000L
+    }
+
+    private fun setRoom(r: Int) { room = r; spaceFrom = eye.pos.copy(); prefs.edit().putInt("room", r).apply(); if (r == 2) toast("Space. Your real room comes back if you walk away.", 4000) }
+
+    // ------------------------------------------------------------------ touch, voice, messages, files
+
+    /** Finger on the glass, for use without a headset. */
+    fun touch(x: Float, y: Float, down: Boolean) {
+        val p = inter.pointers[2]
+        p.on = true; p.nx = x; p.ny = y; p.down = down; p.z = 0.45f
+        if (!down) main.postDelayed({ gl { if (!p.down) p.on = false } }, 60)
+    }
+
+    fun toast(s: String, ms: Long = 2600) = gl { say(s, ms) }
+    private fun say(s: String, ms: Long) { hudText = s; hudUntil = System.nanoTime() + ms * 1_000_000L; hudDirty = true }
+
+    fun voice(lang: String) = main.post { act.listen(lang) }
+    fun heard(t: String) = gl { val o = focused as? Typing; if (o != null) { o.typeText("$t "); say("“$t”", 2500) } else openWeb("browser", "https://www.google.com/search?q=" + java.net.URLEncoder.encode(t, "UTF-8")) }
+
+    fun exportStudio(stl: Boolean) {
+        if (studio.objs.isEmpty()) { toast("Make a shape first"); return }
+        val l = studio.objs.map { it.copy() }
+        saveStudio()
+        thread(isDaemon = true) {
+            try {
+                val d = if (stl) StudioExport.stl(l) else StudioExport.glb(l)
+                val n = act.saveFile("ALVIMIO-model-" + stamp() + (if (stl) ".stl" else ".glb"), if (stl) "model/stl" else "model/gltf-binary", d, false)
+                toast("Saved in $n", 5000)
+            } catch (e: Exception) { Log.e("World", "export", e); toast("Could not save: ${e.message}") }
+        }
+    }
+
+    private fun photo() { shoot = true; haptic(40); act.click() }
+
+    private fun save() {
+        val w = W; val h = H
+        val b = ByteBuffer.allocateDirect(w * h * 4).order(ByteOrder.nativeOrder())
+        GLES30.glPixelStorei(GLES30.GL_PACK_ALIGNMENT, 1)
+        GLES30.glReadPixels(0, 0, w, h, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, b)
+        thread(isDaemon = true) {
+            try {
+                val a = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); b.position(0); a.copyPixelsFromBuffer(b)
+                val m = android.graphics.Matrix().apply { postScale(1f, -1f) }
+                val f = Bitmap.createBitmap(a, 0, 0, w, h, m, false).apply { setHasAlpha(false) }
+                val o = java.io.ByteArrayOutputStream(); f.compress(Bitmap.CompressFormat.JPEG, 93, o)
+                val n = act.saveFile("ALVIMIO-" + stamp() + ".jpg", "image/jpeg", o.toByteArray(), true)
+                toast("Photo saved in $n")
+            } catch (e: Exception) { Log.e("World", "photo", e); toast("Could not save the photo") }
+        }
+    }
+
+    private fun stamp() = java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(java.util.Date())
+
+    fun shutdown() { engine.close() }
+
+    /** For the debug demo and tests. */
+    fun describe(): String = "ptr=${inter.pointers.joinToString { "${it.mode}${if (it.on) "+" else "-"}" }} " + all.joinToString(" | ") { "${it.id} pos=${it.pos} w=%.2f".format(it.w) } + " objs=${studio.objs.size} ring=${ring != null} $fps fps ${W}x$H"
+
+    companion object {
+        const val ASSETS = "https://appassets.androidplatform.net/assets/"
+        private const val MAX_WEB = 5
+        private const val STARS = 1400
+        private const val RING_D = 0.62f
+        private const val BOX = 1.25f
+        private const val EYE_GAP = 0.034f
+    }
+}

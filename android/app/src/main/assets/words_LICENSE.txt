@@ -1,0 +1,6 @@
+words.txt is a list of common English words in order of frequency, derived from the
+wordfreq project by Robyn Speer (https://github.com/rspeer/wordfreq), with some words removed
+and a few local names added. The data is licensed under Creative Commons
+Attribution-ShareAlike 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
+wordfreq builds on sources including Wikipedia, OpenSubtitles (http://www.opensubtitles.org/),
+ParaCrawl, the Leeds Internet Corpus and Google Books Ngrams (http://books.google.com/ngrams).

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Start</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;color:#eef7ff;font-family:system-ui,sans-serif;background:radial-gradient(900px 500px at 20% 0,#123a55,transparent 60%),radial-gradient(800px 500px at 90% 100%,#2b1a5c,transparent 60%),#070b16;padding:34px 40px}
+form{display:flex;gap:14px;margin:0 0 30px}
+input{flex:1;height:76px;border-radius:38px;border:2px solid #33446a;background:#0c1426;color:#fff;font-size:27px;padding:0 32px;outline:none}input:focus{border-color:#38e1ff}
+button{height:76px;padding:0 38px;border:0;border-radius:38px;background:#38e1ff;color:#04222c;font-size:25px;font-weight:700}
+.g{display:grid;grid-template-columns:repeat(5,1fr);gap:18px}
+a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;height:154px;border-radius:26px;background:#131d35;color:#eef7ff;text-decoration:none;font-size:20px;font-weight:600}
+a b{width:66px;height:66px;border-radius:50%;display:grid;place-items:center;font-size:31px;color:#fff}
+a:active{background:#22335c}
+</style></head><body>
+<form action="https://www.google.com/search"><input name="q" placeholder="Search or tap to type" autocomplete="off"><button>Search</button></form>
+<div class="g">
+<a href="https://www.google.com"><b style="background:#3d7cff">G</b>Google</a>
+<a href="https://m.youtube.com"><b style="background:#e5262b">▶</b>YouTube</a>
+<a href="https://www.instagram.com"><b style="background:#c43f87">◎</b>Instagram</a>
+<a href="https://web.whatsapp.com"><b style="background:#2f9e62">✆</b>WhatsApp Web</a>
+<a href="https://github.com/AFLAHAFI"><b style="background:#3a4152">⌥</b>GitHub</a>
+<a href="https://ml.wikipedia.org"><b style="background:#5c6680">വി</b>വിക്കിപീഡിയ</a>
+<a href="https://www.google.com/maps"><b style="background:#1f8f55">⌖</b>Maps</a>
+<a href="https://mail.google.com"><b style="background:#b5642a">✉</b>Gmail</a>
+<a href="https://sketchfab.com/feed"><b style="background:#1198b5">◈</b>3D models</a>
+<a href="https://claude.ai"><b style="background:#c96442">✳</b>Claude</a>
+</div>
+<script>document.querySelector('form').addEventListener('submit',function(e){var v=this.q.value.trim();if(/^(https?:\/\/)?[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(v)){e.preventDefault();location.href=/^https?:/.test(v)?v:'https://'+v}});</script>
+</body></html>
