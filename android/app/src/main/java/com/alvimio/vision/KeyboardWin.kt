@@ -181,6 +181,19 @@ class KeyboardWin(world: World, private val words: () -> Words?) : CanvasWin(wor
         suggest()
     }
 
+    /** Debug: presses keys by name ("k e r #0" = letters and the first suggestion), or slides over a word ("~video"). */
+    fun play(t: String) {
+        if (t.startsWith("~")) {
+            val w = t.drop(1)
+            press(0, kx[w[0] - 'a'], ky[w[0] - 'a'])
+            for (i in 1 until w.length) for (k in 1..8) { val a = w[i - 1] - 'a'; val b = w[i] - 'a'; drag(0, kx[a] + (kx[b] - kx[a]) * k / 8f, ky[a] + (ky[b] - ky[a]) * k / 8f) }
+            release(0, kx[w.last() - 'a'], ky[w.last() - 'a'], false)
+        } else for (n in t.split(' ')) {
+            val k = (if (n.startsWith("#")) keys.filter { it.k == K.WORD }.getOrNull(n.drop(1).toInt()) else keys.firstOrNull { it.s == n && it.k != K.WORD }) ?: continue
+            press(0, k.r.centerX(), k.r.centerY()); release(0, k.r.centerX(), k.r.centerY(), false)
+        }
+    }
+
     override fun refresh(dt: Float) {
         for (k in keys) if (k.flash > 0f) { k.flash -= dt * 6f; dirty = true }
         super.refresh(dt)

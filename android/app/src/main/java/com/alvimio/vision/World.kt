@@ -44,6 +44,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
     var demo: Demo? = null
     var openFirst = ""
     val ready: Boolean get() = placed
+    fun corner(sx: Int, sy: Int): FloatArray? { val w = all.firstOrNull { it is WebWin } ?: return null; return eye.project(w.pos + w.b.off(sx * w.w / 2, sy * w.h / 2)) }
     fun testPhoto(b: Bitmap, f: (HandEngine.Result) -> Unit) = engine.testPhoto(b, f)
 
     @Volatile private var tracker: Tracker? = null
@@ -51,6 +52,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
     @Volatile var rotation = android.view.Surface.ROTATION_90
     private var placed = false
     private var bornNs = 0L
+    private var calmF = V3(); private var calmNs = 0L
     private var lastNs = 0L
     private var home = V3(); private var homeYaw = 0f
     @Volatile var words: Words? = null
@@ -142,7 +144,12 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
             if (r != null && r !== seen && t != null) { seen = r; hands.feed(r.hands.map { screen(it, t) }, r.tNs, eye) }
         }
         hands.predict(now)
-        if (!placed && t != null && t.haveImage && (t.where == "AR" || now - bornNs > 3_500_000_000L || t.where == "gyro only")) begin()
+        if (!placed && t != null && t.haveImage) {
+            // start when the picture is there and the direction has settled
+            if ((eye.f - calmF).len > 0.035f) { calmF = eye.f; calmNs = now }
+            val sure = t.where != "gyro" || now - bornNs > 6_000_000_000L
+            if ((sure && now - calmNs > 450_000_000L) || now - bornNs > 9_000_000_000L) begin()
+        }
 
         inter.update(dt, now, hands.hands)
         engine.eager = inter.pointers.any { it.mode == Mode.MOVE || it.mode == Mode.RESIZE || it.mode == Mode.AIR }
@@ -439,6 +446,12 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         for (o in openFirst.split(',')) when (o) { // debug only
             "keyboard" -> openKeyboard(); "studio" -> openStudio(); "phone" -> openPhone(false); "help" -> open(HelpWin(this)); "youtube" -> openWeb("youtube"); "cast" -> openWeb("cast")
             "space" -> room = 2; "dim" -> room = 1; "real" -> room = 0; "box" -> { box = true; main.post { act.boxChanged(true) } }; "arrange" -> arrange(); "photo" -> photo(); "ring" -> toggleRing()
+            "type" -> { // taps the search box, which must open the keyboard by itself, then types in every way
+                fun at(ms: Long, f: () -> Unit) = main.postDelayed({ gl(f) }, ms)
+                fun kb(t: String) = (all.firstOrNull { it is KeyboardWin } as KeyboardWin?)?.play(t) ?: Log.i("AVDEMO", "NO KEYBOARD for $t")
+                at(3000) { all.first { it is WebWin }.run { press(2, 500f, 72f); release(2, 500f, 72f, false) } }
+                at(5000) { kb("k e r") }; at(5600) { kb("#0") }; at(6500) { kb("~video") }; at(7500) { kb("space 123") }; at(7900) { kb("7 8 ⌫ ABC") }; at(16000) { kb("Go ↵") }
+            }
             "shapes" -> { studio.tool = Tool.CUBE; for ((i, t) in listOf(Tool.CUBE, Tool.SPHERE, Tool.CYLINDER, Tool.CONE, Tool.RING, Tool.PEN).withIndex()) { studio.tool = t; studio.color = StudioWin.COLORS[i + 1]
                 val p = face(eye.yaw + 0.5f - i * 0.2f, 0.12f, 0.9f); studio.press(0, p, eye.pos, V3(0f, 1f, 0f)); for (k in 1..12) studio.move(0, p + eye.r * (0.01f * k) - eye.u * (0.01f * k) + eye.u * (if (t == Tool.PEN) 0.03f * sin(k * 1f) else 0f)); studio.release(0) } }
         }
@@ -448,22 +461,36 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
 
     private fun face(yaw: Float, pitch: Float, d: Float) = eye.pos + V3(-sin(yaw) * cos(pitch), sin(pitch), -cos(yaw) * cos(pitch)) * d
 
-    /** Finds an empty place in front of you. */
-    private fun open(w: GlWin, dist: Float = 1.25f, pitch: Float = 0.02f): GlWin {
-        val y0 = eye.yaw
-        var best = y0
-        val half = atan2(w.tW / 2, dist)
-        for (k in intArrayOf(0, 1, -1, 2, -2, 3, -3, 4, -4)) {
-            val y = y0 + k * 0.42f
-            val free = all.none { o ->
-                if (o.closing || o.hasBar.not() && !o.movable) return@none false
-                val d = o.tPos - eye.pos
-                val oy = atan2(-d.x, -d.z); val op = asin((d.y / max(d.len, 0.1f)).coerceIn(-1f, 1f))
-                abs(wrapPi(oy - y)) < (half + atan2(o.tW / 2, d.len)) * 0.92f && abs(op - pitch) < 0.4f
+    /** Largest width that still shows the whole window with its bar at this distance. */
+    private fun fit(w: GlWin, dist: Float): Float {
+        val see = 2 * dist / eye.proj[5]; val wide = 2 * dist / eye.proj[0]
+        val hk = w.pxH.toFloat() / w.pxW
+        val bar = 0.097f * max(1f, hk * 0.8f) // bar and gap, per metre of width
+        return min(see * 0.84f / (hk + bar), wide * 0.72f).coerceIn(w.minW, w.maxW)
+    }
+
+    private fun yawOf(o: Win): Float { val d = o.tPos - eye.pos; return atan2(-d.x, -d.z) }
+    private fun half(o: Win) = atan2(o.tW / 2, max(0.3f, (o.tPos - eye.pos).len))
+
+    /** Opens a window right in front of you; windows that were there slide to the side. */
+    private fun open(w: GlWin, dist: Float = 1.25f): GlWin {
+        w.tW = min(w.tW, fit(w, dist))
+        val look = asin(eye.f.y.coerceIn(-1f, 1f)).coerceIn(-0.25f, 0.25f) * 0.7f
+        w.place(face(eye.yaw, look, dist) - V3(0f, (w.barH + w.gap) / 2 * (w.tW / w.w), 0f), eye.pos, true)
+        val y0 = eye.yaw; val mine = half(w)
+        for (side in intArrayOf(1, -1)) {
+            var edge = mine + 0.05f
+            val l = all.filter { !it.closing && it !is KeyboardWin && it !is StudioWin && it !== w }
+                .map { it to wrapPi(yawOf(it) - y0) }.filter { (_, y) -> if (side > 0) y >= 0f else y < 0f }.sortedBy { abs(it.second) }
+            for ((o, y) in l) {
+                val h = half(o)
+                if (abs(y) - h >= edge) break
+                val d = o.tPos - eye.pos; val flat = V3(d.x, 0f, d.z).len
+                val ny = y0 + side * (edge + h)
+                o.place(eye.pos + V3(-sin(ny) * flat, d.y, -cos(ny) * flat), eye.pos)
+                edge += 2 * h + 0.05f
             }
-            if (free) { best = y; break }
         }
-        w.place(face(best, pitch, dist), eye.pos, true)
         all.add(w)
         saveSoon()
         return w
@@ -586,14 +613,16 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
     override fun click() = act.click()
 
     private var ringPid = -1
+    /** Far enough that the whole ring is in view. */
+    private val ringD: Float get() = max(0.6f, 0.178f * eye.proj[5] / (if (box) BOX else 1f))
     private var ringUntil = 0L
 
     private fun ringAt(p: V3): V3 {
         // keep the whole ring inside the view
         val s = eye.project(p) ?: floatArrayOf(0f, 0f, 1f)
-        val rx = 0.17f / RING_D * eye.proj[0]; val ry = 0.17f / RING_D * eye.proj[5]
+        val rx = 0.17f / ringD * eye.proj[0]; val ry = 0.17f / ringD * eye.proj[5]
         val x = s[0].coerceIn(-max(0f, 1 - rx), max(0f, 1 - rx)); val y = s[1].coerceIn(-max(0f, 1 - ry), max(0f, 1 - ry))
-        return eye.pos + eye.ray(x, y) * RING_D
+        return eye.pos + eye.ray(x, y) * ringD
     }
 
     override fun palmMenu(at: V3, pid: Int) { openRing(ringAt(at)); ringPid = pid }
@@ -606,7 +635,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
     override fun fist() { if (ring != null) { closeRing(); haptic(20) } }
     override fun victory() { photo() }
 
-    fun toggleRing() { if (ring != null) closeRing() else { openRing(eye.pos + eye.f * RING_D); ringPid = -1 } }
+    fun toggleRing() { if (ring != null) closeRing() else { openRing(eye.pos + eye.f * ringD); ringPid = -1 } }
     private fun closeRing() { val r = ring ?: return; ring = null; r.free() }
 
     private fun openRing(p: V3) {
@@ -623,7 +652,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
             b("📸", "Photo", 0xFFC43F87) { photo() }, b("✋", "Hand glow", 0xFF1198B5, { lines }) { lines = !lines; prefs.edit().putBoolean("lines", lines).apply() },
             b("🔍", "Sharper", 0xFF3D7CFF) { bestLevel = 0; if (level > 0) setLevel(level - 1); toast("Picture ${(scales[level] * 100).toInt()}%") },
             b("⚡", "Faster", 0xFF2F9E62) { if (level < scales.size - 1) setLevel(level + 1); bestLevel = level; toast("Picture ${(scales[level] * 100).toInt()}%") },
-            b("⬇", "Update", 0xFFB5862A) { main.post { act.updateApp() } }, b("👋", "Help", 0xFF5C6680) { if (all.none { it is HelpWin && !it.closing }) open(HelpWin(this)) },
+            b("⬇", "Update", 0xFFB5862A) { main.post { act.updateApp() } }, b("👋", "Help", 0xFF5C6680) { if (all.none { it is HelpWin && !it.closing }) open(HelpWin(this), 1.1f) },
             b("🧹", "Close all", 0xFF8A2F45) { all.toList().forEach { close(it) } }, b("⏻", "Exit", 0xFFB3202A) { main.post { act.finish() } }, b("←", "Back", 0xFF3A4152, stay = true) { r.show(0) })
         r = RingWin(this, listOf(RingWin.circle(one) { closeRing() }, RingWin.circle(two) { closeRing() }))
         r.place(p, eye.pos, true)
@@ -691,8 +720,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         const val ASSETS = "https://appassets.androidplatform.net/assets/"
         private const val MAX_WEB = 5
         private const val STARS = 1400
-        private const val RING_D = 0.62f
-        private const val BOX = 1.25f
+                private const val BOX = 1.25f
         private const val EYE_GAP = 0.034f
     }
 }

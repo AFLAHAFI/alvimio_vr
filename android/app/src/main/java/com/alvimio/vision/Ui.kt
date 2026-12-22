@@ -147,7 +147,8 @@ abstract class CanvasWin(world: World, id: String, title: String, icon: String, 
             val s = r.width() * 0.52f
             c.drawBitmap(b.bmp, null, RectF(r.centerX() - s / 2, r.top + r.height() * 0.1f, r.centerX() + s / 2, r.top + r.height() * 0.1f + s), Ui.pic)
         } else if (b.icon.isNotEmpty()) Ui.center(c, b.icon, r.centerX(), if (hasL) r.top + r.height() * 0.38f else r.centerY(), icon, Ui.INK, r.width() * 0.9f)
-        if (hasL) Ui.center(c, b.label, r.centerX(), r.bottom - r.height() * 0.17f, if (b.icon.isEmpty() && b.bmp == null) icon else r.height() * 0.17f, Ui.INK, r.width() * 0.92f)
+        val alone = b.icon.isEmpty() && b.bmp == null
+        if (hasL) Ui.center(c, b.label, r.centerX(), if (alone) r.centerY() else r.bottom - r.height() * 0.17f, if (alone) icon else r.height() * 0.17f, Ui.INK, r.width() * 0.92f)
     }
 
     override fun free() { super.free(); canvas.tex.free() }

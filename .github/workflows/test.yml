@@ -1,7 +1,7 @@
 name: Test in emulator
 
 # Builds a debug app, runs the unit tests, then runs the app in an Android emulator
-# with made-up hands and saves pictures to the branch "test-shots".
+# with made-up hands and saves pictures to the branch "test-shots-<api>".
 on:
   push:
     branches: ["v2-dev", "dev/**"]
@@ -14,8 +14,14 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34, 33] # 34: everything; 33: ARCore, which needs an older camera set-up
     env:
       EMULATOR: "1"
+      API: ${{ matrix.api }}
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -40,6 +46,6 @@ jobs:
         if: always()
         run: |
           mkdir -p /tmp/out && cp /tmp/build.log /tmp/out/ || true
-          cd /tmp/out && git init -q -b test-shots && git add -A
+          cd /tmp/out && git init -q -b test-shots-$API && git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Test pictures for ${GITHUB_SHA::7}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}" test-shots
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}" test-shots-$API

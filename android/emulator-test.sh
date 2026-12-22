@@ -1,11 +1,11 @@
 #!/bin/bash
 # Runs the debug app in an emulator on GitHub and saves screenshots and logs in /tmp/out.
-O=/tmp/out; mkdir -p $O; exec > >(tee $O/run.txt) 2>&1; cd "$(dirname "$0")"
+API=${API:-34}; O=/tmp/out; mkdir -p $O; exec > >(tee $O/run.txt) 2>&1; cd "$(dirname "$0")"
 export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH
 echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
 sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
 export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p $ANDROID_AVD_HOME
-IMG="system-images;android-${API:-33};google_apis;x86_64"
+IMG="system-images;android-$API;google_apis;x86_64"
 yes | sdkmanager --install "$IMG" emulator platform-tools 2>&1 | tail -3
 echo no | avdmanager create avd -n t -k "$IMG" -d pixel_6 --force 2>&1 | tail -3
 C=~/.android/avd/t.avd/config.ini; [ -f $C ] || C=$(find ~ -name config.ini -path "*t.avd*" | head -1)
@@ -14,7 +14,7 @@ nohup emulator -avd t -no-window -gpu swiftshader_indirect -no-snapshot -noaudio
 sleep 5; pgrep -f 'qemu|emulator' >/dev/null || { cat $O/emulator.log; echo "::error::$(tail -3 $O/emulator.log | tr '\n' ' ')"; exit 1; }
 timeout 420 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { echo "::error::emulator did not start"; exit 1; }
 adb shell settings put global window_animation_scale 0; adb shell settings put system screen_off_timeout 1800000; adb shell input keyevent 82; adb shell settings put secure immersive_mode_confirmations confirmed
-adb emu rotate; adb emu rotate; adb emu rotate
+adb emu rotate; adb emu rotate; adb emu rotate; sleep 3
 APK=app/build/outputs/apk/debug/app-debug.apk
 adb install -r $APK || exit 1
 P=com.alvimio.vision; for x in CAMERA RECORD_AUDIO; do adb shell pm grant $P android.permission.$x; done
@@ -22,9 +22,12 @@ shot() { adb exec-out screencap -p > $O/$1.png; echo "shot $1"; }
 start() { adb shell am force-stop $P; sleep 1; adb shell am start -n $P/.MainActivity "$@" >/dev/null; }
 adb logcat -G 8M; adb logcat -c
 
+if [ $API != 33 ]; then
 echo "== without ARCore"
 start --ez noar true; sleep 20; shot 01-start
-for o in keyboard studio,shapes phone space,youtube box,keyboard help ring cast; do start --ez noar true --es open $o; sleep 14; shot 02-$o; done
+for o in keyboard studio,shapes phone space,youtube box,help help ring arrange; do adb shell pm clear $P >/dev/null; for x in CAMERA RECORD_AUDIO; do adb shell pm grant $P android.permission.$x; done; start --ez noar true --es open $o; sleep 14; shot 02-$o; done
+adb shell pm clear $P >/dev/null; adb shell pm grant $P android.permission.CAMERA
+start --ez noar true --es open type; sleep 19; shot 04-type; sleep 9; shot 04-type-go
 for d in push resize move two ring point; do start --ez noar true --es open real --es demo $d; sleep 11; shot 03-$d-a; sleep 6; shot 03-$d-b; done
 start --ez noar true --es open studio --es demo cube; sleep 16; shot 03-cube
 
@@ -32,12 +35,15 @@ echo "== phone helper from the shell"
 adb shell "CLASSPATH=\$(pm path $P | cut -d: -f2 | head -1) app_process -Djava.class.path=\$(pm path $P | cut -d: -f2 | head -1) / com.alvimio.vision.PhoneServiceTest com.android.settings/.Settings 200" > $O/phone.txt 2>&1
 for i in 1 2 3 4; do adb pull /data/local/tmp/phone$i.png $O/ >/dev/null 2>&1; done; cat $O/phone.txt
 
+fi
 [ -f extra-test.sh ] && . ./extra-test.sh
+if [ $API != 33 ]; then
 echo "== hand AI with real photos (ARM build, translated)"
 mkdir -p /tmp/h; for f in pointing_up victory thumb_up thumbs_down fist right_hands left_hands woman_hands hand_landmarker_hands pointing_up_rotated; do curl -fsSL -o /tmp/h/$f.jpg https://storage.googleapis.com/mediapipe-assets/$f.jpg || rm -f /tmp/h/$f.jpg; done; ls /tmp/h
 adb uninstall $P >/dev/null; adb install --abi arm64-v8a $APK; adb shell pm grant $P android.permission.CAMERA
 adb shell mkdir -p /sdcard/Android/data/$P/files/h; adb push /tmp/h/. /sdcard/Android/data/$P/files/h/ | tail -1
-start --ez noar true --es demo img:/sdcard/Android/data/$P/files/h; sleep 60; shot 30-arm
+start --ez noar true --es demo img:/sdcard/Android/data/$P/files/h; sleep 70; shot 30-arm
+fi
 adb logcat -d -v time > $O/logcat.txt
 grep -E "AndroidRuntime|FATAL|Vision|World|WebWin|ArTracker|GyroTracker|HandEngine|PhoneService|PhoneWin|Gl  |AVDEMO|ExtTex|CanvasTex" $O/logcat.txt | grep -v "ActivityTaskManager" > $O/app.txt
 grep -A25 "FATAL EXCEPTION" $O/logcat.txt | head -80 > $O/crash.txt
