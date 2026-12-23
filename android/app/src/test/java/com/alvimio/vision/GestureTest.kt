@@ -83,7 +83,14 @@ class GestureTest {
         assertEquals(-.4f, tl.x, .02f); assertEquals(.2375f, tl.y, .02f)
     }
 
-    @Test fun openPalmPushes() = sim { w -> pose[0] = Pose.OPEN; run(.3f); run(.35f) { at[0][2] = .4f + .18f * it }; pose[0] = Pose.RELAX; run(1f); assertTrue("now at ${w.pos}", w.pos.z < -1.5f); assertTrue(ev.isEmpty()) }
+    @Test fun openPalmPushes() = sim { w -> ia.pushOn = true; pose[0] = Pose.OPEN; run(.3f); run(.35f) { at[0][2] = .4f + .18f * it }; pose[0] = Pose.RELAX; run(1f); assertTrue("now at ${w.pos}", w.pos.z < -1.5f); assertTrue(ev.isEmpty()) }
+
+    @Test fun openPalmDoesNotMoveWindowsUnlessSwitchedOn() = sim { w -> pose[0] = Pose.OPEN; run(.3f); run(.35f) { at[0][2] = .4f + .18f * it }; run(1.6f); pose[0] = Pose.RELAX; run(1f); assertEquals(0f, (w.pos - V3(0f, 0f, -1.3f)).len, 1e-4f) }
+
+    @Test fun aWindowStaysWhereItIsLetGo() = sim { w ->
+        run(.4f); pose[0] = Pose.PINCH; run(.9f); run(.5f) { at[0][0] = .4f * it }; run(.4f); val p = w.pos.copy()
+        pose[0] = Pose.RELAX; run(1f); assertTrue("slipped ${(w.pos - p).len} m", (w.pos - p).len < .02f)
+    }
 
     @Test fun stillPalmOpensMenuAndDoesNotPush() = sim { w -> pose[0] = Pose.OPEN; run(1.6f); assertEquals(listOf("menu"), ev); assertEquals(-1.3f, w.pos.z, .02f) }
 

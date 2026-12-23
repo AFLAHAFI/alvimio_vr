@@ -183,9 +183,9 @@ layout(location=0) in vec4 p; layout(location=1) in vec3 q; uniform vec2 uS; uni
 void main(){ c=q; r=p.w; vec3 n=vec3(p.xy,1.0); uv=(uT*vec4(dot(uA0,n),dot(uA1,n),0.0,1.0)).xy; gl_Position=vec4(p.xy/uS,p.z,1.0); }"""
     const val CAP_F = """#version 300 es
 #extension GL_OES_EGL_image_external_essl3 : require
-precision highp float; uniform samplerExternalOES t; uniform vec4 uC; uniform float uCam; uniform float uSoft; in vec3 c; in vec2 uv; in float r; out vec4 o;
+precision highp float; uniform samplerExternalOES t; uniform vec4 uC; uniform float uCam; uniform float uSoft; uniform float uDim; in vec3 c; in vec2 uv; in float r; out vec4 o;
 void main(){ float x=c.x<0.0?c.x:max(0.0,c.x-c.z); float d=length(vec2(x,c.y)); float a=1.0-smoothstep(1.0-uSoft,1.0,d); if(a<0.01) discard;
- vec3 k=uCam>0.5?texture(t,uv).rgb:uC.rgb; o=vec4(k,a*uC.a); }"""
+ vec3 k=uCam>0.5?texture(t,uv).rgb*uDim:uC.rgb; o=vec4(k,a*uC.a); }"""
 
     /** Cursor and progress ring that always faces you. */
     const val CUR_V = """#version 300 es

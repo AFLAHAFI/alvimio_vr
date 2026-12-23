@@ -32,6 +32,41 @@ class HeadTracker(ctx: Context) : SensorEventListener {
     private val q = FloatArray(4)
     private val t = FloatArray(4)
 
+    /** A real gyro: without it the direction is too shaky to trust. */
+    val hasGyro: Boolean get() = gyro != null
+
+    // the last second of directions, to look up where the phone looked when a picture was taken
+    private val hist = Array(HIST) { FloatArray(4) }
+    private val histT = LongArray(HIST)
+    private var histN = 0
+    private var delay = Long.MAX_VALUE // smallest time an event took to reach us, on the sensor's own clock
+
+    private fun remember(t: Long) = synchronized(hist) {
+        System.arraycopy(q, 0, hist[histN % HIST], 0, 4); histT[histN % HIST] = t; histN++
+        delay = minOf(delay, System.nanoTime() - t)
+    }
+
+    /** Direction [ageNs] ago, in between two sensor values. */
+    fun matrixAgo(out: FloatArray, ageNs: Long) {
+        val r = FloatArray(4)
+        synchronized(hist) {
+            if (histN == 0) { System.arraycopy(q, 0, r, 0, 4); return@synchronized }
+            val want = System.nanoTime() - delay - ageNs
+            var i = histN - 1
+            val last = maxOf(0, histN - HIST)
+            while (i > last && histT[i % HIST] > want) i--
+            val a = hist[i % HIST]
+            if (i == histN - 1) { System.arraycopy(a, 0, r, 0, 4); return@synchronized }
+            val b = hist[(i + 1) % HIST]
+            val k = ((want - histT[i % HIST]).toFloat() / maxOf(1L, histT[(i + 1) % HIST] - histT[i % HIST])).coerceIn(0f, 1f)
+            val s = if (a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3] < 0) -1f else 1f
+            for (j in 0..3) r[j] = a[j] + (s * b[j] - a[j]) * k
+        }
+        val n = sqrt(r[0] * r[0] + r[1] * r[1] + r[2] * r[2] + r[3] * r[3])
+        if (n > 1e-6f) for (j in 0..3) r[j] /= n
+        SensorManager.getRotationMatrixFromVector(out, r)
+    }
+
     fun start() { if (ready) steady.resume = true; gyro?.let { sm.registerListener(this, it, 8333) }; sensor?.let { sm.registerListener(this, it, 8333) } }
     fun stop() { sm.unregisterListener(this) }
 
@@ -43,8 +78,9 @@ class HeadTracker(ctx: Context) : SensorEventListener {
         t[0] = v[0]; t[1] = v[1]; t[2] = v[2]
         t[3] = if (v.size >= 4) v[3] else sqrt(max(0f, 1f - v[0] * v[0] - v[1] * v[1] - v[2] * v[2]))
         val s = steady.turn(Quat(t[0], t[1], t[2], t[3]), e.timestamp); t[0] = s.x; t[1] = s.y; t[2] = s.z; t[3] = s.w
-        if (!ready) { System.arraycopy(t, 0, q, 0, 4); ready = true; return }
+        if (!ready) { System.arraycopy(t, 0, q, 0, 4); ready = true; remember(e.timestamp); return }
         slerpToward(t)
+        remember(e.timestamp)
     }
 
     private fun slerpToward(b: FloatArray) {
@@ -69,4 +105,6 @@ class HeadTracker(ctx: Context) : SensorEventListener {
 
     /** Row-major 3x3 device-to-world matrix (world = East, North, Up). */
     fun matrix(out: FloatArray) = SensorManager.getRotationMatrixFromVector(out, q)
+
+    private companion object { const val HIST = 128 }
 }

@@ -99,7 +99,6 @@ class HelpWin(world: World) : CanvasWin(world, "help", "How to use your hands", 
         Triple("↔", "Pinch a corner or side", "Pull to change the size."),
         Triple("✊", "Pinch the top bar", "Move it. Reach out for more distance."),
         Triple("🙌", "Pinch with both hands", "Pull apart: bigger. Together: smaller."),
-        Triple("✋", "Open hand, push forward", "The window slides away from you."),
         Triple("🖐", "Open hand, hold still", "Your apps appear. A fist closes them."),
         Triple("✌", "Two fingers, hold still", "Take a photo."))
 

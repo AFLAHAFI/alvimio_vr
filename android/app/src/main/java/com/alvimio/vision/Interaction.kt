@@ -35,6 +35,12 @@ enum class Mode { IDLE, PRESS, DRAG, MOVE, RESIZE, TWO, AIR, DONE }
 
 /** One cursor: a hand or a finger on the glass. */
 class Pointer(val id: Int) {
+    // the last places of the window that this hand holds
+    private val kept = Array(8) { V3() }
+    var keepN = 0
+    fun keep(p: V3) { kept[keepN % 8].set(p); keepN++ }
+    fun before(n: Int): V3? = if (keepN > n) kept[(keepN - 1 - n) % 8].copy() else null
+
     var on = false
     var nx = 0f; var ny = 0f
     var down = false
@@ -93,6 +99,8 @@ class Pointer(val id: Int) {
  */
 class Interaction(private val h: Host) {
     val pointers = arrayOf(Pointer(0), Pointer(1), Pointer(2))
+    /** Open palm pushes windows away. Off: it is the same hand as the menu, so windows moved when nobody wanted it. */
+    var pushOn = false
     private var twoSpan = 1f
     private var twoW = 1f
     private var twoWin: Win? = null
@@ -264,6 +272,7 @@ class Interaction(private val h: Host) {
                 w.tPos.set(c - w.tB.off(p.offX, p.offY))
                 w.keepInReach(e.pos)
                 if (dt > 1e-4f) p.vel.set(p.vel.lerp((w.tPos - before) * (1f / dt), approach(14f, dt)))
+                p.keep(w.tPos)
                 p.cursor.set(c)
             }
             Mode.RESIZE -> if (w != null) {
@@ -301,8 +310,10 @@ class Interaction(private val h: Host) {
         when (p.mode) {
             Mode.PRESS, Mode.DRAG -> { w?.release(p.id, p.lastPx, p.lastPy, lost && p.mode == Mode.PRESS); if (p.mode == Mode.PRESS && !lost) h.click() }
             Mode.MOVE -> if (w != null) {
-                val v = p.vel.len
-                if (v > 0.35f && !lost) w.vel.set(p.vel * (0.55f * minOf(1f, 2.5f / v)))
+                // opening the fingers pulls the window along a little: take the place from just before
+                val b = p.before(4)
+                if (b != null && !lost && p.vel.len < 0.45f && (b - w.tPos).len < 0.12f) { w.tPos.set(b); w.tB = Basis.facing(b, h.eye.pos, w.tB) }
+                w.vel.set(V3()) // it stays exactly where you let go
                 h.haptic(8)
             }
             Mode.TWO -> {
@@ -323,7 +334,7 @@ class Interaction(private val h: Host) {
     private fun startMove(p: Pointer, w: Win, hit: Hit) {
         if (!w.movable) { p.mode = Mode.DONE; return }
         p.mode = Mode.MOVE
-        w.vel.set(V3()); p.vel.set(V3())
+        w.vel.set(V3()); p.vel.set(V3()); p.keepN = 0
         p.offX = hit.lx; p.offY = hit.ly
         // start from the ray as it is now, so the window does not jump
         p.d0 = hit.t
@@ -479,7 +490,7 @@ class Interaction(private val h: Host) {
         if (h.modal != null) { h.palmFollow(at, p.id); p.palmT = 0f; p.palmHold = 0f; p.palmUsed = true; return }
 
         val w = pick(ray)?.win
-        if (w != null && w.movable) {
+        if (pushOn && w != null && w.movable) {
             val s = (at - w.pos) dot w.b.n
             if (p.pushWin !== w) { p.pushWin = w; p.pushPrev = s; p.pushV = 0f } else if (dt > 1e-4f) {
                 val v = (p.pushPrev - s) / dt

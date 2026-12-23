@@ -26,7 +26,6 @@ import kotlin.system.exitProcess
  * The part of the phone window that needs shell rights. Shizuku starts it in its own process.
  * It opens one hidden display, starts the app you picked on it, and passes your taps to that display.
  * It does nothing else: no files, no settings, no other displays.
- * The display flags follow scrcpy by Genymobile (Apache License 2.0).
  */
 @Keep
 @SuppressLint("PrivateApi", "DiscouragedPrivateApi", "SoonBlockedPrivateApi", "WrongConstant")
@@ -55,10 +54,8 @@ class PhoneService @Keep constructor(base: Context?) : IPhoneService.Stub() {
 
     override fun open(surface: Surface, w: Int, h: Int, dpi: Int): Int {
         close()
-        var f = DisplayManager.VIRTUAL_DISPLAY_FLAG_PUBLIC or DisplayManager.VIRTUAL_DISPLAY_FLAG_PRESENTATION or DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY or
-            (1 shl 6) /* touch */ or (1 shl 7) /* turns with content */ or (1 shl 8) /* apps end with it */
-        if (Build.VERSION.SDK_INT >= 33) f = f or (1 shl 10) /* trusted */ or (1 shl 11) /* own group */ or (1 shl 12) /* unlocked */ or (1 shl 13) /* no touch sound */
-        if (Build.VERSION.SDK_INT >= 34) f = f or (1 shl 14) /* own focus */ or (1 shl 15)
+        // every wish is looked up by name in this phone's own DisplayManager; one that it does not know is left out
+        val f = WISHES.sumOf { name -> flag(name) }
         val c = DisplayManager::class.java.getDeclaredConstructor(Context::class.java).apply { isAccessible = true }
         val dm = c.newInstance(ctx)
         val d = dm.createVirtualDisplay("alvimio-phone", w, h, dpi, surface, f)
@@ -68,6 +65,10 @@ class PhoneService @Keep constructor(base: Context?) : IPhoneService.Stub() {
         Log.i(TAG, "display $id ${w}x$h")
         return id
     }
+
+    private fun flag(name: String): Int = try {
+        DisplayManager::class.java.getDeclaredField("VIRTUAL_DISPLAY_FLAG_$name").apply { isAccessible = true }.getInt(null)
+    } catch (_: Throwable) { Log.i(TAG, "no $name on Android ${Build.VERSION.SDK_INT}"); 0 }
 
     /** The phone's own keyboard would pop up over the VR view; we have our own. */
     private fun hideKeyboard() {
@@ -118,5 +119,14 @@ class PhoneService @Keep constructor(base: Context?) : IPhoneService.Stub() {
     override fun close() { try { vd?.release() } catch (_: Throwable) {}; vd = null; id = -1 }
     override fun destroy() { close(); exitProcess(0) }
 
-    companion object { private const val TAG = "PhoneService"; private const val PKG = "com.android.shell"; private const val SHELL_UID = 2000 }
+    companion object {
+        /** What the hidden display must do. */
+        private val WISHES = listOf(
+            "PUBLIC", "PRESENTATION", "OWN_CONTENT_ONLY",       // a second screen that shows only what we start on it
+            "SUPPORTS_TOUCH", "TOUCH_FEEDBACK_DISABLED",        // takes our taps, without the phone's click sound
+            "ROTATES_WITH_CONTENT", "DESTROY_CONTENT_ON_REMOVAL", // turns with the app, and closes the app with the window
+            "TRUSTED", "OWN_DISPLAY_GROUP", "ALWAYS_UNLOCKED",  // works beside the phone's own screen
+            "OWN_FOCUS", "DEVICE_DISPLAY_GROUP")                // typing here does not disturb the main screen
+        private const val TAG = "PhoneService"; private const val PKG = "com.android.shell"; private const val SHELL_UID = 2000
+    }
 }

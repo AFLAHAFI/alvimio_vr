@@ -102,6 +102,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
     private var hudText = ""; private var hudUntil = 0L; private var hudDirty = false; private var hudA = 0f
     private var started = false
     private var tickNs = 0L
+    private var handNs = 0L
 
     override fun onSurfaceCreated(g: GL10?, c: EGLConfig?) {
         pBg = Prog(Shaders.BG_V, Shaders.BG_F); pWin = Prog(Shaders.WIN_V, Shaders.WIN_F); pFrame = Prog(Shaders.FRAME_V, Shaders.FRAME_F); pCap = Prog(Shaders.CAP_V, Shaders.CAP_F)
@@ -204,8 +205,9 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         speed(now)
         next?.let { next = null; swap(it) }
         val t = tracker
+        t?.sync = room != 2 && !box // in space there is no camera picture to match, so use the newest direction
         t?.frame(eye, engine, now)
-        if (carry && t != null && t.haveImage && act.head.ready) { carry = false; recenter(true) }
+        if (carry && t != null && t.haveImage && (act.head.ready || !act.head.available)) { carry = false; recenter(true) }
         if (t != null) checkCamera(t, now)
 
         val d = demo
@@ -238,9 +240,10 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
 
     private fun step(dt: Float, now: Long) {
         ring?.let { r ->
-            // always the same distance from you, so the menu never grows or shrinks when you or the tracking moves
+            // the menu stays where it opened; only when you walk far to or from it, it keeps a readable distance
             val d = r.tPos - eye.pos; val l = d.len
-            if (l > 0.05f) { r.tPos.set(eye.pos + d * (ringD / l)); r.pos.set(eye.pos + (r.pos - eye.pos).norm() * ringD); r.tB = Basis.facing(r.tPos, eye.pos, r.tB) }
+            val good = l.coerceIn(ringD * 0.7f, ringD * 1.4f)
+            if (l > 0.05f && good != l) { r.tPos.set(eye.pos + d * (good / l)); r.pos.set(eye.pos + (r.pos - eye.pos).norm() * good); r.tB = Basis.facing(r.tPos, eye.pos, r.tB) }
             r.step(dt, eye.pos); r.refresh(dt)
             if (now > ringUntil && inter.pointers.none { it.on && it.hit != null }) closeRing()
         }
@@ -420,7 +423,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
             var i = 0
             while (i < b.size) {
                 val a = b[i]; val c = b[i + 1]
-                val rad = h.size * (if (i / 2 >= Hand.PALM_FROM || i < 4) 0.24f else 0.15f)
+                val rad = h.size * (if (i / 2 >= Hand.PALM_FROM || i < 4) 0.22f else 0.12f)
                 val ax = h.x[a] * asp; val ay = h.y[a]; val bx = h.x[c] * asp; val by = h.y[c]
                 val za = depth(h.pz[a]); val zb = depth(h.pz[c])
                 var dx = bx - ax; var dy = by - ay
@@ -452,7 +455,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         GLES30.glVertexAttribPointer(0, 4, GLES30.GL_FLOAT, false, 28, 0)
         GLES30.glVertexAttribPointer(1, 3, GLES30.GL_FLOAT, false, 28, 16)
         GLES30.glDepthMask(false)
-        pCap.use(); t.bind(); pCap.i("t", 0); pCap.m4("uT", t.texM); pCap.f("uA0", t.a0[0], t.a0[1], t.a0[2]); pCap.f("uA1", t.a1[0], t.a1[1], t.a1[2]); pCap.f("uS", sx, sy)
+        pCap.use(); t.bind(); pCap.i("t", 0); pCap.m4("uT", t.texM); pCap.f("uA0", t.a0[0], t.a0[1], t.a0[2]); pCap.f("uA1", t.a1[0], t.a1[1], t.a1[2]); pCap.f("uS", sx, sy); pCap.f("uDim", dimA)
         if (demo == null) { pCap.f("uCam", 1f); pCap.f("uSoft", 0.3f); pCap.color("uC", 0, 1f) } else { pCap.f("uCam", 0f); pCap.f("uSoft", 0.3f); pCap.color("uC", 0xFFD9A98A.toInt(), 1f) }
         GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, capN)
         if (lines) { pCap.f("uCam", 0f); pCap.f("uSoft", 0.85f); pCap.color("uC", ACCENT, 0.35f); GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, capN) }
@@ -492,7 +495,10 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         ring?.dirty = true
         main.post { act.status(hands.count, fps) }
         engine.calm = tier == Tier.LITE
-        engine.minGapNs = if (hot) 90_000_000L else if (tier == Tier.LITE) 45_000_000L else 0L
+        if (hands.count > 0) handNs = now
+        (tracker as? GyroTracker)?.rest = hot
+        // nobody shows a hand for a while: look less often and stay cool
+        engine.minGapNs = if (now - handNs > 15_000_000_000L) 170_000_000L else if (hot) 90_000_000L else if (tier == Tier.LITE) 45_000_000L else 0L
         val target = if (periodNs < 20_000_000L) 60 else 30
         if (placed && now - bornNs > 6_000_000_000L && now - trackerNs > 4_000_000_000L) when (pace.judge(fps, target, hot, tier == Tier.LITE)) {
             Pace.Act.LESS_PIXELS, Pace.Act.MORE_PIXELS -> { prefs.edit().putInt("level21", pace.level).apply(); applyScale() }
@@ -540,7 +546,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         "Mode: ${if (auto) "Auto, " else ""}${tier.label}",
         "Speed: $fps of ${if (periodNs < 20_000_000L) 60 else 30} fps",
         "Picture: ${W}×$H of ${full[0]}×${full[1]}" + (if (hot) ", phone is HOT" else ""),
-        "Tracking: ${tracker?.where ?: "none"}" + ((tracker as? ArTracker)?.let { ", ${it.jumps} jumps undone" } ?: ""),
+        "Tracking: ${tracker?.where ?: "none"}" + ((tracker as? ArTracker)?.let { ", ${it.jumps} jumps undone" } ?: (tracker as? GyroTracker)?.about() ?: ""),
         "Camera light: screen ${tracker?.takeIf { it.haveImage }?.let { gpuLight(it).toInt() } ?: "no picture"}, hands ${engine.luma.toInt()}",
         "Hands: ${engine.mode}, ${engine.ms.toInt()} ms, seen in ${engine.found} of ${engine.looked}",
         "Hand test: ${engine.tried().ifEmpty { "not finished" }}",
@@ -598,25 +604,15 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
     private fun yawOf(o: Win): Float { val d = o.tPos - eye.pos; return atan2(-d.x, -d.z) }
     private fun half(o: Win) = atan2(o.tW / 2, max(0.3f, (o.tPos - eye.pos).len))
 
-    /** Opens a window right in front of you; windows that were there slide to the side. */
-    private fun open(w: GlWin, dist: Float = 1.25f): GlWin {
-        w.tW = min(w.tW, fit(w, dist))
+    /** Opens a window right in front of you. Windows that are already there never move: the new one comes a little nearer. */
+    private fun open(w: GlWin, far: Float = 1.25f): GlWin {
+        var dist = far
+        val want = w.tW
+        for (o in all) if (!o.closing && o !== w && abs(wrapPi(yawOf(o) - eye.yaw)) < half(o) + 0.3f) dist = min(dist, (o.tPos - eye.pos).len - 0.12f)
+        dist = max(dist, 0.75f)
+        w.tW = min(want, fit(w, dist))
         val look = asin(eye.f.y.coerceIn(-1f, 1f)).coerceIn(-0.25f, 0.25f) * 0.7f
         w.place(face(eye.yaw, look, dist) - V3(0f, (w.barH + w.gap) / 2 * (w.tW / w.w), 0f), eye.pos, true)
-        val y0 = eye.yaw; val mine = half(w)
-        for (side in intArrayOf(1, -1)) {
-            var edge = mine + 0.05f
-            val l = all.filter { !it.closing && it !is KeyboardWin && it !is StudioWin && it !== w }
-                .map { it to wrapPi(yawOf(it) - y0) }.filter { (_, y) -> if (side > 0) y >= 0f else y < 0f }.sortedBy { abs(it.second) }
-            for ((o, y) in l) {
-                val h = half(o)
-                if (abs(y) - h >= edge) break
-                val d = o.tPos - eye.pos; val flat = V3(d.x, 0f, d.z).len
-                val ny = y0 + side * (edge + h)
-                o.place(eye.pos + V3(-sin(ny) * flat, d.y, -cos(ny) * flat), eye.pos)
-                edge += 2 * h + 0.05f
-            }
-        }
         all.add(w)
         saveSoon()
         return w
@@ -761,10 +757,8 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
 
     override fun palmMenu(at: V3, pid: Int) { openRing(ringAt(at)); ringPid = pid }
     override fun palmFollow(at: V3, pid: Int) {
-        val r = ring ?: return
-        if (pid != ringPid) return
+        if (ring == null || pid != ringPid) return
         ringUntil = System.nanoTime() + 5_000_000_000L
-        r.tPos.set(r.tPos.lerp(ringAt(at), 0.12f)); r.tB = Basis.facing(r.tPos, eye.pos, r.tB)
     }
     override fun fist() { if (ring != null) { closeRing(); haptic(20) } }
     override fun victory() { photo() }

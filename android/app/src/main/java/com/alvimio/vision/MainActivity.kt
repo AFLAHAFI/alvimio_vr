@@ -127,7 +127,7 @@ class MainActivity : ComponentActivity() {
         root.addView(splash, FrameLayout.LayoutParams(fill, fill))
         setContentView(root)
 
-        updater = Updater(this)
+        updater = Updater(this, root)
         makeClick()
         thread(isDaemon = true) { world.words = Words(assets.open("words.txt").bufferedReader().use { it.readLines() }) }
         if (BuildConfig.DEBUG) intent.getStringExtra("demo")?.let { world.demo = Demo(it) }
@@ -253,6 +253,7 @@ class MainActivity : ComponentActivity() {
         gl.onResume()
         Choreographer.getInstance().removeFrameCallback(beat); Choreographer.getInstance().postFrameCallback(beat)
         world.pause(false)
+        updater.resumed()
     }
 
     override fun onPause() {

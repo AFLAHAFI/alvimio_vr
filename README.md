@@ -10,7 +10,7 @@ Built by **ALVIMIO Technologies**.
 2. Tap `ALVIMIO-Vision-v….apk` to download it.
 3. Open the download and tap **Install**. If Android asks, allow installs from your browser this one time.
 
-Needs Android 8 or newer. On phones that support Google ARCore, windows stay fixed in the room while you walk. On other phones the app still works, but it only follows how you turn, not where you walk.
+Needs Android 8 or newer. On phones that support Google ARCore, windows stay fixed in the room while you walk. On other phones the app watches the camera picture itself to find out how you move. That is less exact: after some walking, windows can be a little off. **Recenter** puts them back.
 
 ## Hands
 
@@ -21,7 +21,6 @@ Needs Android 8 or newer. On phones that support Google ARCore, windows stay fix
 | ↔ Pinch a corner or side and pull | Resize. The opposite corner stays where it is |
 | Pinch the top bar, or pinch and hold inside | Move the window anywhere. Reach out or pull in to change distance |
 | 🙌 Pinch with both hands | Pull apart or together to resize and move |
-| ✋ Open hand, push forward | The window slides away from you |
 | 🖐 Open hand, hold still | The app menu appears around your hand. A fist closes it |
 | ✌ Two fingers, hold still | Take a photo |
 
@@ -54,7 +53,7 @@ Shizuku gives an app the same access as a computer connected with a USB cable. V
 ## How it is built
 
 - Kotlin and OpenGL ES 3. Every window is a GPU texture. Web pages draw straight into theirs, and our own windows redraw only when something changes.
-- [ARCore](https://developers.google.com/ar) for position, with a gyro and CameraX fallback.
+- [ARCore](https://developers.google.com/ar) for position. Phones without it use our own camera tracker (`RoomTracker.kt`) with the gyro, or without one.
 - [MediaPipe Hand Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker) for hands. Pictures from the camera are processed on the phone and never sent anywhere.
 - [Shizuku API](https://github.com/RikkaApps/Shizuku-API) for the Phone window.
 - `android/` holds the app. Pushing it to `main` builds the APK and publishes it to Releases. Pushing to `dev/**` runs the unit tests and an emulator test.
@@ -64,7 +63,7 @@ Shizuku gives an app the same access as a computer connected with a USB cable. V
 ## Thanks
 
 - Hand gesture ideas (point and hold, grab, two-hand resize, palm menu, hand drawing): [SK Vision](https://github.com/Sudhakaran7/SK-Vision) by Sudhakaran7, MIT License.
-- The way to open a hidden display with shell access: [scrcpy](https://github.com/Genymobile/scrcpy), Apache License 2.0.
+- The idea of using shell access for a hidden display: [scrcpy](https://github.com/Genymobile/scrcpy).
 - Word list for suggestions: [wordfreq](https://github.com/rspeer/wordfreq), CC BY-SA 4.0. See `words_LICENSE.txt`.
 
 ## Web version

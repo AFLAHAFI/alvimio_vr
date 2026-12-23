@@ -4,11 +4,13 @@ import android.content.Context
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.os.Handler
+import android.os.SystemClock
 import android.util.Log
 import android.util.Size
 import android.view.Surface
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
+import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
 import androidx.camera.core.resolutionselector.AspectRatioStrategy
 import androidx.camera.core.resolutionselector.ResolutionSelector
@@ -37,6 +39,8 @@ abstract class Tracker(protected val head: HeadTracker) {
 
     abstract fun bind()
     abstract fun resize(w: Int, h: Int, rotation: Int)
+    /** Draw the windows for the moment when the camera picture was taken, so that they stick to it. */
+    @Volatile var sync = true
     /** GL thread, every frame. */
     abstract fun frame(eye: Eye, engine: HandEngine, now: Long)
     open fun free() {}
@@ -45,9 +49,12 @@ abstract class Tracker(protected val head: HeadTracker) {
     protected var rotation = Surface.ROTATION_90
 
     /** Where the phone looks according to the motion sensors, in a y-up world. */
-    protected fun gyro(): Quat? {
-        if (!head.ready) return null
-        head.matrix(rm)
+    protected fun gyro(): Quat? { if (!head.ready) return null; head.matrix(rm); return upright(rm) }
+
+    /** The same, [ageNs] ago. Any thread. */
+    protected fun gyroAgo(ageNs: Long): Quat? { if (!head.ready) return null; val m = FloatArray(9); head.matrixAgo(m, ageNs); return upright(m) }
+
+    private fun upright(rm: FloatArray): Quat {
         val ux: Float; val uy: Float
         when (rotation) {
             Surface.ROTATION_90 -> { ux = 1f; uy = 0f }
@@ -184,6 +191,7 @@ class GyroTracker(private val ctx: Context, owner: LifecycleOwner, head: HeadTra
                 val a = ImageAnalysis.Builder().setResolutionSelector(size(640, 480)).setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
                 a.setAnalyzer(ex) { im ->
                     val e = engine; val now = System.nanoTime()
+                    look(im, now)
                     if (e == null || !e.wants(now)) im.close() else {
                         val q = im.planes
                         e.submit(im.width, im.height, q[0].buffer, q[0].rowStride, q[1].buffer, q[2].buffer, q[1].rowStride, q[1].pixelStride, degrees(sensor), now) { im.close() }
@@ -213,15 +221,70 @@ class GyroTracker(private val ctx: Context, owner: LifecycleOwner, head: HeadTra
 
     override fun frame(eye: Eye, engine: HandEngine, now: Long) {
         this.engine = engine
-        if (tex.update()) { haveImage = true; System.arraycopy(tex.m, 0, texM, 0, 16) }
+        if (tex.update()) { haveImage = true; System.arraycopy(tex.m, 0, texM, 0, 16); shotNs = now - age(tex.st.timestamp) }
         val a = w.toFloat() / h
         val tx = if (a > 4f / 3) tanX else tanX * a / (4f / 3)
         M4.perspective(eye.proj, tx, tx / a, Eye.NEAR, Eye.FAR)
-        gyro()?.let { eye.q = it }
-        // a head turns around the neck, so the eyes move a little too
-        eye.pos.set(eye.q.rot(V3(0f, 0.07f, -0.09f)))
+        val live = !sync || now - shotNs > 250_000_000L
+        val s = seen
+        val g = if (live) gyro() else gyroAgo(now - shotNs)
+        if (s == null) { if (g != null) eye.q = g } else {
+            eye.q = if (g != null && head.hasGyro) (s.corr * g).norm() else s.q
+            // the last known place, carried on for the moment between two pictures
+            val on = if (s.ok) (((if (live) now else shotNs) - s.tNs) / 1e9f).coerceIn(0f, 0.06f) else 0f
+            val p = s.pos + s.speed * on
+            val d = (p - eye.pos).len
+            eye.pos.set(eye.pos.lerp(p, (0.35f + d * 25f).coerceAtMost(1f))) // tiny shaking is smoothed, real steps are not
+            where = if (s.ok) "camera" else "gyro only"
+        }
         eye.update()
     }
+
+    // ---- where the phone is, from the picture itself
+
+    private class Seen(val pos: V3, val q: Quat, val corr: Quat, val speed: V3, val ok: Boolean, val tNs: Long)
+    @Volatile private var seen: Seen? = null
+    private val room = RoomTracker()
+    private var yBuf = ByteArray(0)
+    private var shotNs = 0L
+    private var cost = 0f
+    private var skip = 0
+    @Volatile var rest = false
+    private val realClock = chars?.get(CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE) == CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE_REALTIME
+
+    /** How old a camera picture is. Some phones give a useless time; then a usual delay is taken. */
+    private fun age(t: Long): Long {
+        val a = (if (realClock) SystemClock.elapsedRealtimeNanos() else System.nanoTime()) - t
+        return if (a in 1_000_000L..250_000_000L) a else 70_000_000L
+    }
+
+    /** Camera thread, every picture. */
+    private fun look(im: ImageProxy, now: Long) {
+        val turn = degrees(sensor)
+        if ((turn != 0 && turn != 180) || im.width < RoomTracker.W || im.height < RoomTracker.H || (rest && skip++ % 2 == 0)) return
+        try {
+            val p = im.planes[0]; val b = p.buffer.duplicate(); b.rewind()
+            if (yBuf.size != b.remaining()) yBuf = ByteArray(b.remaining())
+            b.get(yBuf)
+            val shot = now - age(im.imageInfo.timestamp)
+            val g = gyroAgo(now - shot)
+            if (seen == null && !head.hasGyro && g != null) room.level(g)
+            room.picture(yBuf, im.width, im.height, p.rowStride, turn == 180)
+            val f = engine?.latest
+            room.ignore(if (f == null || now - f.tNs > 300_000_000L) emptyList() else f.hands.map { h ->
+                var l = 1f; var t = 1f; var r = 0f; var d = 0f
+                var i = 0
+                while (i + 1 < h.xy.size) { l = minOf(l, h.xy[i]); r = maxOf(r, h.xy[i]); t = minOf(t, h.xy[i + 1]); d = maxOf(d, h.xy[i + 1]); i += 2 }
+                val m = 0.15f * maxOf(r - l, d - t)
+                floatArrayOf(l - m, t - m, r + m, d + m)
+            })
+            room.track(tanX, tanX * 0.75f, if (head.hasGyro) g else null, shot)
+            seen = Seen(room.pos.copy(), room.q, room.corr, room.speed, room.ok, shot)
+            cost += ((System.nanoTime() - now) / 1e6f - cost) * 0.05f
+        } catch (e: Exception) { Log.w("GyroTracker", "room", e) }
+    }
+
+    fun about() = ", ${room.spots} spots, lost ${room.restarts} times, %.0f ms%s".format(cost, if (head.hasGyro) "" else ", phone has no gyro")
 
     override fun free() { try { provider?.unbindAll() } catch (_: Exception) {}; ex.shutdown(); tex.free() }
 }
