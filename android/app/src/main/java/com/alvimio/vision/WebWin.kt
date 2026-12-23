@@ -35,7 +35,7 @@ import org.json.JSONObject
  * and that display draws straight into a GPU texture.
  */
 class WebWin(world: World, id: String, title: String, icon: String, private val homeUrl: String, startUrl: String? = null, width: Float = 0.8f)
-    : GlWin(world, id, title, icon, width, 1280, 760), Typing {
+    : GlWin(world, id, title, icon, width, if (world.small) 960 else 1280, if (world.small) 570 else 760), Typing {
 
     override val content = ExtTex(pxW, pxH, world.main)
     override val holdToGrab = true
@@ -79,7 +79,7 @@ class WebWin(world: World, id: String, title: String, icon: String, private val 
         try {
             val act = world.act
             val dm = act.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
-            val d = dm.createVirtualDisplay("vision-$id", pxW, pxH, 240, content.surface,
+            val d = dm.createVirtualDisplay("vision-$id", pxW, pxH, if (world.small) 240 else 280, content.surface,
                 DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY or DisplayManager.VIRTUAL_DISPLAY_FLAG_PRESENTATION)
             vd = d
             val p = Page(act, d.display); pres = p

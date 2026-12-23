@@ -34,4 +34,33 @@ class StudioTest {
         for (t in listOf("hello", "world", "kerala", "phone", "video", "thanks")) { val x = t.map { kx[it - 'a'] + 18 }.toFloatArray(); val y = t.map { ky[it - 'a'] - 15 }.toFloatArray()
             assertEquals(t, w.swipe(x, y, t.length, kx, ky, 150f).first()) }
         assertTrue("video" in w.complete("vid")) }
+
+    /** Every edge of a closed model is used once in each direction, and every triangle faces outward. */
+    @Test fun readyMadeModelsAreClosed() {
+        for (sh in Shape.values()) {
+            val m = Shapes.of(sh); val edges = HashMap<String, Int>(); var vol = 0f; var wrong = 0
+            fun at(i: Int) = V3(m.v[i * 6], m.v[i * 6 + 1], m.v[i * 6 + 2])
+            fun key(p: V3) = "%.4f,%.4f,%.4f".format(p.x + 0f, p.y + 0f, p.z + 0f).replace("-0.0000", "0.0000")
+            for (t in m.i.indices step 3) {
+                val q = List(3) { at(m.i[t + it].toInt() and 0xFFFF) }
+                vol += (q[0] dot (q[1] cross q[2])) / 6
+                val n = (q[1] - q[0]) cross (q[2] - q[0]); val k = (m.i[t].toInt() and 0xFFFF) * 6
+                if ((n dot V3(m.v[k + 3], m.v[k + 4], m.v[k + 5])) < 0f) wrong++
+                for (e in 0..2) { val a = key(q[e]); val b = key(q[(e + 1) % 3]); edges.merge("$a>$b", 1, Int::plus); edges.merge("$b>$a", -1, Int::plus) }
+            }
+            assertTrue("$sh open edges: ${edges.count { it.value != 0 }}", edges.values.all { it == 0 })
+            assertTrue("$sh volume $vol", vol > 0.01f); assertTrue("$sh wrong normals $wrong", wrong == 0)
+            for (c in 0..2) for (i in m.v.indices step 6) assertTrue("$sh outside its box", kotlin.math.abs(m.v[i + c]) <= 0.501f)
+        }
+    }
+
+    @Test fun paceGivesUpPixelsSlowlyAndNeverBelow720Lines() {
+        val p = Pace()
+        fun n(k: Int, fps: Int, t: Int) = List(k) { p.judge(fps, t, false, false) }
+        assertTrue(Pace.Act.HALF_RATE in n(2, 40, 60))
+        assertTrue(n(20, 30, 30).none { it == Pace.Act.LESS_PIXELS })
+        assertTrue(p.level == 0)
+        assertTrue(Pace.Act.LITE in n(12, 15, 30)); assertTrue(p.level == Pace.LAST)
+        assertTrue(1080 * Pace.scale(3, 1080) > 719f); assertTrue(Pace.scale(3, 720) == 1f)
+    }
 }

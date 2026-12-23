@@ -21,13 +21,13 @@ adb install -r $APK || exit 1
 P=com.alvimio.vision; for x in CAMERA RECORD_AUDIO; do adb shell pm grant $P android.permission.$x; done
 adb() { timeout 120 $ANDROID_HOME/platform-tools/adb "$@"; }  # nothing may hang
 shot() { adb exec-out screencap -p > $O/$1.png; echo "shot $1"; }
-start() { adb shell am force-stop $P; sleep 1; adb shell am start -n $P/.MainActivity "$@" >/dev/null; }
+start() { adb shell am force-stop $P; sleep 1; adb shell am start -n $P/.MainActivity --es mode ${MODE:-normal} "$@" >/dev/null; }
 adb logcat -G 8M; adb logcat -c
 
 if [ $API != 33 ]; then
 echo "== without ARCore"
 start --ez noar true; sleep 20; shot 01-start
-for o in keyboard studio,shapes phone space,youtube box,help help ring arrange; do adb shell pm clear $P >/dev/null; for x in CAMERA RECORD_AUDIO; do adb shell pm grant $P android.permission.$x; done; start --ez noar true --es open $o; sleep 14; shot 02-$o; done
+for o in keyboard studio,shapes studio,models lite,report blackcam phone space,youtube box,help help ring arrange; do adb shell pm clear $P >/dev/null; for x in CAMERA RECORD_AUDIO; do adb shell pm grant $P android.permission.$x; done; start --ez noar true --es open $o; sleep 14; shot 02-$o; done
 adb shell pm clear $P >/dev/null; adb shell pm grant $P android.permission.CAMERA
 for d in push resize move two ring point; do start --ez noar true --es open real --es demo $d; sleep 11; shot 03-$d-a; sleep 6; shot 03-$d-b; done
 start --ez noar true --es open studio --es demo cube; sleep 16; shot 03-cube

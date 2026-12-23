@@ -183,6 +183,9 @@ class Joint {
         joined = true
     }
 
+    /** ARCore moved by [step] in one go although nobody can move that fast: keep our place. */
+    fun absorb(step: V3) { p = p - q.rot(step) }
+
     fun pos(ar: V3) = q.rot(ar) + p
     fun rot(ar: Quat) = (q * ar).norm()
 }

@@ -12,6 +12,10 @@ class Yuv {
     var h = 0
         private set
 
+    /** Average brightness of the last picture, 0..255. */
+    var luma = 0f
+        private set
+
     private fun grab(b: ByteBuffer, old: ByteArray): ByteArray {
         val d = b.duplicate(); d.rewind()
         val a = if (old.size == d.remaining()) old else ByteArray(d.remaining())
@@ -20,6 +24,9 @@ class Yuv {
 
     fun read(sw: Int, sh: Int, yb: ByteBuffer, ys: Int, ub: ByteBuffer, vb: ByteBuffer, uvs: Int, uvp: Int, rot: Int) {
         y = grab(yb, y); u = grab(ub, u); v = grab(vb, v)
+        var sum = 0L; var cnt = 0; var at = 0
+        while (at < y.size) { sum += y[at].toInt() and 255; cnt++; at += 211 }
+        luma = if (cnt > 0) sum.toFloat() / cnt else 0f
         val turn = rot == 90 || rot == 270
         w = if (turn) sh else sw; h = if (turn) sw else sh
         if (out.size != sw * sh) out = IntArray(sw * sh)

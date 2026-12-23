@@ -154,10 +154,11 @@ layout(location=0) in vec2 p; uniform mat4 uMVP; uniform mat4 uT; uniform vec2 u
 void main(){ l=p*0.5*uSize; uv=(uT*vec4(p*0.5+0.5,0.0,1.0)).xy; gl_Position=uMVP*vec4(p*0.5,0.0,1.0); }"""
     const val WIN_F = """#version 300 es
 #extension GL_OES_EGL_image_external_essl3 : require
-precision mediump float; uniform samplerExternalOES t; uniform highp vec2 uSize; uniform highp float uR; uniform float uA; uniform float uMix; uniform vec4 uC; uniform float uOwn;
+precision mediump float; uniform samplerExternalOES t; uniform highp vec2 uSize; uniform highp float uR; uniform float uA; uniform float uMix; uniform vec4 uC; uniform float uOwn; uniform float uAA;
 in highp vec2 uv; in highp vec2 l; out vec4 o;
 void main(){ highp vec2 q=abs(l)-uSize*0.5+uR; highp float d=length(max(q,0.0))+min(max(q.x,q.y),0.0)-uR; highp float w=fwidth(d); float m=1.0-smoothstep(-w,w,d);
- vec4 c=texture(t,uv); float ca=mix(1.0,c.a,uOwn); vec3 k=uOwn>0.5&&c.a>0.001?c.rgb/c.a:c.rgb; k=mix(k,uC.rgb,uMix); float a=mix(ca,uC.a,uMix)*m*uA; if(a<0.004) discard; o=vec4(k,a); }"""
+ vec4 c; if(uAA>0.5){ highp vec2 dx=dFdx(uv); highp vec2 dy=dFdy(uv); c=0.25*(texture(t,uv+dx*0.125+dy*0.375)+texture(t,uv-dx*0.375+dy*0.125)+texture(t,uv-dx*0.125-dy*0.375)+texture(t,uv+dx*0.375-dy*0.125)); } else c=texture(t,uv);
+ float ca=mix(1.0,c.a,uOwn); vec3 k=uOwn>0.5&&c.a>0.001?c.rgb/c.a:c.rgb; k=mix(k,uC.rgb,uMix); float a=mix(ca,uC.a,uMix)*m*uA; if(a<0.004) discard; o=vec4(k,a); }"""
 
     /** Border, glow and corner handles around a window. */
     const val FRAME_V = """#version 300 es

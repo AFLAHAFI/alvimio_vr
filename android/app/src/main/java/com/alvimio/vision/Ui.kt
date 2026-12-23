@@ -3,7 +3,9 @@ package com.alvimio.vision
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.RadialGradient
 import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.Typeface
 
 /** Shared drawing helpers for everything we paint ourselves. GL thread only. */
@@ -29,6 +31,15 @@ object Ui {
     fun left(c: Canvas, s: String, x: Float, y: Float, size: Float, color: Int = INK) {
         text.textSize = size; text.color = color; text.textAlign = Paint.Align.LEFT
         c.drawText(s, x, y - (text.descent() + text.ascent()) / 2, text)
+    }
+
+    /** A round button that looks like a glass ball: light from above, dark edge below. */
+    fun ball(c: Canvas, x: Float, y: Float, r: Float, color: Int, lit: Boolean) {
+        fill.color = 0xFF000000.toInt()
+        fill.shader = RadialGradient(x, y - r * 0.55f, r * 1.7f, intArrayOf(mix(color, 0xFFFFFFFF.toInt(), 0.45f), color, mix(color, 0xFF000000.toInt(), 0.55f)), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
+        c.drawCircle(x, y, r, fill); fill.shader = null
+        line.color = if (lit) 0xFFFFFFFF.toInt() else 0x55FFFFFF; line.strokeWidth = if (lit) 8f else 3f
+        c.drawCircle(x, y, r - 3, line)
     }
 
     fun mix(a: Int, b: Int, k: Float): Int {

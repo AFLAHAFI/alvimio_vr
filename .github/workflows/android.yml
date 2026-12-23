@@ -19,7 +19,7 @@ jobs:
         working-directory: android
     env:
       VERSION_CODE: ${{ github.run_number }}
-      VERSION_NAME: 2.0.${{ github.run_number }}
+      VERSION_NAME: 2.1.${{ github.run_number }}
     steps:
       - uses: actions/checkout@v5
 

@@ -32,6 +32,16 @@ class HandEngine(private val ctx: Context, private val status: (String) -> Unit)
     @Volatile var minGapNs = 0L
     /** Look for the second hand more often, because one hand is holding a window. */
     @Volatile var eager = false
+    /** Weak phone: look for the second hand less often. */
+    @Volatile var calm = false
+    /** Brightness of the camera picture, or -1 before the first one. */
+    @Volatile var luma = -1f
+        private set
+    /** Pictures looked at, and pictures with a hand. */
+    @Volatile var looked = 0
+        private set
+    @Volatile var found = 0
+        private set
     @Volatile var ms = 0f
         private set
     @Volatile var mode = "…"
@@ -46,6 +56,9 @@ class HandEngine(private val ctx: Context, private val status: (String) -> Unit)
     private var delegate = Delegate.GPU
     private val avg = HashMap<Delegate, Float>()
     private var runs = 0
+    private var blind = 0
+    private var errors = 0
+    private var flips = 0
     private var decided = false
     private var ts = 0L
     private var lastRun = 0L
@@ -57,7 +70,7 @@ class HandEngine(private val ctx: Context, private val status: (String) -> Unit)
 
     init {
         hd.post {
-            val saved = prefs.getString("delegate", null)
+            val saved = prefs.getString("delegate21", null)
             if (saved != null) { decided = true; delegate = Delegate.valueOf(saved) }
             if (!open(delegate) && !open(if (delegate == Delegate.GPU) Delegate.CPU else Delegate.GPU)) { mode = "touch only"; status("FAIL") }
             else { status(mode); busy.set(false) }
@@ -95,9 +108,10 @@ class HandEngine(private val ctx: Context, private val status: (String) -> Unit)
                 try {
                     val t0 = System.nanoTime()
                     yuv.read(w, h, y, ys, u, v, uvs, uvp, rot)
+                    luma = yuv.luma
                     returned = true; done()
                     detect(now, rot, t0)
-                } catch (e: Throwable) { Log.e(TAG, "detect", e) } finally { if (!returned) done(); busy.set(false) }
+                } catch (e: Throwable) { Log.e(TAG, "detect", e); if (++errors >= 3) flip() } finally { if (!returned) done(); busy.set(false) }
             }) { done(); busy.set(false) }
     }
 
@@ -105,7 +119,7 @@ class HandEngine(private val ctx: Context, private val status: (String) -> Unit)
         var b = bmp
         if (b == null || b.width != yuv.w || b.height != yuv.h) { b = Bitmap.createBitmap(yuv.w, yuv.h, Bitmap.Config.ARGB_8888); bmp = b }
         b!!.copyPixelsFromBuffer(IntBuffer.wrap(yuv.out))
-        val probe = now - lastProbe > (if (eager) 160_000_000L else 480_000_000L)
+        val probe = now - lastProbe > (if (eager) 200_000_000L else 700_000_000L) * (if (calm) 2 else 1)
         val useTwo = now < twoUntil || probe
         val l = (if (useTwo) two else one) ?: return
         ts = maxOf(ts + 1, now / 1_000_000L)
@@ -122,28 +136,43 @@ class HandEngine(private val ctx: Context, private val status: (String) -> Unit)
             out.add(Found(xy, w))
         }
         if (useTwo) { lastProbe = now; if (out.size == 2) twoUntil = now + 1_300_000_000L }
-        if (out.isNotEmpty()) lastSeen = now
+        looked++; errors = 0
+        if (out.isNotEmpty()) { lastSeen = now; found++; blind = 0 }
+        // some phones run the GPU version without an error but never find a hand: try the other one
+        else if (found == 0 && luma > 30f && ++blind > 45) flip()
         val took = (System.nanoTime() - t0) / 1e6f
         ms += (took - ms) * 0.1f
         latest = Result(out, now, took)
         if (!decided && !useTwo && out.isNotEmpty()) judge(took)
     }
 
-    /** Tries GPU first; if it is slow, tries CPU too and keeps the winner. */
+    /** Changes between GPU and CPU when one of them does not work. */
+    private fun flip() {
+        errors = 0; blind = 0
+        if (flips >= 4) return
+        flips++; decided = false
+        val back = delegate
+        if (!open(if (back == Delegate.GPU) Delegate.CPU else Delegate.GPU)) open(back)
+    }
+
+    /** Measures GPU and CPU while the app really runs, and keeps the faster one. */
     private fun judge(took: Float) {
         runs++
-        if (runs < 10) return // warm up
-        avg[delegate] = (avg[delegate] ?: took).let { it + (took - it) * 0.12f }
-        if (runs < 55) return
+        if (runs < 6) return // warm up
+        avg[delegate] = (avg[delegate] ?: took).let { it + (took - it) * 0.2f }
+        if (runs < 24) return
         val here = avg[delegate]!!
         val other = if (delegate == Delegate.GPU) Delegate.CPU else Delegate.GPU
         val there = avg[other]
-        if (there == null && here > 30f) { val back = delegate; if (!open(other)) { open(back); decided = true }; return }
+        if (there == null && here > 18f) { val back = delegate; if (!open(other)) { open(back); decided = true }; return }
         decided = true
         if (there != null && there < here) open(other)
-        prefs.edit().putString("delegate", delegate.name).apply()
+        prefs.edit().putString("delegate21", delegate.name).apply()
         status(mode)
     }
+
+    /** What was measured, for the report. */
+    fun tried(): String = avg.entries.toList().joinToString(", ") { "${it.key.name} ${it.value.toInt()} ms" }
 
     /** Debug: looks at one photo. */
     fun testPhoto(p: Bitmap, f: (Result) -> Unit) = hd.post {

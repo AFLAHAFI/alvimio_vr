@@ -82,6 +82,11 @@ class ArTracker(ctx: Context, head: HeadTracker, val session: Session) : Tracker
     private var align: Quat? = null
     private val joint = Joint()
     private var fresh = true
+    private var lastP: V3? = null
+    private var lastPT = 0L
+    private var lost = false
+    var jumps = 0
+        private set
     private val m = FloatArray(16)
 
     init { session.setCameraTextureName(tex); where = "AR" }
@@ -113,6 +118,13 @@ class ArTracker(ctx: Context, head: HeadTracker, val session: Session) : Tracker
             val p = cam.displayOrientedPose
             val ap = V3(p.tx(), p.ty(), p.tz()); val aq = Quat(p.qx(), p.qy(), p.qz(), p.qw())
             if (!joint.joined) joint.join(eye.pos.copy(), eye.yaw, ap, aq)
+            else if (isNew) lastP?.let { l ->
+                // a hand close to the camera can confuse ARCore; its position then leaps and windows would rush at you
+                val step = ap - l
+                if (lost || step.len > maxOf(0.04f, 2.2f * (stamp - lastPT) / 1e9f)) { joint.absorb(step); jumps++ }
+            }
+            if (isNew || lastP == null) { lastP = ap; lastPT = stamp }
+            lost = false
             eye.pos.set(joint.pos(ap))
             eye.q = joint.rot(aq)
             cam.getProjectionMatrix(m, 0, Eye.NEAR, Eye.FAR)
@@ -123,6 +135,7 @@ class ArTracker(ctx: Context, head: HeadTracker, val session: Session) : Tracker
             // dark room or covered lens: keep the last place and turn with the motion sensors
             if (g != null) eye.q = ((align ?: Quat.ID) * g).norm()
             where = "gyro"
+            if (joint.joined) lost = true
         }
         eye.update()
         if (isNew && engine.wants(now)) try {

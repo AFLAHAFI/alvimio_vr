@@ -2,6 +2,8 @@ package com.alvimio.vision
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.ActivityManager
+import android.app.AlertDialog
 import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -23,12 +25,14 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.util.Log
+import android.view.Choreographer
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.FrameLayout
+import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
@@ -59,6 +63,10 @@ class MainActivity : ComponentActivity() {
     private lateinit var world: World
     private lateinit var splash: SplashView
     private lateinit var orb: View
+    private lateinit var state: TextView
+    private var sized = false
+    private var blackFixes = 0
+    val memory: Long by lazy { ActivityManager.MemoryInfo().also { (getSystemService(ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(it) }.totalMem }
     lateinit var head: HeadTracker
         private set
     private lateinit var updater: Updater
@@ -94,23 +102,27 @@ class MainActivity : ComponentActivity() {
         val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
         gl = GLSurfaceView(this)
         gl.setEGLContextClientVersion(3)
-        gl.setEGLConfigChooser(Chooser())
+        gl.setEGLConfigChooser(Chooser { world.tier.samples })
         gl.preserveEGLContextOnPause = true
         world = World(this, gl, mainHandler)
+        world.startTier(memory, if (BuildConfig.DEBUG) intent.getStringExtra("mode") else null)
+        @Suppress("DEPRECATION") android.graphics.Point().also { windowManager.defaultDisplay.getRealSize(it); world.full[0] = maxOf(it.x, it.y); world.full[1] = minOf(it.x, it.y) }
         gl.setRenderer(world)
-        gl.renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
+        gl.renderMode = GLSurfaceView.RENDERMODE_WHEN_DIRTY // see beat
         val fill = ViewGroup.LayoutParams.MATCH_PARENT
         root.addView(gl, FrameLayout.LayoutParams(fill, fill))
         root.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
             @Suppress("DEPRECATION") val r = windowManager.defaultDisplay.rotation
             if (r != world.rotation) { world.rotation = r; world.gl { world.turned() } }
-            if (v.width > v.height && (world.full[0] != v.width || world.full[1] != v.height)) { world.full[0] = v.width; world.full[1] = v.height; world.applyScale() }
+            if (v.width > v.height && (!sized || world.full[0] != v.width || world.full[1] != v.height)) { sized = true; world.full[0] = v.width; world.full[1] = v.height; world.applyScale() }
         }
         gl.setOnTouchListener { v, e -> finger(v, e); true }
 
         // small button for use without hands
         orb = pill(this, "☰", 18f) { world.gl { world.toggleRing() } }.apply { background = glass(this@MainActivity, 22f, 0x800B101C.toInt(), 0x33FFFFFF); setPadding(0, 0, 0, 0) }
         root.addView(orb, FrameLayout.LayoutParams(dp(44), dp(44), Gravity.TOP or Gravity.START).apply { setMargins(dp(12), dp(10), 0, 0) })
+        state = pill(this, "✋ …", 13f) { showReport() }.apply { background = glass(this@MainActivity, 22f, 0x800B101C.toInt(), 0x33FFFFFF) }
+        root.addView(state, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44), Gravity.TOP or Gravity.START).apply { setMargins(dp(64), dp(10), 0, 0) })
         splash = SplashView(this)
         root.addView(splash, FrameLayout.LayoutParams(fill, fill))
         setContentView(root)
@@ -136,7 +148,7 @@ class MainActivity : ComponentActivity() {
     /** ARCore when the phone supports it; otherwise camera and gyro. */
     private fun startTracking() {
         if (tracking || !has(Manifest.permission.CAMERA)) return
-        if (arOff) { useGyro(null); return }
+        if (arOff || world.tier == Tier.LITE) { useGyro(null); return }
         splash.setMessage("Checking the phone…")
         val a = try { ArCoreApk.getInstance().checkAvailability(this) } catch (e: Exception) { Log.w(TAG, "ar", e); useGyro(null); return }
         if (a.isTransient && checks++ < 20) { mainHandler.postDelayed({ startTracking() }, 250); return }
@@ -159,15 +171,16 @@ class MainActivity : ComponentActivity() {
             session = s
             tracking = true
             splash.setMessage("Look around slowly…")
-            gl.queueEvent { world.use(ArTracker(this, head, s)) }
+            world.use { ArTracker(this, head, s) }
             if (resumed) resumeSession()
         } catch (e: Throwable) { Log.w(TAG, "ARCore not usable", e); session = null; tracking = false; useGyro("ARCore could not start, using the gyro") }
     }
 
     private fun useGyro(why: String?) {
-        arOff = true; tracking = true
+        if (why != null) arOff = true
+        tracking = true
         splash.setMessage("Starting camera…")
-        gl.queueEvent { world.use(GyroTracker(this, this, head, mainHandler) { m -> runOnUiThread { splash.setMessage("Camera error: $m") } }) }
+        world.use { GyroTracker(this, this, head, mainHandler) { m -> runOnUiThread { splash.setMessage("Camera error: $m"); toast("Camera error: $m", 6000) } } }
         if (why != null) mainHandler.postDelayed({ toast(why, 6000) }, 3000)
     }
 
@@ -178,7 +191,52 @@ class MainActivity : ComponentActivity() {
     /** The graphics were lost while the app was in the background. */
     fun restartTracking() {
         val s = session
-        if (s != null) gl.queueEvent { world.use(ArTracker(this, head, s)) } else if (tracking) useGyro(null)
+        if (s != null) world.use { ArTracker(this, head, s) } else if (tracking) useGyro(null)
+    }
+
+    /** Leaves ARCore and starts again with what the mode now asks for. */
+    private fun changeTracking() = world.gl {
+        world.dropTracker()
+        mainHandler.post { session?.let { try { it.pause() } catch (_: Exception) {}; it.close() }; session = null; tracking = false; startTracking() }
+    }
+
+    fun tierChanged() {
+        val ar = world.tier != Tier.LITE && !arOff
+        if (ar != (session != null)) changeTracking()
+    }
+
+    /** The camera works but its picture does not reach the screen: make it again, then try the other way. */
+    fun cameraBlack() {
+        blackFixes++
+        if (blackFixes == 1) restartTracking()
+        else if (blackFixes == 2 && session != null) { arOff = true; changeTracking(); toast("ARCore gives a black picture on this phone, using the gyro", 6000) }
+    }
+
+    @SuppressLint("SetTextI18n")
+    fun status(hands: Int, fps: Int) { state.text = (if (hands > 0) "✋ Hand found" else "✋ Show your hand") + "  ·  $fps fps" }
+
+    /** Plain Android text, so it can be read and sent even when nothing else works. */
+    fun showReport() = world.gl {
+        val r = world.report()
+        mainHandler.post {
+            if (isFinishing) return@post
+            val t = "ALVIMIO Vision ${BuildConfig.VERSION_NAME}\n${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}, ${"%.1f".format(memory / 1e9)} GB\n$r\nCamera fixes: $blackFixes"
+            AlertDialog.Builder(this).setTitle("Report").setMessage(t)
+                .setPositiveButton("Share") { _, _ -> try { startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t), "Share report")) } catch (_: Exception) {} }
+                .setNegativeButton("Close", null).show()
+        }
+    }
+
+    // ------------------------------------------------------------------ rhythm
+
+    /** Asks for a picture in an even rhythm. Drawing without pause would take the GPU away from the hand tracking. */
+    private var lastBeat = 0L
+    private val beat = object : Choreographer.FrameCallback {
+        override fun doFrame(t: Long) {
+            if (!resumed) return
+            Choreographer.getInstance().postFrameCallback(this)
+            if (t - lastBeat >= world.periodNs - 4_000_000L) { lastBeat = t; gl.requestRender() }
+        }
     }
 
     fun ready(ar: Boolean) {
@@ -193,6 +251,7 @@ class MainActivity : ComponentActivity() {
         hideBars(); head.start()
         if (session != null) resumeSession() else if (!tracking) startTracking()
         gl.onResume()
+        Choreographer.getInstance().removeFrameCallback(beat); Choreographer.getInstance().postFrameCallback(beat)
         world.pause(false)
     }
 
@@ -230,7 +289,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    fun boxChanged(on: Boolean) { orb.visibility = if (on) View.GONE else View.VISIBLE }
+    fun boxChanged(on: Boolean) { orb.visibility = if (on) View.GONE else View.VISIBLE; state.visibility = orb.visibility }
     fun toast(s: String, ms: Long = 2600) = world.toast(s, ms)
     fun updateApp() = updater.updateNow()
 
@@ -292,9 +351,9 @@ class MainActivity : ComponentActivity() {
     }
 
     /** Smooth edges (4x MSAA) when the phone has them, plain otherwise. */
-    private class Chooser : GLSurfaceView.EGLConfigChooser {
+    private class Chooser(val most: () -> Int) : GLSurfaceView.EGLConfigChooser {
         override fun chooseConfig(egl: EGL10, d: EGLDisplay): EGLConfig {
-            for (s in intArrayOf(4, 2, 0)) for (depth in intArrayOf(24, 16)) {
+            for (s in intArrayOf(4, 2, 0)) if (s <= most()) for (depth in intArrayOf(24, 16)) {
                 val a = intArrayOf(EGL10.EGL_RED_SIZE, 8, EGL10.EGL_GREEN_SIZE, 8, EGL10.EGL_BLUE_SIZE, 8, EGL10.EGL_DEPTH_SIZE, depth, EGL10.EGL_RENDERABLE_TYPE, 0x40,
                     EGL10.EGL_SAMPLE_BUFFERS, if (s > 0) 1 else 0, EGL10.EGL_SAMPLES, s, EGL10.EGL_NONE)
                 val n = IntArray(1); val c = arrayOfNulls<EGLConfig>(1)

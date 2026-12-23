@@ -70,11 +70,17 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
     private var shoot = false
 
     // speed control
-    private val scales = floatArrayOf(1f, 0.85f, 0.7f, 0.55f, 0.42f)
-    private var level = prefs.getInt("level", 1).coerceIn(0, 4)
-    private var bestLevel = 0
+    private val pace = Pace().apply { level = prefs.getInt("level21", 1).coerceIn(0, Pace.LAST) }
+    @Volatile var tier = Tier.NORMAL
+        private set
+    /** 60 pictures a second are possible right now. Taken away when the phone cannot hold it. */
+    private var fast = true
+    /** Time between two pictures, read by the activity that asks for them. */
+    @Volatile var periodNs = 33_300_000L
+        private set
+    /** A screen with few pixels: pages are laid out larger. */
+    val small: Boolean get() = full[1] in 1..1000
     private var fpsN = 0; private var fpsT = 0L; private var fps = 0
-    private var goodFor = 0
     @Volatile var hot = false
     var full = IntArray(2)
 
@@ -108,7 +114,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, stars)
         GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, s.size * 4, floats(s), GLES30.GL_STATIC_DRAW)
         GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0)
-        meshes.clear()
+        meshes.clear(); fbo = 0
         hud = CanvasTex(1200, 110, main, gpu = false)
         if (started) { // Android threw the old graphics away: build the windows again
             val keep = layout(); all.clear(); ring = null; tracker = null; placed = false
@@ -127,9 +133,67 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
 
     fun turned() { tracker?.resize(W, H, rotation) }
 
+    /**
+     * Any thread. The tracker is made at the next picture and not at once: a phone that starts fast asks for it before
+     * its graphics exist, and a camera texture made then stays black for ever.
+     */
+    fun use(make: () -> Tracker) { next = make }
+    @Volatile private var next: (() -> Tracker)? = null
     /** GL thread. */
-    fun use(t: Tracker) { tracker?.free(); tracker = t; t.resize(W, H, rotation) }
-    fun dropTracker() { tracker?.free(); tracker = null }
+    fun dropTracker() { next = null; tracker?.free(); tracker = null }
+
+    private var carry = false
+    private var trackerNs = 0L
+    private fun swap(make: () -> Tracker) {
+        if (placed) { home = eye.pos.copy(); homeYaw = eye.yaw; carry = true }
+        tracker?.free()
+        val t = make()
+        tracker = t; t.resize(W, H, rotation)
+        trackerNs = System.nanoTime(); camOk = false; camBad = 0; camCheck = 0L
+    }
+
+    // the camera picture on the GPU can fail although the hands still see everything
+    private var camOk = false
+    private var camBad = 0
+    private var camCheck = 0L
+    private var fbo = 0
+    private var fakeBlack = 3
+    private val px = ByteBuffer.allocateDirect(8 * 8 * 4).order(ByteOrder.nativeOrder())
+
+    private fun checkCamera(t: Tracker, now: Long) {
+        if (camOk || !t.haveImage || engine.luma < 0 || now - trackerNs < 1_500_000_000L || now < camCheck) return
+        camCheck = now + 600_000_000L
+        val g = if (BuildConfig.DEBUG && openFirst.contains("blackcam") && fakeBlack-- > 0) 0f else gpuLight(t)
+        Log.i("World", "camera light: screen $g, hands ${engine.luma}")
+        if (g > 4f) { camOk = true; return }
+        if (engine.luma > 26f && ++camBad >= 3) { camOk = true; Log.w("World", "camera picture is black, light ${engine.luma}"); main.post { act.cameraBlack() } }
+    }
+
+    /** Brightest value of a tiny copy of the camera picture. */
+    private fun gpuLight(t: Tracker): Float {
+        if (fbo == 0) {
+            val a = IntArray(1); GLES30.glGenTextures(1, a, 0); GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, a[0])
+            GLES30.glTexStorage2D(GLES30.GL_TEXTURE_2D, 1, GLES30.GL_RGBA8, 8, 8)
+            val f = IntArray(1); GLES30.glGenFramebuffers(1, f, 0); fbo = f[0]
+            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, fbo)
+            GLES30.glFramebufferTexture2D(GLES30.GL_FRAMEBUFFER, GLES30.GL_COLOR_ATTACHMENT0, GLES30.GL_TEXTURE_2D, a[0], 0)
+        }
+        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, fbo)
+        GLES30.glViewport(0, 0, 8, 8)
+        GLES30.glDisable(GLES30.GL_BLEND); GLES30.glDisable(GLES30.GL_DEPTH_TEST)
+        bindQuad(); backdrop(t, 1f, 1f, 1f)
+        px.position(0); GLES30.glReadPixels(0, 0, 8, 8, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, px)
+        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
+        var m = 0
+        for (i in 0 until 64) for (c in 0..2) m = max(m, px.get(i * 4 + c).toInt() and 255)
+        return m.toFloat()
+    }
+
+    private fun backdrop(t: Tracker, sx: Float, sy: Float, dim: Float) {
+        pBg.use(); t.bind(); pBg.i("t", 0); pBg.m4("uT", t.texM); pBg.f("uA0", t.a0[0], t.a0[1], t.a0[2]); pBg.f("uA1", t.a1[0], t.a1[1], t.a1[2])
+        pBg.f("uS", sx, sy); pBg.f("uDim", dim)
+        GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
+    }
 
     // ------------------------------------------------------------------ every frame
 
@@ -138,8 +202,11 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         val dt = if (lastNs == 0L) 0.016f else ((now - lastNs) / 1e9f).coerceIn(0.001f, 0.06f)
         lastNs = now
         speed(now)
+        next?.let { next = null; swap(it) }
         val t = tracker
         t?.frame(eye, engine, now)
+        if (carry && t != null && t.haveImage && act.head.ready) { carry = false; recenter(true) }
+        if (t != null) checkCamera(t, now)
 
         val d = demo
         if (d != null) d.step(now, eye, hands, this) else {
@@ -160,7 +227,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         step(dt, now)
         draw(now)
         if (shoot) { shoot = false; save() }
-        if (light) { if (level != 4) setLevel(4); Thread.sleep(50) }
+        if (light) { if (pace.level != Pace.LAST) { pace.level = Pace.LAST; applyScale() }; Thread.sleep(50) }
     }
 
     private fun screen(f: HandEngine.Found, t: Tracker): RawHand {
@@ -171,6 +238,9 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
 
     private fun step(dt: Float, now: Long) {
         ring?.let { r ->
+            // always the same distance from you, so the menu never grows or shrinks when you or the tracking moves
+            val d = r.tPos - eye.pos; val l = d.len
+            if (l > 0.05f) { r.tPos.set(eye.pos + d * (ringD / l)); r.pos.set(eye.pos + (r.pos - eye.pos).norm() * ringD); r.tB = Basis.facing(r.tPos, eye.pos, r.tB) }
             r.step(dt, eye.pos); r.refresh(dt)
             if (now > ringUntil && inter.pointers.none { it.on && it.hit != null }) closeRing()
         }
@@ -223,9 +293,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         GLES30.glDisable(GLES30.GL_BLEND); GLES30.glDisable(GLES30.GL_DEPTH_TEST)
         bindQuad()
         if (roomA < 0.995f) {
-            pBg.use(); t.bind(); pBg.i("t", 0); pBg.m4("uT", t.texM); pBg.f("uA0", t.a0[0], t.a0[1], t.a0[2]); pBg.f("uA1", t.a1[0], t.a1[1], t.a1[2])
-            pBg.f("uS", sx, sy); pBg.f("uDim", dimA)
-            GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
+            backdrop(t, sx, sy, dimA)
         }
         GLES30.glEnable(GLES30.GL_BLEND); GLES30.glBlendFuncSeparate(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA, GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA)
         if (roomA > 0.005f) space(sx, sy)
@@ -268,7 +336,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         bindQuad()
         M4.mul(mvp, vp, mdl)
         pWin.use(); x.bind(); pWin.i("t", 0); pWin.m4("uMVP", mvp); pWin.m4("uT", x.m); pWin.f("uSize", w, h); pWin.f("uR", r); pWin.f("uA", a)
-        pWin.f("uMix", mix); pWin.color("uC", col, ca); pWin.f("uOwn", if (own) 1f else 0f)
+        pWin.f("uMix", mix); pWin.color("uC", col, ca); pWin.f("uOwn", if (own) 1f else 0f); pWin.f("uAA", if (mix < 0.99f) 1f else 0f)
         GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
     }
 
@@ -328,8 +396,8 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         val b = studio.brush
         if (studio.active && b != null && studio.tool != Tool.HAND) { val r = if (studio.tool == Tool.PEN) studio.penR * 2 else 0.014f; shape(Shapes.sphere, Quat.ID, b, V3(r, r, r), if (studio.tool == Tool.ERASE) 0xFFFF4D4D.toInt() else studio.color, 1f) }
         GLES30.glEnable(GLES30.GL_BLEND)
-        if (meshes.size > studio.objs.size + 12) { // free old line meshes
-            val live = studio.objs.mapNotNull { it.mesh } + listOf(Shapes.cube, Shapes.sphere, Shapes.cylinder, Shapes.cone, Shapes.ring)
+        if (meshes.size > studio.objs.size + 20) { // free old line meshes
+            val live = studio.objs.mapNotNull { it.mesh } + Shape.values().map { Shapes.of(it) }
             val it = meshes.entries.iterator()
             while (it.hasNext()) { val e = it.next(); if (live.none { l -> l === e.key }) { e.value.free(); it.remove() } }
         }
@@ -422,21 +490,62 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         fps = (fpsN * 1e9 / dt).toInt()
         fpsN = 0; fpsT = now
         ring?.dirty = true
-        if (!placed || now - bornNs < 6_000_000_000L) return
-        if (fps < 48 || hot) {
-            goodFor = 0
-            if (level < scales.size - 1) { setLevel(level + 1); if (!hot) bestLevel = max(bestLevel, level) } else engine.minGapNs = 60_000_000L
-        } else if (fps >= 57 && level > bestLevel) { goodFor++; if (goodFor > 20) { goodFor = 0; setLevel(level - 1) } }
-        if (hot) engine.minGapNs = 60_000_000L else if (fps >= 55) engine.minGapNs = 0L
+        main.post { act.status(hands.count, fps) }
+        engine.calm = tier == Tier.LITE
+        engine.minGapNs = if (hot) 90_000_000L else if (tier == Tier.LITE) 45_000_000L else 0L
+        val target = if (periodNs < 20_000_000L) 60 else 30
+        if (placed && now - bornNs > 6_000_000_000L && now - trackerNs > 4_000_000_000L) when (pace.judge(fps, target, hot, tier == Tier.LITE)) {
+            Pace.Act.LESS_PIXELS, Pace.Act.MORE_PIXELS -> { prefs.edit().putInt("level21", pace.level).apply(); applyScale() }
+            Pace.Act.HALF_RATE -> fast = false
+            Pace.Act.LITE -> if (auto) { prefs.edit().putBoolean("weak", true).apply(); toast("This phone is slow here, changing to Lite mode", 5000); setTier(Tier.LITE) }
+            Pace.Act.NONE -> {}
+        }
+        // The camera gives 30 pictures a second. When the hands also need the GPU, drawing more often only slows them down.
+        periodNs = if (tier == Tier.FULL && fast && !hot || tier == Tier.NORMAL && fast && !hot && engine.mode == "CPU" && engine.found > 0) 16_600_000L else 33_300_000L
     }
 
-    private fun setLevel(l: Int) { level = l; prefs.edit().putInt("level", l).apply(); applyScale() }
+    // ------------------------------------------------------------------ Lite, Normal, Full
+
+    val auto: Boolean get() = prefs.getString("mode", null) == null
+
+    /** Any thread, before the first picture. */
+    fun startTier(mem: Long, forced: String? = null) {
+        val m = forced ?: prefs.getString("mode", null)
+        tier = Tier.values().firstOrNull { it.name.equals(m, true) } ?: if (prefs.getBoolean("weak", false)) Tier.LITE else Tier.forPhone(mem)
+    }
+
+    private fun setTier(t: Tier) {
+        if (t == tier) return
+        tier = t; fast = true
+        all.filter { it is WebWin && !it.closing }.drop(t.pages).forEach { close(it) }
+        main.post { act.tierChanged() }
+    }
+
+    private fun nextMode() {
+        val now = if (auto) -1 else tier.ordinal
+        if (now == Tier.values().size - 1) { prefs.edit().remove("mode").remove("weak").apply(); setTier(Tier.forPhone(act.memory)); toast("Mode: Auto (${tier.label})"); return }
+        val t = Tier.values()[now + 1]
+        prefs.edit().putString("mode", t.name).apply(); setTier(t)
+        toast(when (t) { Tier.LITE -> "Lite: fastest. Windows follow your direction only."; Tier.NORMAL -> "Normal: windows stay in the room"; Tier.FULL -> "Full: for strong phones" }, 5000)
+    }
 
     /** Draws fewer pixels when the phone struggles; the screen scales the picture up for free. */
     fun applyScale() = main.post {
-        val s = scales[level]
+        val s = Pace.scale(pace.level, full[1])
         if (full[0] > 0) gl.holder.setFixedSize((full[0] * s).toInt() and 1.inv(), (full[1] * s).toInt() and 1.inv())
     }
+
+    /** Everything needed to find a problem on a phone that is not here. GL thread. */
+    fun report(): String = listOf(
+        "Mode: ${if (auto) "Auto, " else ""}${tier.label}",
+        "Speed: $fps of ${if (periodNs < 20_000_000L) 60 else 30} fps",
+        "Picture: ${W}×$H of ${full[0]}×${full[1]}" + (if (hot) ", phone is HOT" else ""),
+        "Tracking: ${tracker?.where ?: "none"}" + ((tracker as? ArTracker)?.let { ", ${it.jumps} jumps undone" } ?: ""),
+        "Camera light: screen ${tracker?.takeIf { it.haveImage }?.let { gpuLight(it).toInt() } ?: "no picture"}, hands ${engine.luma.toInt()}",
+        "Hands: ${engine.mode}, ${engine.ms.toInt()} ms, seen in ${engine.found} of ${engine.looked}",
+        "Hand test: ${engine.tried().ifEmpty { "not finished" }}",
+        "Graphics: ${GLES30.glGetString(GLES30.GL_RENDERER)}",
+        "Windows: ${all.size}").joinToString("\n")
 
     fun stats(): String = "${tracker?.where ?: "…"} · hands ${engine.mode} ${engine.ms.toInt()} ms · $fps fps"
 
@@ -465,6 +574,10 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
                 at(4000) { p().test("Settings") }; at(10000) { p().press(2, 400f, 410f) }; at(10080) { p().release(2, 400f, 410f, false) }
                 at(14000) { openKeyboard(p()) }; at(14500) { (all.first { it is KeyboardWin } as KeyboardWin).play("w i f i") }
             }
+            "lite" -> main.postDelayed({ gl { setTier(Tier.LITE) } }, 5000) // changes the mode while running
+            "report" -> main.postDelayed({ act.showReport() }, 6000)
+            "models" -> { for ((i, t) in listOf(Tool.STAR, Tool.HEART, Tool.GEM, Tool.VASE, Tool.TREE, Tool.ROCKET).withIndex()) { studio.tool = t; studio.color = StudioWin.COLORS[intArrayOf(6, 4, 0, 5, 7, 8)[i]]
+                val p = face(eye.yaw + 0.45f - i * 0.2f, 0.2f, 0.9f); studio.press(0, p, eye.pos, V3(0f, 1f, 0f)); studio.move(0, p + eye.r * 0.16f - eye.u * 0.16f); studio.release(0) }; studio.tool = Tool.HAND }
             "shapes" -> { studio.tool = Tool.CUBE; for ((i, t) in listOf(Tool.CUBE, Tool.SPHERE, Tool.CYLINDER, Tool.CONE, Tool.RING, Tool.PEN).withIndex()) { studio.tool = t; studio.color = StudioWin.COLORS[i + 1]
                 val p = face(eye.yaw + 0.5f - i * 0.2f, 0.12f, 0.9f); studio.press(0, p, eye.pos, V3(0f, 1f, 0f)); for (k in 1..12) studio.move(0, p + eye.r * (0.01f * k) - eye.u * (0.01f * k) + eye.u * (if (t == Tool.PEN) 0.03f * sin(k * 1f) else 0f)); studio.release(0) } }
         }
@@ -515,8 +628,12 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
     }
 
     fun openWeb(kind: String, url: String? = null): GlWin? {
-        if (all.count { it is WebWin } >= MAX_WEB) { toast("Close a window first: $MAX_WEB web windows are the limit"); return null }
-        if (kind != "browser") all.firstOrNull { it.id == kind }?.let { show(it); return it }
+        if (kind != "browser") all.firstOrNull { it.id == kind && !it.closing }?.let { show(it); return it }
+        val pages = all.filter { it is WebWin && !it.closing }
+        if (pages.size >= tier.pages) { // the oldest page makes room
+            if (!placed || home0) return null
+            close(pages.first()); if (tier == Tier.LITE) toast("Lite mode shows one page at a time")
+        }
         val n = generateSequence(1) { it + 1 }.first { i -> all.none { it.id == "browser$i" } }
         val w = when (kind) {
             "youtube" -> WebWin(this, "youtube", "YouTube", "▶", "https://m.youtube.com", url)
@@ -578,11 +695,12 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
     }
 
     /** Turns and moves everything so it sits in front of you again. */
-    private fun recenter() {
+    private fun recenter(quiet: Boolean = false) {
         val dy = wrapPi(eye.yaw - homeYaw); val q = Quat.axis(UP, dy)
         for (w in all) w.place(eye.pos + q.rot(w.tPos - home), eye.pos)
+        for (o in studio.objs) { o.pos = eye.pos + q.rot(o.pos - home); o.q = (q * o.q).norm() }
         home = eye.pos.copy(); homeYaw = eye.yaw; spaceFrom = eye.pos.copy()
-        toast("Everything is in front of you")
+        if (!quiet) toast("Everything is in front of you")
     }
 
     // ------------------------------------------------------------------ save
@@ -603,7 +721,9 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
     private fun saveStudio() = prefs.edit().putString("studio", studio.save()).apply()
     fun saveAll() { persist(); saveStudio() }
 
+    private var home0 = false // windows of the last time are being opened
     private fun restore(t: String) {
+        home0 = true
         val q = Quat.axis(UP, homeYaw)
         for (l in t.lines()) try {
             val a = l.split(' '); if (a.size < 6) continue
@@ -613,6 +733,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
             w.place(home + q.rot(V3(a[1].toFloat(), a[2].toFloat(), a[3].toFloat())), eye.pos, true)
             all.add(w)
         } catch (e: Exception) { Log.w("World", "layout: $l", e) }
+        home0 = false
     }
 
     fun pause(p: Boolean) { all.forEach { (it as? WebWin)?.pause(p) } }
@@ -627,7 +748,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
 
     private var ringPid = -1
     /** Far enough that the whole ring is in view. */
-    private val ringD: Float get() = max(0.6f, 0.178f * eye.proj[5] / (if (box) BOX else 1f))
+    private val ringD: Float get() = max(0.6f, 0.205f * eye.proj[5] / (if (box) BOX else 1f))
     private var ringUntil = 0L
 
     private fun ringAt(p: V3): V3 {
@@ -663,8 +784,8 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         val two = listOf(
             b("🥽", "VR box", 0xFF8B5CFF, { box }) { box = !box; toast(if (box) "VR box view on. Put the phone in the headset." else "VR box view off"); main.post { act.boxChanged(box) } },
             b("📸", "Photo", 0xFFC43F87) { photo() }, b("✋", "Hand glow", 0xFF1198B5, { lines }) { lines = !lines; prefs.edit().putBoolean("lines", lines).apply() },
-            b("🔍", "Sharper", 0xFF3D7CFF) { bestLevel = 0; if (level > 0) setLevel(level - 1); toast("Picture ${(scales[level] * 100).toInt()}%") },
-            b("⚡", "Faster", 0xFF2F9E62) { if (level < scales.size - 1) setLevel(level + 1); bestLevel = level; toast("Picture ${(scales[level] * 100).toInt()}%") },
+            b("⚡", "Mode: " + (if (auto) "Auto" else tier.label), 0xFF2F9E62) { nextMode() },
+            b("📋", "Report", 0xFF3D7CFF) { main.post { act.showReport() } },
             b("⬇", "Update", 0xFFB5862A) { main.post { act.updateApp() } }, b("👋", "Help", 0xFF5C6680) { if (all.none { it is HelpWin && !it.closing }) open(HelpWin(this), 1.1f) },
             b("🧹", "Close all", 0xFF8A2F45) { all.toList().forEach { close(it) } }, b("⏻", "Exit", 0xFFB3202A) { main.post { act.finish() } }, b("←", "Back", 0xFF3A4152, stay = true) { r.show(0) })
         r = RingWin(this, listOf(RingWin.circle(one) { closeRing() }, RingWin.circle(two) { closeRing() }))
@@ -731,7 +852,6 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
 
     companion object {
         const val ASSETS = "https://appassets.androidplatform.net/assets/"
-        private const val MAX_WEB = 5
         private const val STARS = 1400
         private const val BOX = 1.25f
         private const val EYE_GAP = 0.034f

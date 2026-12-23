@@ -31,12 +31,13 @@ Your real hand is always drawn in front of the windows. Touching the glass with 
 
 - **Browser, YouTube**, and other sites as floating windows, up to 5 pages.
 - **Phone**: the apps on your own phone, opened inside a floating window. See below.
-- **3D Studio**: pull a cube, ball, cylinder, cone or ring out of the air, draw lines in the air, grab with one hand, turn and scale with two. Export to GLB, or to STL in millimetres for 3D printing.
+- **3D Studio**: pull a cube, ball, cylinder, cone or ring out of the air, or a star, heart, diamond, vase, tree or rocket; draw lines in the air, grab with one hand, turn and scale with two. Export to GLB, or to STL in millimetres for 3D printing.
 - **Keyboard**: floats, moves and resizes like any window. Pinch or push the keys, or slide over a word. English with suggestions, Malayalam (Inscript), numbers and voice.
 - **Laptop**: see your computer screen in the room. Open `cast.html` on the computer and enter the code.
 - **Rooms**: your real room, dimmed, or space. In space, the real room fades back in when you walk away from your starting point.
 - **VR box** view for a headset, **Arrange**, **Recenter**, **Photo**, and an **Update** button.
-- The app measures its own speed and lowers the picture size a little when the phone gets slow or hot.
+- **Lite, Normal and Full mode.** The app picks one for the phone and changes it when the phone cannot keep up. Lite needs no ARCore and shows one page at a time.
+- **Report**: phone, speed, camera and hand numbers as plain text that you can share. Tap the line beside ☰.
 
 Windows and 3D shapes are saved and come back at the next start.
 

@@ -10,8 +10,8 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-enum class Shape { CUBE, SPHERE, CYLINDER, CONE, RING, STROKE }
-enum class Tool { HAND, CUBE, SPHERE, CYLINDER, CONE, RING, PEN, ERASE }
+enum class Shape { CUBE, SPHERE, CYLINDER, CONE, RING, STROKE, STAR, HEART, GEM, VASE, TREE, ROCKET }
+enum class Tool { HAND, CUBE, SPHERE, CYLINDER, CONE, RING, PEN, ERASE, STAR, HEART, GEM, VASE, TREE, ROCKET }
 
 /** Triangles with a position and a normal per corner: x, y, z, nx, ny, nz. */
 class Mesh(val v: FloatArray, val i: ShortArray)
@@ -81,7 +81,63 @@ object Shapes {
         for (i in 0 until n) for (j in 0 until m) { val a = i * (m + 1) + j; val c = a + m + 1; b.t(a, c, a + 1); b.t(a + 1, c, c + 1) }
         b.mesh() }
 
-    fun of(s: Shape): Mesh = when (s) { Shape.CUBE -> cube; Shape.SPHERE -> sphere; Shape.CYLINDER -> cylinder; Shape.CONE -> cone; Shape.RING -> ring; Shape.STROKE -> cube }
+    fun of(s: Shape): Mesh = when (s) { Shape.CUBE -> cube; Shape.SPHERE -> sphere; Shape.CYLINDER -> cylinder; Shape.CONE -> cone; Shape.RING -> ring; Shape.STROKE -> cube
+        Shape.STAR -> star; Shape.HEART -> heart; Shape.GEM -> gem; Shape.VASE -> vase; Shape.TREE -> tree; Shape.ROCKET -> rocket }
+
+    // ---- ready-made models. Each one fills a box of 1 x 1 x 1 and is closed, so it can be 3D printed.
+
+    val star: Mesh by lazy { B().also { extrude(it, List(10) { i -> val a = PI.toFloat() / 2 + i * PI.toFloat() / 5; val r = if (i % 2 == 0) 0.5f else 0.21f; floatArrayOf(r * cos(a), r * sin(a)) }, 0f, 0f, 0.3f) }.mesh() }
+    val heart: Mesh by lazy { val n = 40
+        val p = List(n) { i -> val t = T * i / n; val s = sin(t); floatArrayOf(-16 * s * s * s, 13 * cos(t) - 5 * cos(2 * t) - 2 * cos(3 * t) - cos(4 * t)) }
+        val x = p.maxOf { it[0] }; val y0 = p.minOf { it[1] }; val y1 = p.maxOf { it[1] }
+        B().also { extrude(it, p.map { q -> floatArrayOf(q[0] / x / 2, (q[1] - y0) / (y1 - y0) - 0.5f) }, 0f, 0.08f, 0.36f) }.mesh() }
+    val gem: Mesh by lazy { B().also { lathe(it, listOf(0f to -.5f, .5f to .2f, .3f to .5f, 0f to .5f), 8, false) }.mesh() }
+    val vase: Mesh by lazy { B().also { lathe(it, listOf(0f to -.5f, .24f to -.5f, .36f to -.38f, .44f to -.2f, .45f to -.05f, .36f to .14f, .22f to .28f, .19f to .36f, .24f to .44f, .32f to .5f, .27f to .5f, .19f to .43f, .14f to .36f, .17f to .27f, .3f to .13f, .39f to -.05f, .38f to -.2f, .3f to -.35f, .18f to -.44f, 0f to -.44f).let { p -> val m = .5f / .45f; p.map { it.first * m to it.second } }, 32, true) }.mesh() }
+    val tree: Mesh by lazy { B().also { lathe(it, listOf(0f to -.5f, .09f to -.5f, .09f to -.3f, .5f to -.3f, .22f to 0f, .4f to 0f, .15f to .25f, .28f to .25f, 0f to .5f), 24, false) }.mesh() }
+    val rocket: Mesh by lazy { val b = B()
+        lathe(b, listOf(0f to -.4f, .13f to -.4f, .19f to -.28f, .22f to -.05f, .2f to .15f, .14f to .33f, .07f to .44f, 0f to .5f), 28, true)
+        lathe(b, listOf(0f to -.47f, .13f to -.47f, .08f to -.38f, 0f to -.38f), 20, false)
+        for (k in 0..3) fin(b, k * T / 4)
+        b.mesh() }
+
+    private fun B.flat(a: V3, c: V3, d: V3) { val n = ((c - a) cross (d - a)).norm(); t(p(a.x, a.y, a.z, n.x, n.y, n.z), p(c.x, c.y, c.z, n.x, n.y, n.z), p(d.x, d.y, d.z, n.x, n.y, n.z)) }
+
+    private fun fin(b: B, a: Float) {
+        val o = V3(cos(a), 0f, -sin(a)); val s = V3(sin(a), 0f, cos(a)) * 0.02f
+        val l = listOf(.12f to -.1f, .12f to -.36f, .5f to -.5f, .5f to -.36f)
+        val f = l.map { o * it.first + V3(0f, it.second, 0f) + s }; val g = l.map { o * it.first + V3(0f, it.second, 0f) - s }
+        b.flat(f[0], f[1], f[2]); b.flat(f[0], f[2], f[3]); b.flat(g[0], g[2], g[1]); b.flat(g[0], g[3], g[2])
+        for (i in 0..3) { val j = (i + 1) % 4; b.flat(f[i], g[i], g[j]); b.flat(f[i], g[j], f[j]) }
+    }
+
+    /** An outline (counter-clockwise, seen from the front) with thickness [d]. The middle bulges out a little. */
+    private fun extrude(b: B, o: List<FloatArray>, cx: Float, cy: Float, d: Float) {
+        val n = o.size
+        for (s in intArrayOf(1, -1)) for (i in 0 until n) { val p = o[i]; val q = o[(i + 1) % n]
+            val c = V3(cx, cy, s * 0.5f); val u = V3(p[0], p[1], s * d / 2); val w = V3(q[0], q[1], s * d / 2)
+            if (s > 0) b.flat(c, u, w) else b.flat(c, w, u) }
+        for (i in 0 until n) { val p = o[i]; val q = o[(i + 1) % n]
+            val a = V3(p[0], p[1], d / 2); val c = V3(q[0], q[1], d / 2); val e = V3(p[0], p[1], -d / 2); val f = V3(q[0], q[1], -d / 2)
+            b.flat(a, e, f); b.flat(a, f, c) }
+    }
+
+    /** Turns a line (radius to height, from the bottom up) around the middle. The first and last radius are 0. */
+    private fun lathe(b: B, p: List<Pair<Float, Float>>, n: Int, soft: Boolean) {
+        fun at(i: Int, j: Int): V3 { val f = T * (j % n) / n; return V3(p[i].first * cos(f), p[i].second, -p[i].first * sin(f)) }
+        // normals of the line itself
+        val face = List(p.size - 1) { i -> val dx = p[i + 1].first - p[i].first; val dy = p[i + 1].second - p[i].second; V3(dy, -dx, 0f).norm() }
+        for (i in 0 until p.size - 1) for (j in 0 until n) {
+            val a = at(i, j); val c = at(i, j + 1); val e = at(i + 1, j); val g = at(i + 1, j + 1)
+            if (!soft) { if (p[i].first > 0f) b.flat(a, c, e); if (p[i + 1].first > 0f) b.flat(c, g, e); continue }
+            fun nrm(k: Int, jj: Int): V3 { // round where the line bends softly, sharp at real edges
+                val m = face[i]; val o = if (k == i) face.getOrNull(i - 1) else face.getOrNull(i + 1)
+                val r = if (o != null && (o dot m) > 0.5f) (o + m).norm() else m
+                val f = T * (jj % n) / n; return V3(r.x * cos(f), r.y, -r.x * sin(f)) }
+            fun v(x: V3, k: Int, jj: Int): Int { val q = nrm(k, jj); return b.p(x.x, x.y, x.z, q.x, q.y, q.z) }
+            if (p[i].first > 0f) b.t(v(a, i, j), v(c, i, j + 1), v(e, i + 1, j))
+            if (p[i + 1].first > 0f) b.t(v(c, i, j + 1), v(g, i + 1, j + 1), v(e, i + 1, j))
+        }
+    }
 
     /** Closed tube along a line of points. */
     fun tube(p: List<V3>, r: Float): Mesh {
@@ -253,7 +309,7 @@ class Studio(private val eye: () -> Eye, private val say: (String) -> Unit) : Ai
         // a flat drag still makes a solid: depth copies the smaller side until you clearly pull in depth
         val flat = sz < 0.35f * max(sx, sy) || sz < 0.03f
         if (flat) sz = min(max(sx, 0.02f), max(sy, 0.02f)).let { if (o.shape == Shape.CYLINDER || o.shape == Shape.CONE) sx else it }
-        if (o.shape == Shape.SPHERE) { sx = max(sx, sy); sy = sx; sz = sx }
+        if (o.shape == Shape.SPHERE || o.shape >= Shape.STAR) { sx = max(sx, sy); sy = sx; sz = sx }
         if (o.shape == Shape.RING) { sx = max(sx, max(sz, sy)); sz = sx; sy = sx }
         o.s = V3(step(sx), step(sy), step(sz))
         val c = V3(sg(l.x) * o.s.x / 2, sg(l.y) * o.s.y / 2, if (flat) 0f else sg(l.z) * o.s.z / 2)

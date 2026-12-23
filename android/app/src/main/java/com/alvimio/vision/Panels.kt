@@ -22,22 +22,18 @@ class RingWin(world: World, private val pages: List<List<Btn>>) : CanvasWin(worl
     fun show(p: Int) { page = p; btns = pages[p]; hov.fill(null); downOn.fill(null); dirty = true }
 
     override fun paint(c: Canvas) {
-        Ui.fill.color = 0x9A080C18.toInt(); c.drawCircle(500f, 500f, 498f, Ui.fill)
+        Ui.fill.color = 0xD0080C18.toInt(); c.drawCircle(500f, 500f, 498f, Ui.fill)
         Ui.fill.color = 0x66000000; c.drawCircle(500f, 500f, 215f, Ui.fill)
         for (b in btns) {
             val hot = b in hov || b in downOn
             val x = b.r.centerX(); val y = b.r.centerY()
             val rad = 84f * (if (b in downOn) 1.08f else if (hot) 1.04f else 0.94f)
-            Ui.fill.color = if (hot) Ui.mix(b.color, 0xFFFFFFFF.toInt(), 0.25f) else b.color
-            c.drawCircle(x, y - 14, rad, Ui.fill)
-            Ui.line.color = if (hot || b.on()) 0xFFFFFFFF.toInt() else 0x66FFFFFF; Ui.line.strokeWidth = if (hot || b.on()) 7f else 3f
-            c.drawCircle(x, y - 14, rad - 3, Ui.line)
-            Ui.center(c, b.icon, x, y - 14, 72f)
-            Ui.center(c, b.label, x, y + 92, 31f, Ui.INK, 200f)
+            Ui.ball(c, x, y - 14, rad, if (hot) Ui.mix(b.color, 0xFFFFFFFF.toInt(), 0.25f) else b.color, hot || b.on())
+            Ui.center(c, b.icon, x, y - 14, 76f)
+            Ui.center(c, b.label, x, y + 94, 40f, 0xFFFFFFFF.toInt(), 214f)
         }
         val h = hov.firstOrNull { it != null }
-        Ui.center(c, h?.label?.ifEmpty { "Close" } ?: "ALVIMIO", 500f, 630f, 40f, if (h != null) 0xFF38E1FF.toInt() else Ui.MUTED, 330f)
-        Ui.center(c, world.stats(), 500f, 678f, 23f, Ui.MUTED, 340f)
+        Ui.center(c, h?.label?.ifEmpty { "Close" } ?: "ALVIMIO", 500f, 640f, 46f, if (h != null) 0xFF38E1FF.toInt() else Ui.MUTED, 330f)
     }
 
     companion object {
@@ -54,7 +50,7 @@ class RingWin(world: World, private val pages: List<List<Btn>>) : CanvasWin(worl
 }
 
 /** Tools and colours of the 3D Studio. */
-class StudioWin(world: World, private val st: Studio) : CanvasWin(world, "studio", "3D Studio", "🧊", 0.62f, 1240, 470) {
+class StudioWin(world: World, private val st: Studio) : CanvasWin(world, "studio", "3D Studio", "🧊", 0.62f, 1240, 640) {
     override val poke = true
     override val twoHand = false
     override val dwell = 0.55f
@@ -66,7 +62,9 @@ class StudioWin(world: World, private val st: Studio) : CanvasWin(world, "studio
         val tools = listOf(Triple(Tool.HAND, "✋", "Move"), Triple(Tool.CUBE, "⬛", "Cube"), Triple(Tool.SPHERE, "⚫", "Ball"), Triple(Tool.CYLINDER, "🥫", "Cylinder"),
             Triple(Tool.CONE, "🔺", "Cone"), Triple(Tool.RING, "⭕", "Ring"), Triple(Tool.PEN, "✏", "Draw"), Triple(Tool.ERASE, "🧽", "Erase"))
         tools.forEachIndexed { i, (t, ic, n) -> l.add(Btn(RectF(i * 152f + 17, 14f, i * 152f + 157, 154f), ic, n, on = { st.tool == t }) { st.tool = t }) }
-        COLORS.forEachIndexed { i, c -> l.add(Btn(RectF(i * 122f + 17, 172f, i * 122f + 125, 280f), "", "", c, true, { st.color == c }) { st.paint(c) }) }
+        val models = listOf(Triple(Tool.STAR, "⭐", "Star"), Triple(Tool.HEART, "❤", "Heart"), Triple(Tool.GEM, "💎", "Diamond"), Triple(Tool.VASE, "🏺", "Vase"), Triple(Tool.TREE, "🎄", "Tree"), Triple(Tool.ROCKET, "🚀", "Rocket"))
+        models.forEachIndexed { i, (t, ic, n) -> l.add(Btn(RectF(i * 203f + 17, 168f, i * 203f + 208, 318f), ic, n, 0xFF2B2150.toInt(), on = { st.tool == t }) { st.tool = t }) }
+        COLORS.forEachIndexed { i, c -> l.add(Btn(RectF(i * 122f + 17, 336f, i * 122f + 125, 444f), "", "", c, true, { st.color == c }) { st.paint(c) }) }
         val acts = listOf(
             Btn(RectF(), "↶", "Undo") { st.undo() }, Btn(RectF(), "⧉", "Copy") { st.duplicate() },
             Btn(RectF(), "📏", "Snap 1 cm", on = { st.snap }) { st.snap = !st.snap },
@@ -74,7 +72,7 @@ class StudioWin(world: World, private val st: Studio) : CanvasWin(world, "studio
             Btn(RectF(), "📦", "Save GLB", 0xFF1B4D3A.toInt()) { world.exportStudio(false) },
             Btn(RectF(), "🖨", "Save STL", 0xFF1B4D3A.toInt()) { world.exportStudio(true) },
             Btn(RectF(), "🗑", "Clear all", 0xFF5A2233.toInt()) { val n = System.currentTimeMillis(); if (n - sure < 4000) { st.clear(); sure = 0 } else { sure = n; world.toast("Press Clear all again to delete everything") } })
-        acts.forEachIndexed { i, b -> l.add(Btn(RectF(i * 174f + 17, 300f, i * 174f + 179, 456f), b.icon, b.label, b.color, false, b.on, null, b.act)) }
+        acts.forEachIndexed { i, b -> l.add(Btn(RectF(i * 174f + 17, 464f, i * 174f + 179, 624f), b.icon, b.label, b.color, false, b.on, null, b.act)) }
         btns = l
     }
 
@@ -94,25 +92,25 @@ class StudioWin(world: World, private val st: Studio) : CanvasWin(world, "studio
 }
 
 /** Gesture guide, opened on the first start and from the app ring. */
-class HelpWin(world: World) : CanvasWin(world, "help", "How to use your hands", "👋", 0.72f, 1200, 800) {
+class HelpWin(world: World) : CanvasWin(world, "help", "How to use your hands", "👋", 0.72f, 1000, 760) {
     private val rows = listOf(
-        Triple("🤏", "Pinch", "Click. Pinch and move to scroll."),
+        Triple("🤏", "Pinch", "Click. Move while pinching to scroll."),
         Triple("☝", "Point and hold still", "Click without pinching."),
-        Triple("↔", "Pinch a corner or side", "Pull to make the window bigger or smaller."),
-        Triple("✊", "Pinch the top bar", "Move it anywhere. Push your hand out or pull it in for distance."),
-        Triple("🙌", "Pinch with both hands", "Pull apart or together to resize and move."),
+        Triple("↔", "Pinch a corner or side", "Pull to change the size."),
+        Triple("✊", "Pinch the top bar", "Move it. Reach out for more distance."),
+        Triple("🙌", "Pinch with both hands", "Pull apart: bigger. Together: smaller."),
         Triple("✋", "Open hand, push forward", "The window slides away from you."),
-        Triple("🖐", "Open hand, hold still", "Your apps appear around your hand. A fist closes them."),
+        Triple("🖐", "Open hand, hold still", "Your apps appear. A fist closes them."),
         Triple("✌", "Two fingers, hold still", "Take a photo."))
 
-    init { bars = listOf(closeBtn()); btns = listOf(Btn(RectF(430f, 700f, 770f, 785f), "", "Got it", 0xFF1E7FA6.toInt()) { world.close(this) }) }
+    init { bars = listOf(closeBtn()); btns = listOf(Btn(RectF(340f, 672f, 660f, 750f), "", "Got it", 0xFF1E7FA6.toInt()) { world.close(this) }) }
 
     override fun paint(c: Canvas) {
         c.drawColor(Ui.BG)
         rows.forEachIndexed { i, (a, b, d) ->
-            val y = 52f + i * 82
-            Ui.center(c, a, 80f, y, 52f)
-            Ui.left(c, b, 150f, y - 17, 34f, 0xFF38E1FF.toInt()); Ui.left(c, d, 150f, y + 21, 28f, Ui.INK)
+            val y = 48f + i * 80
+            Ui.center(c, a, 70f, y, 54f)
+            Ui.left(c, b, 135f, y - 18, 39f, 0xFF38E1FF.toInt()); Ui.left(c, d, 135f, y + 21, 34f, Ui.INK)
         }
         for (b in btns) paintBtn(c, b, 38f)
     }
