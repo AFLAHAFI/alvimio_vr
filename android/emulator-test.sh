@@ -40,13 +40,19 @@ fi
 [ -f extra-test.sh ] && . ./extra-test.sh
 if [ $API != 33 ]; then
 timeout 100 $ANDROID_HOME/platform-tools/adb logcat -d -v time > $O/logcat0.txt; grep -A12 "FATAL EXCEPTION\|ANR in com.alv" $O/logcat0.txt > $O/crash0.txt
-echo "== typing in a web page"; adb shell pm clear $P >/dev/null; adb shell pm grant $P android.permission.CAMERA
-start --ez noar true --es open type; sleep 8; shot 04-type-a; sleep 2; shot 04-type-b; sleep 5; shot 04-type-c; adb logcat -d -v time > $O/logcat1.txt; sleep 14; shot 04-type-go
+echo "== typing done"
 echo "== hand AI with real photos (ARM build, translated)"
 mkdir -p /tmp/h; for f in pointing_up victory thumb_up thumbs_down fist right_hands left_hands woman_hands hand_landmarker_hands pointing_up_rotated; do curl -fsSL -o /tmp/h/$f.jpg https://storage.googleapis.com/mediapipe-assets/$f.jpg || rm -f /tmp/h/$f.jpg; done; ls /tmp/h
 adb uninstall $P >/dev/null; adb install --abi arm64-v8a $APK; adb shell pm grant $P android.permission.CAMERA
 adb shell rm -rf /data/local/tmp/h; adb push /tmp/h /data/local/tmp/ | tail -1; adb shell chmod -R a+rX /data/local/tmp/h; adb shell run-as $P mkdir -p files/h; for f in $(ls /tmp/h); do adb shell "run-as $P sh -c 'cat > files/h/$f' < /data/local/tmp/h/$f"; done; adb shell run-as $P ls -l files/h
 start --ez noar true --es demo img:/data/data/$P/files/h; sleep 70; shot 30-arm
+timeout 100 $ANDROID_HOME/platform-tools/adb logcat -d -v time > $O/logcat2.txt
+start --ez noar true --es open blackcam; sleep 75; shot 31-arm-black
+start --ez noar true --es open report; sleep 40; shot 32-arm-report
+adb logcat -d -v time > $O/logcat3.txt; grep -A14 "FATAL EXCEPTION\|Fatal signal" $O/logcat3.txt > $O/crash3.txt
+adb uninstall $P >/dev/null; adb install $APK
+echo "== typing in a web page"; adb shell pm clear $P >/dev/null; adb shell pm grant $P android.permission.CAMERA
+start --ez noar true --es open type; sleep 8; shot 04-type-a; sleep 2; shot 04-type-b; sleep 5; shot 04-type-c; adb logcat -d -v time > $O/logcat1.txt; sleep 14; shot 04-type-go
 fi
 timeout 100 $ANDROID_HOME/platform-tools/adb logcat -d -v time > $O/logcat.txt
 grep -E "AndroidRuntime|FATAL|Vision|World|WebWin|ArTracker|GyroTracker|HandEngine|PhoneService|PhoneWin|Gl  |AVDEMO|ExtTex|CanvasTex" $O/logcat.txt | grep -v "ActivityTaskManager" > $O/app.txt
