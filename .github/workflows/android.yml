@@ -78,5 +78,5 @@ jobs:
         run: |
           gh release create "v${VERSION_NAME}" ../out/*.apk \
             --title "ALVIMIO Vision v${VERSION_NAME}" \
-            --notes "Android build ${VERSION_NAME}. Download the APK on your phone and install it." \
+            --notes-file NEWS.md \
             --latest
