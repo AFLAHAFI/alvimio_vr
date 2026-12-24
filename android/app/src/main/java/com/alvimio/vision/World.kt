@@ -580,7 +580,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         if (hands.count > 0) handNs = now
         (tracker as? GyroTracker)?.rest = hot
         // nobody shows a hand for a while: look less often and stay cool
-        engine.minGapNs = if (now - handNs > 15_000_000_000L) 170_000_000L else if (hot) 90_000_000L else if (tier == Tier.LITE) 45_000_000L else 0L
+        engine.minGapNs = if (now - handNs > 15_000_000_000L) 130_000_000L else if (hot) 90_000_000L else if (tier == Tier.LITE) 45_000_000L else 0L
         val target = if (periodNs < 20_000_000L) 60 else 30
         if (placed && now - bornNs > 6_000_000_000L && now - trackerNs > 4_000_000_000L) when (pace.judge(fps, target, hot, tier == Tier.LITE)) {
             Pace.Act.LESS_PIXELS, Pace.Act.MORE_PIXELS -> { prefs.edit().putInt("level21", pace.level).apply(); applyScale() }

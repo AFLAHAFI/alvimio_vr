@@ -122,7 +122,6 @@ class ArTracker(ctx: Context, head: HeadTracker, val session: Session) : Tracker
     private val ex = Executors.newSingleThreadExecutor { r -> Thread(r, "still").apply { priority = Thread.NORM_PRIORITY - 1 } }
     @Volatile private var busy = false
     private var yBuf = ByteArray(0)
-    private var count = 0
     @Volatile private var cost = 0f
 
     init { session.setCameraTextureName(tex); where = "AR" }
@@ -179,10 +178,11 @@ class ArTracker(ctx: Context, head: HeadTracker, val session: Session) : Tracker
         }
         eye.update()
         if (!isNew) return
-        // every second picture is enough to tell whether the phone stands still
-        val look = tracked && !busy && count++ % 2 == 0; val wants = engine.wants(now)
-        if (look || wants) try {
+        // The picture that the hand AI takes also tells whether the phone stands still. Taking more pictures from ARCore than that
+        // can stop the camera.
+        if (engine.wants(now)) try {
             val im = f.acquireCameraImage()
+            val look = tracked && !busy
             val p = im.planes
             if (look) {
                 val b = p[0].buffer.duplicate(); b.rewind()
@@ -204,7 +204,7 @@ class ArTracker(ctx: Context, head: HeadTracker, val session: Session) : Tracker
                     busy = false
                 }
             }
-            if (wants) engine.submit(im.width, im.height, p[0].buffer, p[0].rowStride, p[1].buffer, p[2].buffer, p[1].rowStride, p[1].pixelStride, degrees(sensor), now) { im.close() } else im.close()
+            engine.submit(im.width, im.height, p[0].buffer, p[0].rowStride, p[1].buffer, p[2].buffer, p[1].rowStride, p[1].pixelStride, degrees(sensor), now) { im.close() }
         } catch (_: NotYetAvailableException) {} catch (e: Exception) { Log.w("ArTracker", "image: ${e.message}") }
     }
 
