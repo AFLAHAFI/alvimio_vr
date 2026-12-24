@@ -249,7 +249,7 @@ class GyroTracker(private val ctx: Context, owner: LifecycleOwner, head: HeadTra
     private var shotNs = 0L
     private var cost = 0f
     private var skip = 0
-    private val rec = if (BuildConfig.DEBUG && ctx.fileStreamPath("rec").exists()) java.io.DataOutputStream(ctx.openFileOutput("rec.bin", 0).buffered()) else null
+    private val rec = if (BuildConfig.DEBUG && ctx.getFileStreamPath("rec").exists()) java.io.DataOutputStream(ctx.openFileOutput("rec.bin", 0).buffered()) else null
     @Volatile var rest = false
     private val realClock = chars?.get(CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE) == CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE_REALTIME
 
