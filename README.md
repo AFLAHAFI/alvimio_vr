@@ -10,7 +10,7 @@ Built by **ALVIMIO Technologies**.
 2. Tap `ALVIMIO-Vision-v….apk` to download it.
 3. Open the download and tap **Install**. If Android asks, allow installs from your browser this one time.
 
-Needs Android 8 or newer. On phones that support Google ARCore, windows stay fixed in the room while you walk. On other phones the app watches the camera picture itself to find out how you move. While you stand or sit, windows do not move at all; after some walking they can be a little off, and **Recenter** puts them back. A phone that also has no gyro sensor keeps windows in their direction only.
+Needs Android 8 or newer. On phones that support Google ARCore, windows stay fixed in the room while you walk. The app also checks the camera picture: when ARCore slides although you stand still, nothing moves. On other phones the app watches the camera picture itself to find out how you move. While you stand or sit, windows do not move at all; after some walking they can be a little off, and **Recenter** puts them back. A phone that also has no gyro sensor keeps windows in their direction only.
 
 ## Hands
 
