@@ -38,10 +38,10 @@ class PlaceTest {
                 render(p, q, b, rnd, h); s.picture(b, 160, 120, 160)
                 s.ignore(if (h == null) emptyList() else listOf(floatArrayOf((h[0] - 23) / 160, (h[1] - 28) / 120, (h[0] + 23) / 160, (h[1] + 28) / 120)))
                 val g = (Quat.axis(V3(.3f, 1f, .1f), .0006f * t + .001f * sin(t * 5)) * q).norm()
-                s.look(g, 80 / tx, 60 / ty, 80f, 60f, ns)
+                s.look(g, ar(t, p), 80 / tx, 60 / ty, 80f, 60f, ns)
             }
             if (!seen(t)) { k.lost(q); continue }
-            k.frame(ns, ar(t, p), q, V3(), Quat.ID, q, s.says, s.sinceNs, s.goodNs, s.error, if (hand) .15f else 0f)
+            k.frame(ns, ar(t, p), q, V3(), Quat.ID, q, s.says, s.fromNs, s.goodNs, s.error, s.claim, s.way, if (hand) .15f else 0f)
             if (f == 0) k.mark(V3(), Quat.ID)
             if (t > from) { e = (k.pos - p).len; most = max(most, e); n++; if (k.holding) held++ }
         }
@@ -80,5 +80,16 @@ class PlaceTest {
     @Test fun slowSwayingAddsNothing() {
         val o = run(12f, { t -> V3(.03f * sin(t * 1.1f), .01f * sin(t * .7f), .03f * sin(t * .8f)) }, shake, { _, p -> p })
         assertTrue("off by ${o.most}", o.most < .05f)
+    }
+    @Test fun aSlowWalkIsFollowedToo() {
+        for ((v, d) in listOf(.05f to V3(1f, 0f, 0f), .12f to V3(.3f, 0f, -1f), .12f to V3(1f, 0f, 0f), .25f to V3(0f, 0f, -1f), .25f to V3(.7f, .2f, .7f))) {
+            val o = run(6f, { t -> d.norm() * (v * (t - 1f).coerceIn(0f, 4f)) }, shake, { _, p -> p })
+            assertTrue("$v m/s off by ${o.most} ${o.end}", o.most < .06f && o.end < .045f)
+        }
+    }
+    @Test fun slowSlidingWithARestlessHandIsStopped() { // like the round menu on the first phone: it crept away at 10 cm a second
+        val sway = { t: Float -> V3(.012f * sin(t * 1.7f), .006f * sin(t * 1.1f), .01f * sin(t * 1.3f)) }
+        val o = run(10f, sway, shake, { t, p -> p + V3(-.07f, .06f, .05f) * max(0f, t - 1f) }, hand = true)
+        assertTrue("off by ${o.most} ${o.end}, held ${o.held}", o.most < .12f)
     }
 }

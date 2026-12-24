@@ -28,6 +28,8 @@ class Still {
         private const val STILL = 0.42f    // middle error in picture points
         private const val MOVES = 0.62f
         private const val AGE = 220_000_000L // still means: the same as this long ago
+        /** One over the distances that are tried, in metres. */
+        private val NEAR = floatArrayOf(1.6f, 0.9f, 0.55f, 0.35f, 0.2f)
         private const val GYRO = 0.0045f   // how much the gyro may be wrong, in rad
     }
 
@@ -36,8 +38,8 @@ class Still {
     /** When the picture was taken that [says] is about. */
     @Volatile var atNs = 0L
         private set
-    /** Since when the phone has not moved. */
-    @Volatile var sinceNs = 0L
+    /** When the earlier picture was taken that this one was compared with. */
+    @Volatile var fromNs = 0L
         private set
     /** When a picture last matched really well. */
     @Volatile var goodNs = 0L
@@ -46,6 +48,16 @@ class Still {
     @Volatile var error = 0f
         private set
     var points = 0
+        private set
+
+    /**
+     * Does the way that was claimed for the phone (by ARCore) explain the picture better than standing still?
+     * Well below 1: yes, it is a real step. Well above 1: no, that way is not true. 1: cannot tell.
+     */
+    @Volatile var claim = 1f
+        private set
+    /** Length of that way, in metres. */
+    @Volatile var way = 0f
         private set
 
     private val raw = FloatArray(W * H)
@@ -58,6 +70,8 @@ class Still {
     private var n = 0
     private var refQ = Quat.ID
     private var refNs = 0L
+    private var refP = V3()
+    private val sum0 = FloatArray(12); private val sum1 = FloatArray(12 * NEAR.size); private val cnt = IntArray(12)
     private var bad = 0
     private val err = FloatArray(n0)
     private val mask = FloatArray(24)
@@ -87,10 +101,10 @@ class Still {
 
     private fun hidden(x: Float, y: Float): Boolean { for (i in 0 until masks) if (x > mask[i * 4] && x < mask[i * 4 + 2] && y > mask[i * 4 + 1] && y < mask[i * 4 + 3]) return true; return false }
 
-    /** Compares the picture. [q]: where the camera looks (x right, y up in the picture). [fx], [fy], [cx], [cy]: its lens, for 160 x 120. */
-    fun look(q: Quat, fx: Float, fy: Float, cx: Float, cy: Float, tNs: Long) {
+    /** Compares the picture. [q], [p]: where the camera looks (x right, y up in the picture) and where it is, as ARCore says. [fx], [fy], [cx], [cy]: its lens, for 160 x 120. */
+    fun look(q: Quat, p: V3, fx: Float, fy: Float, cx: Float, cy: Float, tNs: Long) {
         atNs = tNs
-        if (n < ENOUGH || tNs - refNs > 20_000_000_000L) { says = if (n == 0) Says.UNSURE else says; keep(q, tNs); if (n < ENOUGH) says = Says.UNSURE; return }
+        if (n < ENOUGH || tNs - refNs > 20_000_000_000L) { says = if (n == 0) Says.UNSURE else says; keep(q, p, tNs); if (n < ENOUGH) says = Says.UNSURE; return }
         // turn from the earlier picture into this one
         val r0 = (q.inv() * refQ).norm()
         var rot = r0
@@ -149,8 +163,10 @@ class Still {
             if (l > 1e-7f) rot = (Quat.axis(V3(wx, wy, wz), l) * rot).norm()
         }
         points = used
-        if (used < ENOUGH) { // looks somewhere else, or a hand hides the room: start again from here, the phone has not said that it moved
-            keep(q, tNs); if (n < ENOUGH) says = Says.UNSURE
+        fromNs = refNs
+        if (used >= ENOUGH) check(rot, r0, q.inv().rot(refP - p), gain, bias, fx, fy, cx, cy)
+        if (used < ENOUGH) { claim = 1f // looks somewhere else, or a hand hides the room: start again from here, the phone has not said that it moved
+            keep(q, p, tNs); if (n < ENOUGH) says = Says.UNSURE
             return
         }
         java.util.Arrays.sort(err, 0, used)
@@ -158,18 +174,51 @@ class Still {
         // a step to the side looks like a turn that the gyro has not felt
         error = err[used / 2] + max(0f, off - 2f * sg) * fx * 0.5f
         val wide = err[(used * 3) / 4]
-        if (error < STILL && wide < 1.1f) { bad = 0; if (error < 0.28f) goodNs = tNs; if (says != Says.STILL && tNs - refNs > AGE) { sinceNs = refNs; says = Says.STILL; keep(q, tNs); goodNs = tNs; if (n < ENOUGH) says = Says.UNSURE; return } }
-        else if (error > MOVES || wide > 1.6f) { if (++bad >= 2 || error > 1.1f || says != Says.STILL) { says = Says.MOVES; keep(q, tNs) } }
+        if (error < STILL && wide < 1.1f) { bad = 0; if (error < 0.28f) goodNs = tNs; if (says != Says.STILL && tNs - refNs > AGE) { says = Says.STILL; keep(q, p, tNs); goodNs = tNs; if (n < ENOUGH) says = Says.UNSURE; return } }
+        else if (error > MOVES || wide > 1.6f) { if (++bad >= 2 || error > 1.1f || says != Says.STILL) { says = Says.MOVES; keep(q, p, tNs) } }
         // turned far: go on with a newer picture
-        if (says == Says.STILL && bad == 0 && used < n * 0.6f) { keep(q, tNs); if (n < ENOUGH) says = Says.UNSURE }
+        if (says == Says.STILL && bad == 0 && used < n * 0.6f) { keep(q, p, tNs); if (n < ENOUGH) says = Says.UNSURE }
     }
     private val jj = FloatArray(5)
 
-    fun forget() { n = 0; says = Says.UNSURE; bad = 0 }
+    /** Lays the earlier picture over this one twice: once only turned, once also moved by [d], and compares. */
+    private fun check(rot: Quat, r0: Quat, d: V3, gain: Float, bias: Float, fx: Float, fy: Float, cx: Float, cy: Float) {
+        way = d.len
+        if (way < 0.012f) { claim = 1f; return }
+        sum0.fill(0f); sum1.fill(0f); cnt.fill(0)
+        fun at(x: Float, y: Float, z: Float, i: Int): Float { // error in picture points, or -1
+            if (z < 0.2f) return -1f
+            val u = cx + fx * x / z; val v = cy - fy * y / z
+            if (u < 1.5f || v < 1.5f || u > W - 2.5f || v > H - 2.5f || hidden(u, v)) return -1f
+            val c = u.toInt(); val r = v.toInt(); val f = u - c; val g = v - r; val k = r * W + c
+            val e = (img[k] * (1 - f) + img[k + 1] * f) * (1 - g) + (img[k + W] * (1 - f) + img[k + W + 1] * f) * g - (pv[i] * gain + bias)
+            return min(abs(e) / (sqrt(gx[i] * gx[i] + gy[i] * gy[i]) + 1f), 2.5f)
+        }
+        val a = arrayOf(rot.rot(V3(1f, 0f, 0f)), rot.rot(V3(0f, 1f, 0f)), rot.rot(V3(0f, 0f, 1f)))
+        val b = arrayOf(r0.rot(V3(1f, 0f, 0f)), r0.rot(V3(0f, 1f, 0f)), r0.rot(V3(0f, 0f, 1f)))
+        var i = 0
+        while (i < n) {
+            val x = (px[i] - cx) / fx; val y = -(py[i] - cy) / fy; val m = a[0]; val o = a[1]; val q = a[2]
+            val e = at(m.x * x + o.x * y - q.x, m.y * x + o.y * y - q.y, -(m.z * x + o.z * y - q.z), i)
+            if (e >= 0f) {
+                val s = min(3, px[i].toInt() / 40) + 4 * min(2, py[i].toInt() / 40)
+                sum0[s] += e; cnt[s]++
+                val g = b[0]; val h = b[1]; val l = b[2]
+                val x1 = g.x * x + h.x * y - l.x; val y1 = g.y * x + h.y * y - l.y; val z1 = -(g.z * x + h.z * y - l.z)
+                for (t in NEAR.indices) { val r = NEAR[t]; val w = at(x1 + d.x * r, y1 + d.y * r, z1 - d.z * r, i); sum1[s * NEAR.size + t] += if (w >= 0f) w else 1f }
+            }
+            i += 2
+        }
+        var s0 = 0f; var s1 = 0f; var c = 0
+        for (s in 0 until 12) if (cnt[s] > 12) { s0 += sum0[s]; c += cnt[s]; var m = 1e9f; for (t in NEAR.indices) m = min(m, sum1[s * NEAR.size + t]); s1 += m }
+        claim = if (c < 100) 1f else (s1 / c + 0.05f) / (s0 / c + 0.05f)
+    }
+
+    fun forget() { n = 0; claim = 1f; says = Says.UNSURE; bad = 0 }
 
     /** Remembers this picture: in every cell the points with the most contrast. */
-    private fun keep(q: Quat, tNs: Long) {
-        refQ = q; refNs = tNs; bad = 0; n = 0
+    private fun keep(q: Quat, p: V3, tNs: Long) {
+        refQ = q; refP = p.copy(); refNs = tNs; bad = 0; n = 0
         val ch = W / CX; val cv = H / CY
         for (r in 0 until CY) for (c in 0 until CX) {
             var m = 0f

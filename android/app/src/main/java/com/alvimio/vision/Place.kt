@@ -39,10 +39,9 @@ class Place {
     // standing
     private var stillNs = 0L
     private var restP = V3(); private var restRaw = V3(); private var restC = V3(); private var restCYaw = 0f
-    private var homeNs = -1L; private var homeP = V3()
-    private var restTurn = 0f; private var turnNow = 0f; private var strayed = 0f; private var moved = false
+    private var restTurn = 0f; private var turnNow = 0f; private var moved = false
     // the last moments of ARCore's place
-    private val hp = Array(32) { V3() }; private val ht = LongArray(32); private var hn = 0
+    private val hp = Array(128) { V3() }; private val ht = LongArray(128); private var hn = 0
 
     private fun turn(y: Float, v: V3) = Quat.axis(UP, y).rot(v)
     private fun yaw(q: Quat): Float { val f = q.rot(V3(0f, 0f, -1f)); return kotlin.math.atan2(-f.x, -f.z) }
@@ -53,7 +52,7 @@ class Place {
     /** The first picture with a known place: [at] and [yaw0] are where we already were. */
     private fun join(at: V3, yaw0: Float, p: V3, q: Quat) {
         aYaw = wrapPi(yaw0 - yaw(q)); aPos = at - turn(aYaw, p); joined = true
-        cYaw = 0f; cPos = V3(); lastP = null; stillNs = 0L; homeNs = -1L; holding = false; gapP = V3(); gapYaw = 0f
+        cYaw = 0f; cPos = V3(); lastP = null; stillNs = 0L; holding = false; gapP = V3(); gapYaw = 0f
     }
 
     /** Where we look before the first picture. */
@@ -67,9 +66,10 @@ class Place {
 
     /**
      * A new picture. [p], [d]: ARCore's place and direction. [anchorP], [anchorQ]: the marker now, or null when ARCore does not see it.
-     * [gyro]: direction of the motion sensors, or null. [still]: what the picture says, since when ([sinceNs]), when it last fitted well ([goodNs]) and how well it fits ([error]). [hand]: how much of the picture hands cover, 0..1.
+     * [gyro]: direction of the motion sensors, or null. [still], [fromNs], [goodNs], [error], [claim], [way]: what the picture says, see [Still].
+     * [hand]: how much of the picture hands cover, 0..1.
      */
-    fun frame(tNs: Long, p: V3, d: Quat, anchorP: V3?, anchorQ: Quat?, gyro: Quat?, still: Still.Says, sinceNs: Long, goodNs: Long, error: Float, hand: Float) {
+    fun frame(tNs: Long, p: V3, d: Quat, anchorP: V3?, anchorQ: Quat?, gyro: Quat?, still: Still.Says, fromNs: Long, goodNs: Long, error: Float, claim: Float, way: Float, hand: Float) {
         if (!joined) join(pos.copy(), yaw(q), p, d)
         val dt = if (lastNs == 0L) 0.033f else ((tNs - lastNs) / 1e9f).coerceIn(0.001f, 0.2f)
         lastNs = tNs
@@ -97,29 +97,28 @@ class Place {
                 val trust = if (wasLost || blind) seen else if (standing && hand > 0.12f && off1 > off0) false else off0 < 0.05f || off1 < off0 * 0.8f || step.len > off0 * 0.5f
                 blind = (wasLost || blind) && !seen
                 if (trust) { change(0f, V3(), rp, 0.12f, kYaw, was); found++ } else { change(kYaw, kPos, rp, 0.12f, kYaw, was); refused++ }
-                wasLost = false; stillNs = 0L; holding = false; hn = 0; turnNow = tn; homeNs = -1L
+                wasLost = false; stillNs = 0L; holding = false; hn = 0; turnNow = tn
             }
         } else { turnNow = tn }
         wasLost = false
         lastP = rp; lastYaw = ry; lastTurn = tn
         turnNow += wrapPi(tn - turnNow) * approach(5f, dt)
-        hp[hn % 32].set(rp); ht[hn % 32] = tNs; hn++
+        hp[hn % 128].set(rp); ht[hn % 128] = tNs; hn++
 
         // 3. standing still: nothing moves
-        // you begin to move and ARCore says the same: let go at once
-        val leaving = error > (if (holding) 0.3f else 0.22f) && (!holding || (rp - restRaw).len < 0.06f && strayed < 0.06f && !moved)
-        val quiet = still == Still.Says.STILL && !leaving || (still == Still.Says.UNSURE && holding && hand > 0.12f && tNs - stillNs < 2_500_000_000L)
+        val real = claim < 0.88f && error > 0.2f   // the picture confirms the step that ARCore reports
+        val wrong = claim > 1.35f && way > 0.04f   // the picture contradicts it
+        val covered = still == Still.Says.UNSURE && holding && hand > 0.12f && tNs - stillNs < 2_500_000_000L
+        val quiet = !real && (still == Still.Says.STILL || wrong && error < 2f || covered)
         if (quiet) {
             if (!holding) {
-                holding = true; restRaw = rp; restC = cPos.copy(); restCYaw = cYaw; restTurn = turnNow; strayed = 0f; moved = false
-                val here = turn(cYaw, rp) + cPos
-                // the picture is the same as it was then, so this is the same place, and what ARCore moved since then is wrong
-                val home = if (sinceNs == homeNs) homeP else turn(cYaw, ago(sinceNs)) + cPos
-                if ((home - here).len > 0.035f) { restP = home; gapP = gapP + (here - home); gapS = 0.12f; moved = true } else restP = here
-                if (sinceNs != homeNs) { homeNs = sinceNs; homeP = restP.copy() }
+                holding = true; restRaw = rp; restC = cPos.copy(); restCYaw = cYaw; restP = turn(cYaw, rp) + cPos; restTurn = turnNow; moved = false
+                if (wrong) { // what ARCore moved since the earlier picture never happened
+                    val home = turn(cYaw, ago(fromNs)) + cPos
+                    gapP = gapP + (restP - home); gapS = 0.12f; restP = home; moved = true
+                }
             }
-            if (still == Still.Says.STILL) stillNs = tNs
-            strayed = max(strayed, (rp - restRaw).len)
+            if (!covered) stillNs = tNs
             // ARCore's world turns although we stand: hold that too, but let small differences pass
             val t = wrapPi(turnNow - restTurn); val over = if (abs(t) > 0.02f) t - (if (t > 0) 0.02f else -0.02f) else 0f
             cYaw = wrapPi(restCYaw - over)
@@ -127,7 +126,7 @@ class Place {
         } else if (holding) {
             holding = false
             val a = ago(goodNs)
-            if (!moved && (a - restRaw).len < 0.045f) change(restCYaw, restC, rp, 0.15f) // ARCore was right all the time
+            if (!moved && ((a - restRaw).len < 0.045f || real && (rp - restRaw).len < way + 0.03f)) change(restCYaw, restC, rp, 0.15f) // ARCore was right all the time
             else { held++; change(cYaw, restP - turn(cYaw, a), rp, 0.15f) }
         }
         // a small difference to ARCore goes away while you move, too slowly to be seen
@@ -149,5 +148,5 @@ class Place {
         gapP = at + gapP - (turn(cYaw, rp) + cPos); gapS = s
     }
 
-    private fun ago(t: Long): V3 { for (k in 1..minOf(hn, 32)) { val i = (hn - k) % 32; if (ht[i] <= t || k == minOf(hn, 32)) return hp[i] }; return lastP ?: V3() }
+    private fun ago(t: Long): V3 { for (k in 1..minOf(hn, 128)) { val i = (hn - k) % 128; if (ht[i] <= t || k == minOf(hn, 128)) return hp[i] }; return lastP ?: V3() }
 }

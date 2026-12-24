@@ -51,7 +51,7 @@ class SteadyTest {
         val j = Place(); j.pos.set(eye.pos); j.begin(eye.q); var n = 0L
         fun look(p: V3, q: Quat): FloatArray { // the phone moves there within a second
             val p0 = if (n == 0L) p else last; val qs = if (n == 0L) q else lastQ
-            for (i in 1..30) j.frame(++n * 33_333_333L, p0.lerp(p, i / 30f), Quat.slerp(qs, q, i / 30f), null, null, null, Still.Says.MOVES, 0L, 0L, 9f, 0f)
+            for (i in 1..30) j.frame(++n * 33_333_333L, p0.lerp(p, i / 30f), Quat.slerp(qs, q, i / 30f), null, null, null, Still.Says.MOVES, 0L, 0L, 9f, 1f, 0f, 0f)
             last = p; lastQ = q; eye.pos.set(j.pos); eye.q = j.q; eye.update(); return eye.project(win)!!
         }
         val a = look(at, q0)

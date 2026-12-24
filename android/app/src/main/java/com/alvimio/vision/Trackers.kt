@@ -158,7 +158,7 @@ class ArTracker(ctx: Context, head: HeadTracker, val session: Session) : Tracker
                 if (BuildConfig.DEBUG && slide) p = slid(p, now)
                 if (!known) { place.pos.set(eye.pos); place.begin(eye.q) }
                 val a = marker?.takeIf { it.trackingState == TrackingState.TRACKING }?.pose
-                place.frame(f.timestamp, v(p), q(p), a?.let { v(it) }, a?.let { q(it) }, g, still.says, still.sinceNs, still.goodNs, still.error, cover(hands))
+                place.frame(f.timestamp, v(p), q(p), a?.let { v(it) }, a?.let { q(it) }, g, still.says, still.fromNs, still.goodNs, still.error, still.claim, still.way, cover(hands))
                 if (!known || marker?.trackingState == TrackingState.STOPPED) mark(cam.pose)
                 known = true; lostNs = 0L
                 eye.pos.set(place.pos)
@@ -170,7 +170,7 @@ class ArTracker(ctx: Context, head: HeadTracker, val session: Session) : Tracker
             where = "AR"
         } else {
             // dark room or covered lens: keep the last place and turn with the motion sensors
-            if (known && lostNs == 0L) { lostNs = now; losses++ }
+            if (lostNs == 0L) { if (known) { lostNs = now; losses++ } else lostNs = now + 5_000_000_000L } // at the start it needs a moment
             why = cam.trackingFailureReason
             if (g != null) eye.q = ((align ?: Quat.ID) * g).norm()
             place.lost(if (known) eye.q else null)
@@ -188,7 +188,7 @@ class ArTracker(ctx: Context, head: HeadTracker, val session: Session) : Tracker
                 if (yBuf.size != b.remaining()) yBuf = ByteArray(b.remaining())
                 b.get(yBuf)
                 val n = cam.imageIntrinsics; val fl = n.focalLength; val pp = n.principalPoint
-                val w = im.width; val h = im.height; val st = p[0].rowStride; val pose = q(cam.pose); val t = f.timestamp
+                val w = im.width; val h = im.height; val st = p[0].rowStride; val pose = q(cam.pose); val spot = v(cam.pose); val t = f.timestamp
                 val boxes = hands.flatMap { roomless(it.xy) }
                 busy = true
                 ex.execute {
@@ -197,7 +197,7 @@ class ArTracker(ctx: Context, head: HeadTracker, val session: Session) : Tracker
                         val s = maxOf(1, minOf(w / Still.W, h / Still.H)).toFloat(); val x0 = (w - Still.W * s) / 2; val y0 = (h - Still.H * s) / 2
                         still.picture(yBuf, w, h, st)
                         still.ignore(boxes.map { floatArrayOf((it[0] * w - x0) / (Still.W * s), (it[1] * h - y0) / (Still.H * s), (it[2] * w - x0) / (Still.W * s), (it[3] * h - y0) / (Still.H * s)) })
-                        still.look(pose, fl[0] / s, fl[1] / s, (pp[0] - x0) / s, (pp[1] - y0) / s, t)
+                        still.look(pose, spot, fl[0] / s, fl[1] / s, (pp[0] - x0) / s, (pp[1] - y0) / s, t)
                     } catch (e: Exception) { Log.w("ArTracker", "still", e) }
                     cost += ((System.nanoTime() - from) / 1e6f - cost) * 0.05f
                     busy = false
@@ -236,7 +236,7 @@ class ArTracker(ctx: Context, head: HeadTracker, val session: Session) : Tracker
         }
     }
 
-    override fun about() = ", ${if (place.holding) "standing" else "moving"} (${still.says.name.lowercase()} %.2f, ${still.points} points, %.1f ms), slides stopped ${place.held}, put right ${place.found}, refused ${place.refused}, lost $losses times".format(still.error, cost)
+    override fun about() = ", ${if (place.holding) "standing" else "moving"} (${still.says.name.lowercase()} %.2f, claim %.1f, ${still.points} points, %.1f ms), slides stopped ${place.held}, put right ${place.found}, refused ${place.refused}, lost $losses times".format(still.error, still.claim, cost)
 
     override fun free() { try { marker?.detach() } catch (_: Exception) {}; ex.shutdown(); android.opengl.GLES30.glDeleteTextures(1, intArrayOf(tex), 0) }
 
