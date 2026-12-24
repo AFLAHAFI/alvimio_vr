@@ -227,7 +227,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
             if ((sure && now - calmNs > 450_000_000L) || now - bornNs > 9_000_000_000L) begin()
         }
 
-        if (openFirst.isNotEmpty() && placed && now - tickNs > 1_000_000_000L) { tickNs = now; Log.i("AVDEMO", "TICK ${tracker?.where}${(tracker as? GyroTracker)?.about() ?: ""} at=${eye.pos} yaw=%.2f pitch=%.2f ap=%s ".format(eye.yaw, eye.f.y, all.joinToString("/") { "%.2f".format(it.appear) }) + describe()) }
+        if (openFirst.isNotEmpty() && placed && now - tickNs > 1_000_000_000L) { tickNs = now; Log.i("AVDEMO", "TICK ${tracker?.where}${tracker?.about() ?: ""} at=${eye.pos} yaw=%.2f pitch=%.2f ap=%s ".format(eye.yaw, eye.f.y, all.joinToString("/") { "%.2f".format(it.appear) }) + describe()) }
         inter.update(dt, now, hands.hands)
         engine.eager = inter.pointers.any { it.mode == Mode.MOVE || it.mode == Mode.RESIZE || it.mode == Mode.AIR }
         step(dt, now)
@@ -267,6 +267,8 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         roomA += ((if (room == 2) safe else 0f) - roomA) * k
         dimA += ((if (room == 1) 0.32f else 1f) - dimA) * k
         val info = studio.info
+        val hint = if (placed && info == null) tracker?.hint else null
+        if (hint != null && (now > hudUntil || hint == hudText)) { if (hint != hudText || now > hudUntil) say(hint, 900) else hudUntil = now + 900_000_000L }
         if (info != null && info != hudText) say(info, 700) else if (info != null) hudUntil = now + 700_000_000L
         hudA += ((if (now < hudUntil) 1f else 0f) - hudA) * approach(10f, dt)
         if (hudDirty) { hudDirty = false; hud?.draw { c -> Ui.rr(c, RectF(0f, 0f, 1200f, 110f), 55f, 0xE60B1020.toInt()); Ui.center(c, hudText, 600f, 55f, 46f, Ui.INK, 1130f) } }
@@ -626,7 +628,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         "Mode: ${if (auto) "Auto, " else ""}${tier.label}",
         "Speed: $fps of ${if (periodNs < 20_000_000L) 60 else 30} fps",
         "Picture: ${W}×$H of ${full[0]}×${full[1]}" + (if (hot) ", phone is HOT" else ""),
-        "Tracking: ${tracker?.where ?: "none"}" + ((tracker as? ArTracker)?.let { ", ${it.jumps} jumps undone" } ?: (tracker as? GyroTracker)?.about() ?: ""),
+        "Tracking: ${tracker?.where ?: "none"}" + (tracker?.about() ?: ""),
         "Camera light: screen ${tracker?.takeIf { it.haveImage }?.let { gpuLight(it).toInt() } ?: "no picture"}, hands ${engine.luma.toInt()}",
         "Hands: ${engine.mode}, ${engine.ms.toInt()} ms, seen in ${engine.found} of ${engine.looked}",
         "Hand picture: ${engine.cutMs.toInt()} ms",

@@ -15,6 +15,8 @@ pip install -q grpcio-tools 2>&1 | tail -1
 for f in $(find $ANDROID_HOME/emulator -name emulator_controller.proto | head -1); do mkdir -p /tmp/g; python3 -m grpc_tools.protoc -I"$(dirname $f)" --python_out=/tmp/g --grpc_python_out=/tmp/g emulator_controller.proto; done
 PYTHONPATH=/tmp/g python3 ar-walk.py > $O/walk.txt 2>&1 & W=$!
 for i in 1 2 3 4 5 6 7 8; do sleep 3; shot 20-ar-walk$i; done; wait $W; cat $O/walk.txt
+echo "== ARCore slides away while the phone stands still, then corrects itself"
+start --ez light true --es open real,slide; for i in 1 2 3 4 5 6 7 8; do sleep 3; shot 22-slide$i; done
 echo "== own tracker: the same walk, recorded"
 adb shell pm clear $P >/dev/null; adb shell pm grant $P android.permission.CAMERA; adb shell run-as $P mkdir -p files; adb shell run-as $P touch files/rec
 start --ez noar true --es open real; sleep 24; shot 21-own-a

@@ -119,7 +119,7 @@ abstract class CanvasWin(world: World, id: String, title: String, icon: String, 
         super.refresh(dt)
     }
 
-    protected fun near(px: Float, py: Float, s: Float): Btn? {
+    protected open fun near(px: Float, py: Float, s: Float): Btn? {
         var best: Btn? = null; var bd = 1e9f
         for (b in btns) {
             val r = b.r

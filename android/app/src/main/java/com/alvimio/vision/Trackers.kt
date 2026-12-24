@@ -18,8 +18,11 @@ import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
+import com.google.ar.core.Anchor
 import com.google.ar.core.Coordinates2d
+import com.google.ar.core.Pose
 import com.google.ar.core.Session
+import com.google.ar.core.TrackingFailureReason
 import com.google.ar.core.TrackingState
 import com.google.ar.core.exceptions.NotYetAvailableException
 import java.util.concurrent.Executor
@@ -44,6 +47,10 @@ abstract class Tracker(protected val head: HeadTracker) {
     /** GL thread, every frame. */
     abstract fun frame(eye: Eye, engine: HandEngine, now: Long)
     open fun free() {}
+    /** For the report. */
+    open fun about() = ""
+    /** What to tell somebody whose windows cannot stay in place right now, or null. */
+    open val hint: String? get() = null
 
     private val rm = FloatArray(9)
     protected var rotation = Surface.ROTATION_90
@@ -81,20 +88,27 @@ fun backCamera(ctx: Context): CameraCharacteristics? = try {
     cm.cameraIdList.map { cm.getCameraCharacteristics(it) }.firstOrNull { it.get(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_BACK }
 } catch (_: Exception) { null }
 
-/** Google ARCore: knows position and rotation, so windows stay put when you walk. */
+/** Google ARCore: knows position and rotation, so windows stay put when you walk. [Place] and [Still] catch its mistakes. */
 class ArTracker(ctx: Context, head: HeadTracker, val session: Session) : Tracker(head) {
     private val tex = newOes()
     private val sensor = backCamera(ctx)?.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 90
     private var stamp = 0L
     private var align: Quat? = null
-    private val joint = Joint()
+    private val place = Place()
+    private val still = Still()
     private var fresh = true
-    private var lastP: V3? = null
-    private var lastPT = 0L
-    private var lost = false
-    var jumps = 0
-        private set
+    private var known = false // a place was found at least once
+    private var marker: Anchor? = null
+    private var lostNs = 0L
+    private var losses = 0
+    private var why = TrackingFailureReason.NONE
     private val m = FloatArray(16)
+
+    private val ex = Executors.newSingleThreadExecutor { r -> Thread(r, "still").apply { priority = Thread.NORM_PRIORITY - 1 } }
+    @Volatile private var busy = false
+    private var yBuf = ByteArray(0)
+    private var count = 0
+    @Volatile private var cost = 0f
 
     init { session.setCameraTextureName(tex); where = "AR" }
 
@@ -121,38 +135,112 @@ class ArTracker(ctx: Context, head: HeadTracker, val session: Session) : Tracker
         }
         val cam = f.camera
         val g = gyro()
-        if (cam.trackingState == TrackingState.TRACKING) {
-            val p = cam.displayOrientedPose
-            val ap = V3(p.tx(), p.ty(), p.tz()); val aq = Quat(p.qx(), p.qy(), p.qz(), p.qw())
-            if (!joint.joined) joint.join(eye.pos.copy(), eye.yaw, ap, aq)
-            else if (isNew) lastP?.let { l ->
-                // a hand close to the camera can confuse ARCore; its position then leaps and windows would rush at you
-                val step = ap - l
-                if (lost || step.len > maxOf(0.04f, 2.2f * (stamp - lastPT) / 1e9f)) { joint.absorb(step); jumps++ }
+        val tracked = cam.trackingState == TrackingState.TRACKING
+        val hands = engine.latest?.takeIf { now - it.tNs < 400_000_000L }?.hands ?: emptyList()
+        if (tracked) {
+            if (isNew || !known) {
+                var p = cam.displayOrientedPose
+                if (BuildConfig.DEBUG && slide) p = slid(p, now)
+                if (!known) { place.pos.set(eye.pos); place.begin(eye.q) }
+                val a = marker?.takeIf { it.trackingState == TrackingState.TRACKING }?.pose
+                place.frame(f.timestamp, v(p), q(p), a?.let { v(it) }, a?.let { q(it) }, g, still.says, still.sinceNs, still.goodNs, still.error, cover(hands))
+                if (!known || marker?.trackingState == TrackingState.STOPPED) mark(cam.pose)
+                known = true; lostNs = 0L
+                eye.pos.set(place.pos)
+                eye.q = place.q
+                cam.getProjectionMatrix(m, 0, Eye.NEAR, Eye.FAR)
+                System.arraycopy(m, 0, eye.proj, 0, 16)
+                if (g != null) align = eye.q * g.inv()
             }
-            if (isNew || lastP == null) { lastP = ap; lastPT = stamp }
-            lost = false
-            eye.pos.set(joint.pos(ap))
-            eye.q = joint.rot(aq)
-            cam.getProjectionMatrix(m, 0, Eye.NEAR, Eye.FAR)
-            System.arraycopy(m, 0, eye.proj, 0, 16)
-            if (g != null) align = eye.q * g.inv()
             where = "AR"
         } else {
             // dark room or covered lens: keep the last place and turn with the motion sensors
+            if (known && lostNs == 0L) { lostNs = now; losses++ }
+            why = cam.trackingFailureReason
             if (g != null) eye.q = ((align ?: Quat.ID) * g).norm()
+            place.lost(if (known) eye.q else null)
             where = "gyro"
-            if (joint.joined) lost = true
         }
         eye.update()
-        if (isNew && engine.wants(now)) try {
+        if (!isNew) return
+        // every second picture is enough to tell whether the phone stands still
+        val look = tracked && !busy && count++ % 2 == 0; val wants = engine.wants(now)
+        if (look || wants) try {
             val im = f.acquireCameraImage()
             val p = im.planes
-            engine.submit(im.width, im.height, p[0].buffer, p[0].rowStride, p[1].buffer, p[2].buffer, p[1].rowStride, p[1].pixelStride, degrees(sensor), now) { im.close() }
+            if (look) {
+                val b = p[0].buffer.duplicate(); b.rewind()
+                if (yBuf.size != b.remaining()) yBuf = ByteArray(b.remaining())
+                b.get(yBuf)
+                val n = cam.imageIntrinsics; val fl = n.focalLength; val pp = n.principalPoint
+                val w = im.width; val h = im.height; val st = p[0].rowStride; val pose = q(cam.pose); val t = f.timestamp
+                val boxes = hands.flatMap { room(it.xy) }
+                busy = true
+                ex.execute {
+                    val from = System.nanoTime()
+                    try {
+                        val s = maxOf(1, minOf(w / Still.W, h / Still.H)).toFloat(); val x0 = (w - Still.W * s) / 2; val y0 = (h - Still.H * s) / 2
+                        still.picture(yBuf, w, h, st)
+                        still.ignore(boxes.map { floatArrayOf((it[0] * w - x0) / (Still.W * s), (it[1] * h - y0) / (Still.H * s), (it[2] * w - x0) / (Still.W * s), (it[3] * h - y0) / (Still.H * s)) })
+                        still.look(pose, fl[0] / s, fl[1] / s, (pp[0] - x0) / s, (pp[1] - y0) / s, t)
+                    } catch (e: Exception) { Log.w("ArTracker", "still", e) }
+                    cost += ((System.nanoTime() - from) / 1e6f - cost) * 0.05f
+                    busy = false
+                }
+            }
+            if (wants) engine.submit(im.width, im.height, p[0].buffer, p[0].rowStride, p[1].buffer, p[2].buffer, p[1].rowStride, p[1].pixelStride, degrees(sensor), now) { im.close() } else im.close()
         } catch (_: NotYetAvailableException) {} catch (e: Exception) { Log.w("ArTracker", "image: ${e.message}") }
     }
 
-    override fun free() { android.opengl.GLES30.glDeleteTextures(1, intArrayOf(tex), 0) }
+    // debug: ARCore that slides away for two seconds and then corrects itself, as seen on a real phone
+    private var slide0 = 0L
+    private fun slid(p: Pose, now: Long): Pose {
+        if (slide0 == 0L) slide0 = now
+        val t = (now - slide0) / 1e9f - 14f
+        return if (t < 0f || t > 4f) p else Pose(floatArrayOf(p.tx() + 0.5f * minOf(t, 2f), p.ty(), p.tz() + 0.4f * minOf(t, 2f)), floatArrayOf(p.qx(), p.qy(), p.qz(), p.qw()))
+    }
+
+    /** A marker in the room that ARCore keeps in place when it corrects its map. */
+    private fun mark(at: Pose) {
+        try { marker?.detach(); marker = session.createAnchor(at); place.mark(v(at), q(at)) } catch (e: Exception) { marker = null; Log.w("ArTracker", "marker: ${e.message}") }
+    }
+
+    private fun v(p: Pose) = V3(p.tx(), p.ty(), p.tz())
+    private fun q(p: Pose) = Quat(p.qx(), p.qy(), p.qz(), p.qw())
+
+    private fun box(xy: FloatArray): FloatArray {
+        val b = floatArrayOf(1f, 1f, 0f, 0f); var i = 0
+        while (i + 1 < xy.size) { b[0] = minOf(b[0], xy[i]); b[1] = minOf(b[1], xy[i + 1]); b[2] = maxOf(b[2], xy[i]); b[3] = maxOf(b[3], xy[i + 1]); i += 2 }
+        val e = 0.12f * maxOf(b[2] - b[0], b[3] - b[1]); b[0] -= e; b[1] -= e; b[2] += e; b[3] += e
+        return b
+    }
+
+    /** The hand and the arm behind it. */
+    private fun room(xy: FloatArray): List<FloatArray> {
+        val b = box(xy)
+        val dx = xy[0] - xy[18]; val dy = xy[1] - xy[19]; val r = 0.35f * maxOf(b[2] - b[0], b[3] - b[1]) // from the middle knuckle to the wrist, and on
+        val ex = xy[0] + dx * 2f; val ey = xy[1] + dy * 2f
+        return listOf(b, floatArrayOf(minOf(xy[0], ex) - r, minOf(xy[1], ey) - r, maxOf(xy[0], ex) + r, maxOf(xy[1], ey) + r))
+    }
+
+    private fun cover(l: List<HandEngine.Found>): Float { var a = 0f; for (h in l) { val b = box(h.xy); a += (minOf(1f, b[2]) - maxOf(0f, b[0])).coerceAtLeast(0f) * (minOf(1f, b[3]) - maxOf(0f, b[1])).coerceAtLeast(0f) }; return a }
+
+    override val hint: String? get() {
+        val l = lostNs
+        if (l == 0L || System.nanoTime() - l < 1_200_000_000L) return null
+        return when (why) {
+            TrackingFailureReason.INSUFFICIENT_LIGHT -> "Too dark to keep the windows in place. Turn on a light"
+            TrackingFailureReason.EXCESSIVE_MOTION -> "Too fast. Move the phone slowly for a moment"
+            TrackingFailureReason.INSUFFICIENT_FEATURES -> "Nothing to hold on to here. Look at the floor or furniture"
+            else -> "Looking for your room. Move the phone slowly"
+        }
+    }
+
+    override fun about() = ", ${if (place.holding) "standing" else "moving"} (${still.says.name.lowercase()} %.2f, ${still.points} points, %.1f ms), slides stopped ${place.held}, put right ${place.found}, refused ${place.refused}, lost $losses times".format(still.error, cost)
+
+    override fun free() { try { marker?.detach() } catch (_: Exception) {}; ex.shutdown(); android.opengl.GLES30.glDeleteTextures(1, intArrayOf(tex), 0) }
+
+    companion object { var slide = false }
 }
 
 /** Phones without ARCore: CameraX picture and rotation only. Windows stay in their direction, walking changes nothing. */
@@ -291,7 +379,7 @@ class GyroTracker(private val ctx: Context, owner: LifecycleOwner, head: HeadTra
         } catch (e: Exception) { Log.w("GyroTracker", "room", e) }
     }
 
-    fun about() = ", ${if (room.standing) "standing" else "moving"}, ${room.spots} spots, lost ${room.restarts} times, %.0f ms%s".format(cost, if (head.hasGyro) "" else ", phone has no gyro")
+    override fun about() = ", ${if (room.standing) "standing" else "moving"}, ${room.spots} spots, lost ${room.restarts} times, %.0f ms%s".format(cost, if (head.hasGyro) "" else ", phone has no gyro")
 
     override fun free() { try { provider?.unbindAll() } catch (_: Exception) {}; ex.shutdown(); tex.free() }
 }

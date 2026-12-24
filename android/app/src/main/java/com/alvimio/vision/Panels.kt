@@ -21,6 +21,24 @@ class RingWin(world: World, private val pages: List<List<Btn>>) : CanvasWin(worl
 
     init { show(0) }
 
+    /** No gaps to miss: the middle is ✕, and around it counts the button in that direction, also a little outside the circle. */
+    override fun near(px: Float, py: Float, s: Float): Btn? {
+        val x = px - 500; val y = py - 500; val r = kotlin.math.hypot(x, y)
+        if (r < 150f) return btns.lastOrNull()
+        if (r < 190f || r > 720f) return null
+        return btns.dropLast(1).maxByOrNull { val a = it.r.centerX() - 500; val b = it.r.centerY() - 500; (a * x + b * y) / kotlin.math.hypot(a, b) }
+    }
+
+    override fun hit(o: V3, d: V3): Hit? {
+        super.hit(o, d)?.let { return it }
+        val den = d dot b.n
+        if (kotlin.math.abs(den) < 1e-4f) return null
+        val t = ((pos - o) dot b.n) / den
+        if (t < 0.05f) return null
+        val p = o + d * t; val rel = p - pos; val x = rel dot b.r; val y = rel dot b.u
+        return if (kotlin.math.hypot(x, y) < w * 0.72f) Hit(this, Zone.CONTENT, x, y, t, p) else null
+    }
+
     fun show(p: Int) { page = p; btns = pages[p]; hov.fill(null); downOn.fill(null); dirty = true }
 
     override fun paint(c: Canvas) {

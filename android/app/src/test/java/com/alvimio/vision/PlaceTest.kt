@@ -1,0 +1,84 @@
+package com.alvimio.vision
+
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.util.Random
+import kotlin.math.*
+
+/** ARCore that drifts, leaps and gets lost in a drawn room: the window must stay where it is. */
+class PlaceTest {
+    private fun hash(x: Int, y: Int, s: Int): Float { var h = x * 374761393 + y * 668265263 + s * 1442695041; h = (h xor (h ushr 13)) * 1274126177; return ((h xor (h ushr 16)) and 0xffff) / 65535f }
+    private fun noise(x: Float, y: Float, s: Int): Float { val i = floor(x).toInt(); val j = floor(y).toInt(); val f = x - i; val g = y - j; val a = f * f * (3 - 2 * f); val b = g * g * (3 - 2 * g); return (hash(i, j, s) * (1 - a) + hash(i + 1, j, s) * a) * (1 - b) + (hash(i, j + 1, s) * (1 - a) + hash(i + 1, j + 1, s) * a) * b }
+    /** Tiles with thin dark lines on the floor, plain walls with a few things on them. */
+    private fun look(k: Int, a: Float, b: Float): Float {
+        if (k == 2) { val u = a / .6f; val v = b / .6f; val l = min(abs(u - round(u)), abs(v - round(v))); return 150 + 14 * noise(a * 3, b * 3, 9) - (if (l < .012f) 45f else 0f) }
+        val big = noise(a * 1.1f, b * 1.1f, k * 7); return 125 + (if (big > .55f) 110 * (noise(a * 7, b * 7, k * 7 + 1) - .5f) else 4 * noise(a * 7, b * 7, 3))
+    }
+    private val tx = .62f; private val ty = .465f
+    private fun render(c: V3, q: Quat, out: ByteArray, rnd: Random, hand: FloatArray?) {
+        for (j in 0 until 120) for (i in 0 until 160) {
+            val d = q.rot(V3((i + .5f - 80) / 80f * tx, -(j + .5f - 60) / 60f * ty, -1f)); var t = 1e9f; var k = 0
+            fun hit(n: Float, o: Float, lo: Float, hi: Float, w: Int) { val l = if (n > 0) (hi - o) / n else if (n < 0) (lo - o) / n else 1e9f; if (l < t) { t = l; k = w } }
+            hit(d.x, c.x, -2.2f, 2.2f, 1); hit(d.y, c.y, -1.4f, 1.3f, 2); hit(d.z, c.z, -2.6f, 2.6f, 3)
+            val p = c + d * t; var v = when (k) { 1 -> look(1, p.z, p.y); 2 -> look(2, p.x, p.z); else -> look(3, p.x, p.y) }
+            if (hand != null) { val hx = (i - hand[0]) / 22; val hy = (j - hand[1]) / 27; if (hx * hx + hy * hy < 1) v = 150 + 40 * noise(hx * 4, hy * 4, 77) }
+            out[j * 160 + i] = (v + rnd.nextGaussian().toFloat() * 2f).coerceIn(0f, 255f).toInt().toByte()
+        }
+    }
+
+    private class Out(val most: Float, val end: Float, val held: Float)
+
+    /** [ar]: what ARCore says instead of the true place. [mark]: ARCore's correction of its marker. Returns metres that the window is off. */
+    private fun run(sec: Float, at: (Float) -> V3, dir: (Float) -> Quat, ar: (Float, V3) -> V3, seen: (Float) -> Boolean = { true }, hand: Boolean = false, from: Float = 0f): Out {
+        val rnd = Random(3); val b = ByteArray(160 * 120); val s = Still(); val k = Place(); var most = 0f; var e = 0f; var held = 0; var n = 0
+        for (f in 0 until (sec * 30).toInt()) {
+            val t = f / 30f; val p = at(t); val q = dir(t); val ns = (f + 1) * 33_333_333L
+            val h = if (hand) floatArrayOf(80 + 45 * sin(t * 2.2f), 65 + 20 * cos(t * 1.7f)) else null
+            if (f % 2 == 0) {
+                render(p, q, b, rnd, h); s.picture(b, 160, 120, 160)
+                s.ignore(if (h == null) emptyList() else listOf(floatArrayOf((h[0] - 23) / 160, (h[1] - 28) / 120, (h[0] + 23) / 160, (h[1] + 28) / 120)))
+                val g = (Quat.axis(V3(.3f, 1f, .1f), .0006f * t + .001f * sin(t * 5)) * q).norm()
+                s.look(g, 80 / tx, 60 / ty, 80f, 60f, ns)
+            }
+            if (!seen(t)) { k.lost(q); continue }
+            k.frame(ns, ar(t, p), q, V3(), Quat.ID, q, s.says, s.sinceNs, s.goodNs, s.error, if (hand) .15f else 0f)
+            if (f == 0) k.mark(V3(), Quat.ID)
+            if (t > from) { e = (k.pos - p).len; most = max(most, e); n++; if (k.holding) held++ }
+        }
+        return Out(most, e, held.toFloat() / max(1, n))
+    }
+    private fun up(t: Float, a: Float, b: Float): Float { val k = ((t - a) / (b - a)).coerceIn(0f, 1f); return k * k * (3 - 2 * k) }
+    private val shake = { t: Float -> Quat.axis(V3(1f, 0f, 0f), -.45f) * Quat.axis(V3(0f, 1f, 0f), .02f * sin(t * 1.3f)) }
+
+    @Test fun slidingAwayWhileStandingIsStopped() {
+        for (h in listOf(false, true)) {
+            val o = run(6f, { t -> V3(.002f * sin(t * 2), 0f, 0f) }, shake, { t, p -> p + V3(.1f, .1f, .9f) * max(0f, t - 1.5f) * .6f }, hand = h)
+            assertTrue("hand=$h off by ${o.most}, held ${o.held}", o.most < .05f)
+        }
+    }
+    @Test fun comesBackAfterACorrection() { // slides away, then ARCore corrects itself at once
+        val o = run(6f, { V3() }, shake, { t, p -> if (t in 1.5f..3.5f) p + V3(0f, 0f, .8f) * (t - 1.5f) else p })
+        assertTrue("off by ${o.most} ${o.end}", o.most < .06f && o.end < .02f)
+    }
+    @Test fun aRealWalkIsFollowed() {
+        val w = { t: Float -> V3(.7f * (up(t, 1f, 2.6f) - up(t, 3.4f, 5f)), 0f, -.9f * (up(t, 1.4f, 3f) - up(t, 3.6f, 5.4f))) }
+        val o = run(7f, w, { t -> Quat.axis(V3(0f, 1f, 0f), .5f * up(t, 1f, 3f)) * shake(t) }, { _, p -> p })
+        assertTrue("off by ${o.most} ${o.end} held ${o.held}", o.most < .06f && o.end < .02f)
+    }
+    @Test fun lostWhileWalkingThenFound() { // the camera sees nothing for a second while you walk a metre
+        val o = run(6f, { t -> V3(up(t, 1.5f, 3f), 0f, 0f) }, shake, { _, p -> p }, seen = { it !in 1.6f..2.8f }, from = 4f)
+        assertTrue("off by ${o.most}", o.most < .03f)
+    }
+    @Test fun wrongWhileWalkingThenCorrected() { // the old mistake: the correction was thrown away
+        val o = run(7f, { t -> V3(up(t, 1f, 3f), 0f, 0f) }, shake, { t, p -> if (t in 1f..3.2f) p + V3(0f, .2f, 1.2f) * up(t, 1f, 3f) else p }, from = 4f)
+        assertTrue("off by ${o.most}", o.most < .03f)
+    }
+    @Test fun aLeapBecauseOfAHandDoesNotCount() {
+        val o = run(6f, { V3() }, shake, { t, p -> if (t > 2.5f) p + V3(.3f, 0f, -.5f) else p }, hand = true)
+        assertTrue("off by ${o.most}", o.most < .05f)
+    }
+    @Test fun slowSwayingAddsNothing() {
+        val o = run(12f, { t -> V3(.03f * sin(t * 1.1f), .01f * sin(t * .7f), .03f * sin(t * .8f)) }, shake, { _, p -> p })
+        assertTrue("off by ${o.most}", o.most < .05f)
+    }
+}

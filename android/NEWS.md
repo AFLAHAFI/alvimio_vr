@@ -1,3 +1,10 @@
+**New in 2.4.6**
+
+- Windows and the round menu no longer slide away by themselves. When ARCore loses its place (plain walls, shiny floors, a hand near the camera), the app checks the camera picture and holds everything still.
+- After ARCore finds the room again, windows go back to where you left them. Before, they stayed in the wrong place.
+- The round menu is easier to hit: no gaps between the buttons, and a pinch just outside the circle counts too.
+- When the room is too dark or too plain to follow, the app says so.
+
 **New in 2.4**
 
 - Your hand is cut cleanly from the camera picture. No white edge or second hand around it.
