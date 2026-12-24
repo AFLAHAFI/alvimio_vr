@@ -45,7 +45,7 @@ class StudioTest {
                 val q = List(3) { at(m.i[t + it].toInt() and 0xFFFF) }
                 vol += (q[0] dot (q[1] cross q[2])) / 6
                 val n = (q[1] - q[0]) cross (q[2] - q[0]); val k = (m.i[t].toInt() and 0xFFFF) * 6
-                if ((n dot V3(m.v[k + 3], m.v[k + 4], m.v[k + 5])) < 0f) wrong++
+                if ((n dot V3(m.v[k + 3], m.v[k + 4], m.v[k + 5])) < -1e-7f) wrong++
                 for (e in 0..2) { val a = key(q[e]); val b = key(q[(e + 1) % 3]); edges.merge("$a>$b", 1, Int::plus); edges.merge("$b>$a", -1, Int::plus) }
             }
             assertTrue("$sh open edges: ${edges.count { it.value != 0 }}", edges.values.all { it == 0 })

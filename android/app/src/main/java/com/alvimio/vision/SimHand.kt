@@ -7,7 +7,7 @@ import kotlin.random.Random
  * Used by the computer tests and by the debug demo, never in normal use.
  */
 class SimHand(seed: Int = 1) {
-    enum class Pose { OPEN, PINCH, POINT, FIST, RELAX }
+    enum class Pose { OPEN, PINCH, POINT, FIST, RELAX, HALF, BEND }
 
     private val rnd = Random(seed)
     var noise = 0f
@@ -55,6 +55,10 @@ class SimHand(seed: Int = 1) {
                 set(3, -.056f, -.076f, -.018f); set(4, -.052f, -.1f, -.034f)
             }
             Pose.POINT -> { curl(9); curl(13); curl(17); set(3, -.045f, -.06f, -.02f); set(4, -.03f, -.075f, -.03f) }
+            // fingers only a little apart, as between two quick pinches
+            Pose.HALF -> { set(6, -.032f, -.128f, -.02f); set(7, -.044f, -.132f, -.036f); set(8, -.056f, -.126f, -.038f); set(3, -.056f, -.076f, -.018f); set(4, -.056f, -.09f, -.03f) }
+            // the pointing finger bent forward, away from the camera
+            Pose.BEND -> { curl(9); curl(13); curl(17); set(3, -.045f, -.06f, -.02f); set(4, -.03f, -.075f, -.03f); set(6, -.027f, -.1f, .03f); set(7, -.028f, -.1f, .055f); set(8, -.028f, -.095f, .075f) }
             Pose.FIST -> { curl(5); curl(9); curl(13); curl(17); set(3, -.04f, -.06f, -.03f); set(4, .015f, -.055f, -.045f) }
             Pose.RELAX -> { curl(17); set(8, -.05f, -.15f, -.03f); set(4, -.075f, -.085f, -.02f); set(16, .022f, -.12f, -.04f) }
         }

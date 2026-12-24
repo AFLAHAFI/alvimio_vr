@@ -25,7 +25,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 class HandEngine(private val ctx: Context, private val status: (String) -> Unit) {
 
     /** Points are in the camera's own picture, 0..1. */
-    class Found(val xy: FloatArray, val world: FloatArray)
+    class Found(val xy: FloatArray, val world: FloatArray, val cut: Cut? = null)
     class Result(val hands: List<Found>, val tNs: Long, val ms: Float)
 
     @Volatile var latest: Result? = null
@@ -43,6 +43,9 @@ class HandEngine(private val ctx: Context, private val status: (String) -> Unit)
     @Volatile var found = 0
         private set
     @Volatile var ms = 0f
+        private set
+    /** Time for cutting the hand out of the picture. */
+    @Volatile var cutMs = 0f
         private set
     @Volatile var mode = "…"
         private set
@@ -67,6 +70,10 @@ class HandEngine(private val ctx: Context, private val status: (String) -> Unit)
     private var twoUntil = 0L
     private val yuv = Yuv()
     private var bmp: Bitmap? = null
+    private val cutout = Cutout()
+    // a cut is used again only after several more pictures, when the screen has long taken its own copy
+    private val cuts by lazy { Array(8) { Cut() } }
+    private var cutN = 0
 
     init {
         hd.post {
@@ -81,7 +88,7 @@ class HandEngine(private val ctx: Context, private val status: (String) -> Unit)
         HandLandmarker.HandLandmarkerOptions.builder()
             .setBaseOptions(BaseOptions.builder().setModelAssetPath("hand_landmarker.task").setDelegate(d).build())
             .setRunningMode(RunningMode.VIDEO).setNumHands(n)
-            .setMinHandDetectionConfidence(0.5f).setMinHandPresenceConfidence(0.5f).setMinTrackingConfidence(0.5f)
+            .setMinHandDetectionConfidence(0.4f).setMinHandPresenceConfidence(0.3f).setMinTrackingConfidence(0.3f)
             .build())
 
     private fun open(d: Delegate): Boolean = try {
@@ -130,10 +137,11 @@ class HandEngine(private val ctx: Context, private val status: (String) -> Unit)
             if (lm[i].size < 21 || i >= wl.size || wl[i].size < 21) continue
             val xy = FloatArray(42); val w = FloatArray(63)
             for (k in 0..20) {
+                up[2 * k] = lm[i][k].x(); up[2 * k + 1] = lm[i][k].y()
                 Yuv.back(lm[i][k].x(), lm[i][k].y(), rot, xy, 2 * k)
                 w[3 * k] = wl[i][k].x(); w[3 * k + 1] = wl[i][k].y(); w[3 * k + 2] = wl[i][k].z()
             }
-            out.add(Found(xy, w))
+            out.add(Found(xy, w, cut(w, rot)))
         }
         if (useTwo) { lastProbe = now; if (out.size == 2) twoUntil = now + 1_300_000_000L }
         looked++; errors = 0
@@ -144,6 +152,16 @@ class HandEngine(private val ctx: Context, private val status: (String) -> Unit)
         ms += (took - ms) * 0.1f
         latest = Result(out, now, took)
         if (!decided && !useTwo && out.isNotEmpty()) judge(took)
+    }
+
+    private val up = FloatArray(42)
+    private fun cut(world: FloatArray, rot: Int, pic: IntArray = yuv.out, w: Int = yuv.w, h: Int = yuv.h): Cut? {
+        val t = System.nanoTime()
+        val c = cutout.make(pic, w, h, up, Cutout.palm(up, world, w, h), cuts[cutN]) ?: return null
+        cutN = (cutN + 1) % cuts.size
+        for (i in 0..3) Yuv.back((c.x + (i and 1) * c.w).toFloat() / c.picW, (c.y + (i shr 1) * c.h).toFloat() / c.picH, rot, c.corner, 2 * i)
+        cutMs += ((System.nanoTime() - t) / 1e6f - cutMs) * 0.1f
+        return c
     }
 
     /** Changes between GPU and CPU when one of them does not work. */
@@ -174,11 +192,17 @@ class HandEngine(private val ctx: Context, private val status: (String) -> Unit)
     /** What was measured, for the report. */
     fun tried(): String = avg.entries.toList().joinToString(", ") { "${it.key.name} ${it.value.toInt()} ms" }
 
-    /** Debug: looks at one photo. */
+    /** Debug: looks at one photo, not wider than 640 and not higher than 480. */
     fun testPhoto(p: Bitmap, f: (Result) -> Unit) = hd.post {
+        val b = p.copy(Bitmap.Config.ARGB_8888, false)
+        val pic = IntArray(b.width * b.height).also { b.copyPixelsToBuffer(IntBuffer.wrap(it)) }
         val t0 = System.nanoTime(); val l = build(delegate, 2)
-        val r = l.detectForVideo(BitmapImageBuilder(p.copy(Bitmap.Config.ARGB_8888, false)).build(), 1); l.close()
-        f(Result(r.landmarks().mapIndexed { i, a -> Found(FloatArray(42) { if (it % 2 == 0) a[it / 2].x() else a[it / 2].y() }, FloatArray(63) { val q = r.worldLandmarks()[i][it / 3]; when (it % 3) { 0 -> q.x(); 1 -> q.y(); else -> q.z() } }) }, t0, (System.nanoTime() - t0) / 1e6f))
+        val r = l.detectForVideo(BitmapImageBuilder(b).build(), 1); l.close()
+        f(Result(r.landmarks().mapIndexed { i, a ->
+            for (k in 0..20) { up[2 * k] = a[k].x(); up[2 * k + 1] = a[k].y() }
+            val w = FloatArray(63) { val q = r.worldLandmarks()[i][it / 3]; when (it % 3) { 0 -> q.x(); 1 -> q.y(); else -> q.z() } }
+            Found(up.copyOf(), w, cut(w, 0, pic, b.width, b.height))
+        }, t0, (System.nanoTime() - t0) / 1e6f))
     }
 
     fun close() { hd.post { shut() }; thread.quitSafely() }

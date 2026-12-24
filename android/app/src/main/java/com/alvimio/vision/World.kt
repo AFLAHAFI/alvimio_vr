@@ -32,7 +32,9 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
     private val all = ArrayList<GlWin>()
     override val wins: List<Win> get() = all
     private var ring: RingWin? = null
-    override val modal: Win? get() = ring
+    /** While the balloon game runs, only its own window reacts. */
+    override val modal: Win? get() = ring ?: if (game.running) all.firstOrNull { it is GameWin && !it.closing } else null
+    val game = Balloons()
     val studio = Studio({ eye }, { toast(it) })
     override val air: AirTool get() = studio
     private val prefs = act.getSharedPreferences("vision", Context.MODE_PRIVATE)
@@ -89,7 +91,8 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
     // ------------------------------------------------------------------ GL setup
 
     private lateinit var pBg: Prog; private lateinit var pWin: Prog; private lateinit var pFrame: Prog; private lateinit var pCap: Prog
-    private lateinit var pCur: Prog; private lateinit var pObj: Prog; private lateinit var pStar: Prog; private lateinit var pSky: Prog
+    private lateinit var pCur: Prog; private lateinit var pObj: Prog; private lateinit var pStar: Prog; private lateinit var pSky: Prog; private lateinit var pHand: Prog
+    private var hp = emptyArray<HandPic>()
     private var quad = 0
     private var stars = 0
     private val capBuf = floats(2 * Hand.BONES.size / 2 * 6 * 7)
@@ -107,6 +110,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
     override fun onSurfaceCreated(g: GL10?, c: EGLConfig?) {
         pBg = Prog(Shaders.BG_V, Shaders.BG_F); pWin = Prog(Shaders.WIN_V, Shaders.WIN_F); pFrame = Prog(Shaders.FRAME_V, Shaders.FRAME_F); pCap = Prog(Shaders.CAP_V, Shaders.CAP_F)
         pCur = Prog(Shaders.CUR_V, Shaders.CUR_F); pObj = Prog(Shaders.OBJ_V, Shaders.OBJ_F); pStar = Prog(Shaders.STAR_V, Shaders.STAR_F); pSky = Prog(Shaders.SKY_V, Shaders.SKY_F)
+        pHand = Prog(Shaders.HAND_V, Shaders.HAND_F); hp = Array(2) { HandPic() }
         val b = IntArray(3); GLES30.glGenBuffers(3, b, 0); quad = b[0]; stars = b[1]; capVbo = b[2]
         GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, quad)
         GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, 32, floats(floatArrayOf(-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f)), GLES30.GL_STATIC_DRAW)
@@ -235,7 +239,9 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
     private fun screen(f: HandEngine.Found, t: Tracker): RawHand {
         val x = FloatArray(21); val y = FloatArray(21)
         for (i in 0..20) { val a = f.xy[2 * i]; val b = f.xy[2 * i + 1]; x[i] = t.i0[0] * a + t.i0[1] * b + t.i0[2]; y[i] = t.i1[0] * a + t.i1[1] * b + t.i1[2] }
-        return RawHand(x, y, f.world)
+        val c = f.cut
+        if (c != null) for (i in 0..3) { val a = c.corner[2 * i]; val b = c.corner[2 * i + 1]; c.corner[2 * i] = t.i0[0] * a + t.i0[1] * b + t.i0[2]; c.corner[2 * i + 1] = t.i1[0] * a + t.i1[1] * b + t.i1[2] }
+        return RawHand(x, y, f.world, c)
     }
 
     private fun step(dt: Float, now: Long) {
@@ -247,6 +253,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
             r.step(dt, eye.pos); r.refresh(dt)
             if (now > ringUntil && inter.pointers.none { it.on && it.hit != null }) closeRing()
         }
+        play(dt)
         var i = 0
         while (i < all.size) {
             val w = all[i]
@@ -267,6 +274,35 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         if (dirtyLayoutAt != 0L && now > dirtyLayoutAt) { dirtyLayoutAt = 0L; persist() }
     }
 
+    private val tips = ArrayList<Float>()
+    private fun play(dt: Float) {
+        if (!game.running && game.bits.isEmpty()) return
+        val was = game.running
+        tips.clear()
+        for (h in hands.hands) if (h.valid) for (k in TIPS) if (k == 8 || h.open) { tips.add(h.x[k]); tips.add(h.y[k]) }
+        inter.pointers[2].let { if (it.on && it.down) { tips.add(it.nx); tips.add(it.ny) } }
+        for (p in game.step(dt, eye, tips)) {
+            haptic(if (p.kind == Balloons.Kind.BOMB) 70 else 14); act.pop(p.kind.ordinal, game.row)
+            if (p.points != 1) say((if (p.points > 0) "+" else "−") + abs(p.points), 700)
+        }
+        if (was && !game.running) (all.firstOrNull { it is GameWin } as GameWin?)?.over()
+    }
+
+    fun openGame() {
+        val o = all.firstOrNull { it is GameWin && !it.closing }
+        if (o != null) { show(o); return }
+        val w = GameWin(this, game)
+        w.place(face(eye.yaw, asin(eye.f.y.coerceIn(-1f, 1f)).coerceIn(-0.2f, 0.2f), 1.3f), eye.pos, true)
+        all.add(w)
+    }
+
+    /** The score moves up out of the way, or back in front of you. */
+    fun gameBoard(w: GlWin, up: Boolean) = w.place(face(eye.yaw, if (up) 0.33f else 0.04f, if (up) 1.5f else 1.3f), eye.pos)
+
+    var best: Int
+        get() = prefs.getInt("balloons", 0)
+        set(v) { prefs.edit().putInt("balloons", v).apply() }
+
     // ------------------------------------------------------------------ drawing
 
     private fun draw(now: Long) {
@@ -275,7 +311,10 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT or GLES30.GL_DEPTH_BUFFER_BIT)
         val t = tracker ?: return
         if (!t.haveImage) return
-        buildCaps()
+        capN = 0
+        val fake = demo?.pictures == false
+        if (lines || fake) buildCaps()
+        for (h in hands.hands) h.cut?.let { if (h.valid) { val p = hp[h.id]; p.load(it, h.seenNs); h.carry(it.corner, p.corner) } }
         if (box) {
             view(t, now, 0, W / 2, 2f / BOX, 1f / BOX, -EYE_GAP / 2)
             view(t, now, W / 2, W / 2, 2f / BOX, 1f / BOX, EYE_GAP / 2)
@@ -301,15 +340,19 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         GLES30.glEnable(GLES30.GL_BLEND); GLES30.glBlendFuncSeparate(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA, GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA)
         if (roomA > 0.005f) space(sx, sy)
 
-        // 2. studio shapes
+        // 2. shapes, except those that are nearer than your hand
         GLES30.glEnable(GLES30.GL_DEPTH_TEST); GLES30.glDepthFunc(GLES30.GL_LEQUAL)
-        shapes()
+        var reach = 0f
+        for (h in hands.hands) if (h.valid) reach = if (reach == 0f) h.z - 0.03f else min(reach, h.z - 0.03f)
+        shapes(reach, false)
 
         // 3. windows, far ones first
-        val order = all.filter { it.appear > 0.01f }.sortedByDescending { (it.pos - eye.pos).len }
+        val order = all.filter { it.appear > 0.01f && (!game.running || it is GameWin) }.sortedByDescending { (it.pos - eye.pos).len }
         for (o in order) window(o)
 
         // 4. your real hand in front of the windows; the menu stays on top so no icon hides behind your fingers
+        realHand(t, sx, sy)
+        shapes(reach, true)
         if (capN > 0) hand(t, sx, sy)
         ring?.let { GLES30.glDisable(GLES30.GL_DEPTH_TEST); window(it) }
 
@@ -391,16 +434,27 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
 
     private fun mesh(m: Mesh) = meshes.getOrPut(m) { GlMesh(m) }
 
-    private fun shapes() {
-        if (studio.objs.isEmpty() && !studio.active) return
+    /** Draws the shapes that are nearer than [reach], or all the others. */
+    private fun shapes(reach: Float, near: Boolean) {
+        val toys = !near && (game.running || game.bits.isNotEmpty())
+        if ((studio.objs.isEmpty() && !studio.active && !toys) || (near && reach == 0f)) return
         GLES30.glDisable(GLES30.GL_BLEND)
         pObj.use(); pObj.m4("uVP", vp); pObj.f("uE", eye.pos.x, eye.pos.y, eye.pos.z)
-        for (o in studio.objs) shape(o.mesh ?: Shapes.of(o.shape), o.q, o.pos, o.s, o.color, if (o === studio.hover) 1f else 0f)
+        for (o in studio.objs) if ((((o.pos - eye.pos) dot eye.f) < reach) == near) shape(o.mesh ?: Shapes.of(o.shape), o.q, o.pos, o.s, o.color, if (o === studio.hover) 1f else 0f)
+        if (toys) {
+            for (o in game.list) {
+                val k = o.size * min(1f, 0.3f + o.age * 3f)
+                val q = Quat.axis(V3(sin(o.wave), 0f, cos(o.wave)), 0.12f * sin(o.age * 1.7f + o.wave))
+                shape(if (o.kind == Balloons.Kind.BOMB) Models.bomb else if (o.kind == Balloons.Kind.GOLD) Shapes.star else Models.balloon, if (o.kind == Balloons.Kind.BOMB) Quat.axis(UP, atan2(eye.pos.x - o.pos.x, eye.pos.z - o.pos.z)) else if (o.kind == Balloons.Kind.GOLD) Quat.axis(UP, o.age * 2.4f) else q, o.pos, V3(k, k, k), o.color, 0f)
+                if (o.kind == Balloons.Kind.NORMAL) shape(Models.string, q, o.pos + q.rot(V3(0f, -k * 0.98f, 0f)), V3(k, k, k), 0xFFE8EDF5.toInt(), 0f)
+            }
+            for (o in game.bits) { val k = o.size * (1f - o.age / 0.55f).coerceAtLeast(0.05f); shape(Shapes.bead, Quat.ID, o.pos, V3(k, k, k), o.color, 1f) }
+        }
         val b = studio.brush
-        if (studio.active && b != null && studio.tool != Tool.HAND) { val r = if (studio.tool == Tool.PEN) studio.penR * 2 else 0.014f; shape(Shapes.sphere, Quat.ID, b, V3(r, r, r), if (studio.tool == Tool.ERASE) 0xFFFF4D4D.toInt() else studio.color, 1f) }
+        if (!near && studio.active && b != null && studio.tool != Tool.HAND) { val r = if (studio.tool == Tool.PEN) studio.penR * 2 else 0.014f; shape(Shapes.sphere, Quat.ID, b, V3(r, r, r), if (studio.tool == Tool.ERASE) 0xFFFF4D4D.toInt() else studio.color, 1f) }
         GLES30.glEnable(GLES30.GL_BLEND)
-        if (meshes.size > studio.objs.size + 20) { // free old line meshes
-            val live = studio.objs.mapNotNull { it.mesh } + Shape.values().map { Shapes.of(it) }
+        if (meshes.size > studio.objs.size + 34) { // free old line meshes
+            val live = studio.objs.mapNotNull { it.mesh } + Shape.values().map { Shapes.of(it) } + listOf(Models.balloon, Models.bomb, Models.string, Shapes.bead)
             val it = meshes.entries.iterator()
             while (it.hasNext()) { val e = it.next(); if (live.none { l -> l === e.key }) { e.value.free(); it.remove() } }
         }
@@ -410,6 +464,29 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         M4.model(mdl, q, p, s)
         pObj.m4("uM", mdl); pObj.f("uInv", 1f / (s.x * s.x), 1f / (s.y * s.y), 1f / (s.z * s.z)); pObj.color("uC", c); pObj.f("uHi", hi)
         mesh(m).draw()
+    }
+
+    /**
+     * Your real hand, but only where something covers the camera picture: everywhere else you see it anyway.
+     * Windows and shapes left their mark in the depth buffer, so the test is "is anything nearer than the far wall".
+     */
+    private fun realHand(t: Tracker, sx: Float, sy: Float) {
+        if (hands.hands.none { it.valid && it.cut != null && it.fade > 0f }) return
+        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0)
+        GLES30.glDisableVertexAttribArray(0); GLES30.glDisableVertexAttribArray(1)
+        GLES30.glDepthMask(false)
+        GLES30.glDepthFunc(if (roomA > 0.02f) GLES30.GL_ALWAYS else GLES30.GL_GREATER)
+        pHand.use(); t.bind(); pHand.i("t", 0); pHand.i("c", 1); pHand.i("e", 2); pHand.m4("uT", t.texM); pHand.f("uA0", t.a0[0], t.a0[1], t.a0[2]); pHand.f("uA1", t.a1[0], t.a1[1], t.a1[2])
+        pHand.f("uS", sx, sy); pHand.f("uDim", dimA); pHand.f("uZ", 0.9995f); pHand.f("uPx", 1.2f / Cut.MAX_W, 1.2f / Cut.MAX_H)
+        for (h in hands.hands) {
+            if (!h.valid || h.cut == null || h.fade <= 0f) continue
+            val p = hp[h.id]; val c = p.corner
+            p.bind(); GLES30.glUniform4fv(pHand.u("uP[0]"), 2, c, 0); pHand.f("uK", p.kx, p.ky, p.gx, p.gy); pHand.f("uA", h.fade)
+            pHand.f("uLive", if (demo == null) ((h.rest - 0.5f) * 2f).coerceIn(0f, 1f) else 0f)
+            GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
+        }
+        GLES30.glDepthFunc(GLES30.GL_LEQUAL)
+        GLES30.glDepthMask(true)
     }
 
     /** Sticks along the bones of both hands, in screen space, at the real depth of the hand. */
@@ -456,8 +533,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         GLES30.glVertexAttribPointer(1, 3, GLES30.GL_FLOAT, false, 28, 16)
         GLES30.glDepthMask(false)
         pCap.use(); t.bind(); pCap.i("t", 0); pCap.m4("uT", t.texM); pCap.f("uA0", t.a0[0], t.a0[1], t.a0[2]); pCap.f("uA1", t.a1[0], t.a1[1], t.a1[2]); pCap.f("uS", sx, sy); pCap.f("uDim", dimA)
-        if (demo == null) { pCap.f("uCam", 1f); pCap.f("uSoft", 0.3f); pCap.color("uC", 0, 1f) } else { pCap.f("uCam", 0f); pCap.f("uSoft", 0.3f); pCap.color("uC", 0xFFD9A98A.toInt(), 1f) }
-        GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, capN)
+        if (demo?.pictures == false) { pCap.f("uCam", 0f); pCap.f("uSoft", 0.3f); pCap.color("uC", 0xFFD9A98A.toInt(), 1f); GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, capN) }
         if (lines) { pCap.f("uCam", 0f); pCap.f("uSoft", 0.85f); pCap.color("uC", ACCENT, 0.35f); GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, capN) }
         GLES30.glDisableVertexAttribArray(1)
         GLES30.glDepthMask(true)
@@ -549,6 +625,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         "Tracking: ${tracker?.where ?: "none"}" + ((tracker as? ArTracker)?.let { ", ${it.jumps} jumps undone" } ?: (tracker as? GyroTracker)?.about() ?: ""),
         "Camera light: screen ${tracker?.takeIf { it.haveImage }?.let { gpuLight(it).toInt() } ?: "no picture"}, hands ${engine.luma.toInt()}",
         "Hands: ${engine.mode}, ${engine.ms.toInt()} ms, seen in ${engine.found} of ${engine.looked}",
+        "Hand picture: ${engine.cutMs.toInt()} ms",
         "Hand test: ${engine.tried().ifEmpty { "not finished" }}",
         "Graphics: ${GLES30.glGetString(GLES30.GL_RENDERER)}",
         "Windows: ${all.size}").joinToString("\n")
@@ -580,14 +657,16 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
                 at(4000) { p().test("Settings") }; at(10000) { p().press(2, 400f, 410f) }; at(10080) { p().release(2, 400f, 410f, false) }
                 at(14000) { openKeyboard(p()) }; at(14500) { (all.first { it is KeyboardWin } as KeyboardWin).play("w i f i") }
             }
+            "game" -> { openGame(); (all.first { it is GameWin } as GameWin).begin() }
             "lite" -> main.postDelayed({ gl { setTier(Tier.LITE) } }, 5000) // changes the mode while running
             "report" -> main.postDelayed({ act.showReport() }, 6000)
-            "models" -> { for ((i, t) in listOf(Tool.STAR, Tool.HEART, Tool.GEM, Tool.VASE, Tool.TREE, Tool.ROCKET).withIndex()) { studio.tool = t; studio.color = StudioWin.COLORS[intArrayOf(6, 4, 0, 5, 7, 8)[i]]
-                val p = face(eye.yaw + 0.45f - i * 0.2f, 0.2f, 0.9f); studio.press(0, p, eye.pos, V3(0f, 1f, 0f)); studio.move(0, p + eye.r * 0.16f - eye.u * 0.16f); studio.release(0) }; studio.tool = Tool.HAND }
+            "models", "models2" -> { val l = Shape.values().filter { it >= Shape.STAR }.let { m -> if (o == "models") m.take(8) else m.drop(8) }
+                for ((i, t) in l.withIndex()) { studio.tool = Tool.valueOf(t.name); studio.color = Models.usual(t)!!
+                    val p = face(eye.yaw + 0.42f - (i % 4) * 0.28f, if (i < 4) 0.34f else 0.06f, 0.85f); studio.press(0, p, eye.pos, V3(0f, 1f, 0f)); studio.move(0, p + eye.r * 0.17f - eye.u * 0.17f); studio.release(0) }; studio.tool = Tool.HAND }
             "shapes" -> { studio.tool = Tool.CUBE; for ((i, t) in listOf(Tool.CUBE, Tool.SPHERE, Tool.CYLINDER, Tool.CONE, Tool.RING, Tool.PEN).withIndex()) { studio.tool = t; studio.color = StudioWin.COLORS[i + 1]
                 val p = face(eye.yaw + 0.5f - i * 0.2f, 0.12f, 0.9f); studio.press(0, p, eye.pos, V3(0f, 1f, 0f)); for (k in 1..12) studio.move(0, p + eye.r * (0.01f * k) - eye.u * (0.01f * k) + eye.u * (if (t == Tool.PEN) 0.03f * sin(k * 1f) else 0f)); studio.release(0) } }
         }
-        if (openFirst.isEmpty() && !prefs.getBoolean("helped", false)) { prefs.edit().putBoolean("helped", true).apply(); open(HelpWin(this)) }
+        if (openFirst.isEmpty() && !prefs.getBoolean("helped24", false)) { prefs.edit().putBoolean("helped24", true).apply(); open(HelpWin(this)) }
         main.post { act.ready(tracker?.where == "AR") }
     }
 
@@ -673,6 +752,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
     fun close(w: GlWin) {
         w.closing = true
         if (w is StudioWin) { studio.active = false; saveStudio() }
+        if (w is GameWin) game.stop()
         if (w is KeyboardWin) prefs.edit().putFloat("kbW", w.tW).apply()
         if (focused === w) focused = null
         all.forEach { if (it is KeyboardWin && it.target === w) it.target = null }
@@ -680,7 +760,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
     }
 
     private fun arrange() {
-        val l = all.filter { !it.closing && it !is KeyboardWin && it !is StudioWin }.sortedBy { val d = it.pos - eye.pos; -wrapPi(atan2(-d.x, -d.z) - eye.yaw) }
+        val l = all.filter { !it.closing && it !is KeyboardWin && it !is StudioWin && it !is GameWin }.sortedBy { val d = it.pos - eye.pos; -wrapPi(atan2(-d.x, -d.z) - eye.yaw) }
         if (l.isEmpty()) return
         val d = 1.3f
         for (w in l) w.tW = min(w.tW, if (w.h > w.w) 0.42f else 0.8f)
@@ -773,11 +853,11 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         val one = listOf(
             b("🌐", "Browser", 0xFF3D7CFF) { openWeb("browser") }, b("▶", "YouTube", 0xFFE5262B) { openWeb("youtube") }, b("💻", "Laptop", 0xFF1198B5) { openWeb("cast") },
             b("📱", "Phone", 0xFF2F9E62) { openPhone(false) }, b("🧊", "3D Studio", 0xFF8B5CFF) { openStudio() }, b("⌨", "Keyboard", 0xFF5C6680) { openKeyboard() },
-            b("▦", "Arrange", 0xFFB5642A) { arrange() }, b("🎯", "Recenter", 0xFFC43F87) { recenter() },
+            b("🎈", "Balloons", 0xFFD93A56) { openGame() }, b("🎯", "Recenter", 0xFFC43F87) { recenter() },
             b("🌌", listOf("Real room", "Dim room", "Space")[room], 0xFF3A3F8F) { setRoom((room + 1) % 3) }, b("⋯", "More", 0xFF3A4152, stay = true) { r.show(1) })
         val two = listOf(
             b("🥽", "VR box", 0xFF8B5CFF, { box }) { box = !box; toast(if (box) "VR box view on. Put the phone in the headset." else "VR box view off"); main.post { act.boxChanged(box) } },
-            b("📸", "Photo", 0xFFC43F87) { photo() }, b("✋", "Hand glow", 0xFF1198B5, { lines }) { lines = !lines; prefs.edit().putBoolean("lines", lines).apply() },
+            b("📸", "Photo", 0xFFC43F87) { photo() }, b("▦", "Arrange", 0xFFB5642A) { arrange() }, b("✋", "Hand glow", 0xFF1198B5, { lines }) { lines = !lines; prefs.edit().putBoolean("lines", lines).apply() },
             b("⚡", "Mode: " + (if (auto) "Auto" else tier.label), 0xFF2F9E62) { nextMode() },
             b("📋", "Report", 0xFF3D7CFF) { main.post { act.showReport() } },
             b("⬇", "Update", 0xFFB5862A) { main.post { act.updateApp() } }, b("👋", "Help", 0xFF5C6680) { if (all.none { it is HelpWin && !it.closing }) open(HelpWin(this), 1.1f) },
@@ -847,6 +927,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
     companion object {
         const val ASSETS = "https://appassets.androidplatform.net/assets/"
         private const val STARS = 1400
+        private val TIPS = intArrayOf(8, 4, 12)
         private const val BOX = 1.25f
         private const val EYE_GAP = 0.034f
     }

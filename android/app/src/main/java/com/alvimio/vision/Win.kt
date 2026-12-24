@@ -32,14 +32,14 @@ abstract class Win(val id: String, var title: String, width: Float, val pxW: Int
     open val hasBar = true
     open val movable = true
     open val holdToGrab = false
-    /** Tap by pushing a finger forward. */
+    /** Tap by bending the pointing finger. */
     open val poke = false
     /** Second hand on the content starts a two-hand resize. */
     open val twoHand = true
     open val minW = 0.22f
     open val maxW = 3.2f
     open val deadZone = 0.06f
-    open val dwell = 0.75f
+    open val dwell = 0.9f
 
     // drawn state
     var hot: Zone? = null
@@ -117,6 +117,8 @@ abstract class Win(val id: String, var title: String, width: Float, val pxW: Int
     open fun press(pid: Int, px: Float, py: Float) {}
     open fun drag(pid: Int, px: Float, py: Float) {}
     open fun release(pid: Int, px: Float, py: Float, cancel: Boolean) {}
+    /** The fingers already began to open [s] seconds ago: what was dragged since then does not count. */
+    open fun undo(pid: Int, s: Float) {}
 
     /** Bar button under a point, or -1. [u] runs 0..10 along the bar. */
     open fun barButton(u: Float): Int = -1

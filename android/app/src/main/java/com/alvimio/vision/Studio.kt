@@ -10,11 +10,11 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-enum class Shape { CUBE, SPHERE, CYLINDER, CONE, RING, STROKE, STAR, HEART, GEM, VASE, TREE, ROCKET }
-enum class Tool { HAND, CUBE, SPHERE, CYLINDER, CONE, RING, PEN, ERASE, STAR, HEART, GEM, VASE, TREE, ROCKET }
+enum class Shape { CUBE, SPHERE, CYLINDER, CONE, RING, STROKE, STAR, HEART, GEM, VASE, TREE, ROCKET, HOUSE, ROBOT, MUSHROOM, CAKE, CAR, AUTO, BOAT, PALM, LAMP }
+enum class Tool { HAND, CUBE, SPHERE, CYLINDER, CONE, RING, PEN, ERASE, STAR, HEART, GEM, VASE, TREE, ROCKET, HOUSE, ROBOT, MUSHROOM, CAKE, CAR, AUTO, BOAT, PALM, LAMP }
 
-/** Triangles with a position and a normal per corner: x, y, z, nx, ny, nz. */
-class Mesh(val v: FloatArray, val i: ShortArray)
+/** Triangles with a position and a normal per corner: x, y, z, nx, ny, nz. [c] is a colour per corner, 0 where the object's own colour counts. */
+class Mesh(val v: FloatArray, val i: ShortArray, val c: IntArray? = null)
 
 class Obj(val shape: Shape, var pos: V3, var q: Quat, var s: V3, var color: Int, val pts: List<V3>? = null, val r: Float = 0f) {
     /** Changes when a stroke gets a new mesh. */
@@ -42,7 +42,10 @@ object Shapes {
         }
         b.mesh() }
 
-    val sphere: Mesh by lazy { val b = B(); val la = 16; val lo = 28
+    val sphere: Mesh by lazy { globe(16, 28) }
+    /** A small ball with few triangles. */
+    val bead: Mesh by lazy { globe(8, 12) }
+    private fun globe(la: Int, lo: Int): Mesh { val b = B()
         for (i in 0..la) for (j in 0..lo) {
             val t = PI.toFloat() * i / la; val f = T * (j % lo) / lo
             val st = if (i == 0 || i == la) 0f else sin(t); val x = st * cos(f); val y = cos(t); val z = -st * sin(f)
@@ -51,7 +54,7 @@ object Shapes {
         for (i in 0 until la) for (j in 0 until lo) { val a = i * (lo + 1) + j; val c = a + lo + 1
             if (i > 0) b.t(a, c, a + 1)
             if (i < la - 1) b.t(a + 1, c, c + 1) }
-        b.mesh() }
+        return b.mesh() }
 
     val cylinder: Mesh by lazy { val b = B(); val n = 32
         val s0 = 0
@@ -82,7 +85,8 @@ object Shapes {
         b.mesh() }
 
     fun of(s: Shape): Mesh = when (s) { Shape.CUBE -> cube; Shape.SPHERE -> sphere; Shape.CYLINDER -> cylinder; Shape.CONE -> cone; Shape.RING -> ring; Shape.STROKE -> cube
-        Shape.STAR -> star; Shape.HEART -> heart; Shape.GEM -> gem; Shape.VASE -> vase; Shape.TREE -> tree; Shape.ROCKET -> rocket }
+        Shape.STAR -> star; Shape.HEART -> heart; Shape.GEM -> gem; Shape.VASE -> vase; Shape.TREE -> tree; Shape.ROCKET -> rocket
+        Shape.HOUSE -> Models.house; Shape.ROBOT -> Models.robot; Shape.MUSHROOM -> Models.mushroom; Shape.CAKE -> Models.cake; Shape.CAR -> Models.car; Shape.AUTO -> Models.auto; Shape.BOAT -> Models.boat; Shape.PALM -> Models.palm; Shape.LAMP -> Models.lamp }
 
     // ---- ready-made models. Each one fills a box of 1 x 1 x 1 and is closed, so it can be 3D printed.
 
@@ -93,12 +97,48 @@ object Shapes {
         B().also { extrude(it, p.map { q -> floatArrayOf(q[0] / x / 2, (q[1] - y0) / (y1 - y0) - 0.5f) }, 0f, 0.08f, 0.36f) }.mesh() }
     val gem: Mesh by lazy { B().also { lathe(it, listOf(0f to -.5f, .5f to .2f, .3f to .5f, 0f to .5f), 8, false) }.mesh() }
     val vase: Mesh by lazy { B().also { lathe(it, listOf(0f to -.5f, .24f to -.5f, .36f to -.38f, .44f to -.2f, .45f to -.05f, .36f to .14f, .22f to .28f, .19f to .36f, .24f to .44f, .32f to .5f, .27f to .5f, .19f to .43f, .14f to .36f, .17f to .27f, .3f to .13f, .39f to -.05f, .38f to -.2f, .3f to -.35f, .18f to -.44f, 0f to -.44f).let { p -> val m = .5f / .45f; p.map { it.first * m to it.second } }, 32, true) }.mesh() }
-    val tree: Mesh by lazy { B().also { lathe(it, listOf(0f to -.5f, .09f to -.5f, .09f to -.3f, .5f to -.3f, .22f to 0f, .4f to 0f, .15f to .25f, .28f to .25f, 0f to .5f), 24, false) }.mesh() }
-    val rocket: Mesh by lazy { val b = B()
-        lathe(b, listOf(0f to -.4f, .13f to -.4f, .19f to -.28f, .22f to -.05f, .2f to .15f, .14f to .33f, .07f to .44f, 0f to .5f), 28, true)
-        lathe(b, listOf(0f to -.47f, .13f to -.47f, .08f to -.38f, 0f to -.38f), 20, false)
-        for (k in 0..3) fin(b, k * T / 4)
-        b.mesh() }
+    val tree: Mesh by lazy { Parts().apply {
+        turned(listOf(0f to -.5f, .09f to -.5f, .08f to -.25f, 0f to -.25f), 0xFF7A4A28.toInt())
+        for ((y, r) in listOf(-.3f to .5f, -.06f to .4f, .17f to .28f)) turned(listOf(0f to y, r - .03f to y, r to y + .03f, r * .55f to y + .16f, .05f to y + .3f, 0f to y + .32f))
+        for (k in 0 until 9) { val f = k * 2.4f; val r = .47f - k * .034f; ball(V3(cos(f) * r, -.26f + (if (k > 6) .47f else if (k > 3) .24f else 0f), sin(f) * r * 1f).let { p -> val rr = if (k > 6) .27f else if (k > 3) .385f else .48f; V3(cos(f) * rr * .96f, p.y, sin(f) * rr * .96f) }, .06f, intArrayOf(0xFFFFD23F.toInt(), 0xFFFF4D4D.toInt(), 0xFF6FD8FF.toInt())[k % 3]) }
+        add(star, V3(0f, .435f, 0f), V3(.13f, .13f, .13f), 0xFFFFD23F.toInt())
+    }.mesh() }
+    val rocket: Mesh by lazy { val fins = B().also { for (k in 0..3) fin(it, k * T / 4) }.mesh()
+        Parts().apply {
+            turned(listOf(0f to -.4f, .13f to -.4f, .19f to -.28f, .22f to -.05f, .2f to .15f, 0f to .15f))
+            turned(listOf(0f to .14f, .203f to .14f, .14f to .33f, .07f to .44f, 0f to .5f), 0xFFE5483A.toInt())
+            turned(listOf(0f to -.47f, .13f to -.47f, .08f to -.38f, 0f to -.38f), 0xFF3A3F4C.toInt())
+            add(fins, V3(), V3(1f, 1f, 1f), 0xFFE5483A.toInt())
+            add(cylinder, V3(0f, .03f, .19f), V3(.17f, .07f, .17f), 0xFFE9ECF2.toInt(), Quat.axis(V3(1f, 0f, 0f), PI.toFloat() / 2)); add(sphere, V3(0f, .03f, .2f), V3(.12f, .12f, .07f), 0xFF58C7F2.toInt())
+        }.mesh() }
+
+    /** A turned part, see [lathe]. */
+    fun turned(l: List<Pair<Float, Float>>, n: Int): Mesh = B().also { lathe(it, l, n, true) }.mesh()
+
+    /** An outline (counter-clockwise) with thickness 1 and flat sides. */
+    fun slab(o: List<Pair<Float, Float>>): Mesh = B().also { b ->
+        val n = o.size
+        fun at(i: Int, z: Float) = V3(o[i % n].first, o[i % n].second, z)
+        for (i in 0 until n) { b.flat(at(i, .5f), at(i, -.5f), at(i + 1, -.5f)); b.flat(at(i, .5f), at(i + 1, -.5f), at(i + 1, .5f)) }
+        for ((x, y, z) in ears(o)) { b.flat(at(x, .5f), at(y, .5f), at(z, .5f)); b.flat(at(x, -.5f), at(z, -.5f), at(y, -.5f)) }
+    }.mesh()
+
+    /** Cuts an outline into triangles, one corner after the other. */
+    private fun ears(o: List<Pair<Float, Float>>): List<Triple<Int, Int, Int>> {
+        val l = o.indices.toMutableList(); val out = ArrayList<Triple<Int, Int, Int>>()
+        fun side(a: Int, b: Int, c: Int) = (o[b].first - o[a].first) * (o[c].second - o[a].second) - (o[b].second - o[a].second) * (o[c].first - o[a].first)
+        var guard = 0
+        while (l.size > 3 && guard++ < 500) for (k in l.indices) {
+            val a = l[(k + l.size - 1) % l.size]; val b = l[k]; val c = l[(k + 1) % l.size]
+            if (side(a, b, c) <= 1e-7f || l.any { it != a && it != b && it != c && side(a, b, it) >= 0 && side(b, c, it) >= 0 && side(c, a, it) >= 0 }) continue
+            out.add(Triple(a, b, c)); l.removeAt(k); break
+        }
+        if (l.size == 3) out.add(Triple(l[0], l[1], l[2]))
+        return out
+    }
+
+    /** A roof: a triangle in front, 1 wide, 1 high, 1 deep. */
+    val wedge: Mesh by lazy { slab(listOf(-.5f to -.5f, .5f to -.5f, 0f to .5f)) }
 
     private fun B.flat(a: V3, c: V3, d: V3) { val n = ((c - a) cross (d - a)).norm(); t(p(a.x, a.y, a.z, n.x, n.y, n.z), p(c.x, c.y, c.z, n.x, n.y, n.z), p(d.x, d.y, d.z, n.x, n.y, n.z)) }
 
@@ -197,6 +237,8 @@ class Studio(private val eye: () -> Eye, private val say: (String) -> Unit) : Ai
     private fun keep() { undo.add(objs.map { it.copy() }); if (undo.size > 40) undo.removeAt(0) }
     fun undo() { val l = undo.removeLastOrNull(); if (l == null) { say("Nothing to undo"); return }; objs.clear(); objs.addAll(l); hover = null }
     fun clear() { if (objs.isEmpty()) return; keep(); objs.clear(); hover = null }
+    /** Turns the shape that was touched last by 45 degrees. */
+    fun turn() { val o = lastTouched?.takeIf { it in objs } ?: objs.lastOrNull() ?: return; keep(); o.q = (Quat.axis(UP, (PI / 4).toFloat()) * o.q).norm(); lastTouched = o }
     fun duplicate() {
         val o = lastTouched?.takeIf { it in objs } ?: objs.lastOrNull() ?: return
         keep(); val e = eye(); val c = o.copy(); c.pos = o.pos + e.r * (max(o.s.x, 0.05f) + 0.03f); objs.add(c); lastTouched = c

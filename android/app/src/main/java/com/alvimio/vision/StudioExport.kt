@@ -10,7 +10,7 @@ object StudioExport {
     private class Baked(val v: FloatArray, val i: ShortArray, val color: Int)
 
     private fun bake(objs: List<Obj>): List<Baked> {
-        val out = objs.map { o ->
+        val out = objs.flatMap { o ->
             val m = o.mesh ?: Shapes.of(o.shape)
             val v = FloatArray(m.v.size)
             for (k in 0 until m.v.size / 6) {
@@ -18,7 +18,17 @@ object StudioExport {
                 val n = o.q.rot(V3(m.v[k * 6 + 3] / o.s.x, m.v[k * 6 + 4] / o.s.y, m.v[k * 6 + 5] / o.s.z)).norm()
                 v[k * 6] = p.x; v[k * 6 + 1] = p.y; v[k * 6 + 2] = p.z; v[k * 6 + 3] = n.x; v[k * 6 + 4] = n.y; v[k * 6 + 5] = n.z
             }
-            Baked(v, m.i, o.color)
+            val c = m.c
+            if (c == null) listOf(Baked(v, m.i, o.color)) else { // one piece per colour
+                val at = HashMap<Int, ArrayList<Int>>()
+                for (t in m.i.indices step 3) { val q = c[m.i[t].toInt() and 0xFFFF]; at.getOrPut(if (q == 0) o.color else q) { ArrayList() }.add(t) }
+                at.map { (col, l) ->
+                    val no = HashMap<Int, Int>(); val w = ArrayList<Float>(); val idx = ShortArray(l.size * 3)
+                    for ((k, t) in l.withIndex()) for (e in 0..2) { val x = m.i[t + e].toInt() and 0xFFFF
+                        idx[3 * k + e] = no.getOrPut(x) { for (j in 0..5) w.add(v[6 * x + j]); no.size }.toShort() }
+                    Baked(w.toFloatArray(), idx, col)
+                }
+            }
         }
         // centre the model and stand it on the floor
         var x0 = 1e9f; var x1 = -1e9f; var y0 = 1e9f; var z0 = 1e9f; var z1 = -1e9f

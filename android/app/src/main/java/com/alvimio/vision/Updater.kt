@@ -29,13 +29,13 @@ import kotlin.concurrent.thread
  * Checks GitHub Releases for a newer ALVIMIO Vision APK and installs it through
  * Android's normal installer (you confirm every install). Only this app is updated.
  *
- * A bar at the bottom of the screen shows every step: new version, progress, install.
+ * A new version downloads by itself. A bar at the bottom of the screen shows how far it is, and then one button: Install.
  * It is plain Android, so it can be read and touched even when the VR view has a problem.
  */
 @SuppressLint("SetTextI18n")
 class Updater(private val act: MainActivity, root: FrameLayout) {
 
-    private enum class Step { NONE, CHECKING, OFFER, LOADING, READY, FAILED }
+    private enum class Step { NONE, CHECKING, LOADING, READY, FAILED }
 
     private var step = Step.NONE
     private var apkUrl: String? = null
@@ -44,6 +44,10 @@ class Updater(private val act: MainActivity, root: FrameLayout) {
     private var id = -1L
     /** The user went to the settings to allow installs; go on when they come back. */
     private var waiting = false
+    /** The bar was closed while it downloads; it comes back when there is something to press. */
+    private var hidden = false
+    private var checkedAt = 0L
+    private val prefs = act.getSharedPreferences("update", Context.MODE_PRIVATE)
     private var round = 0 // a new round makes old progress checks stop
 
     private val currentCode = PackageInfoCompat.getLongVersionCode(act.packageManager.getPackageInfo(act.packageName, 0))
@@ -80,24 +84,25 @@ class Updater(private val act: MainActivity, root: FrameLayout) {
         if (part >= 0f) bar.progress = (part * 1000).toInt()
         go.visibility = if (button == null) View.GONE else View.VISIBLE
         go.text = button ?: ""
-        panel.visibility = View.VISIBLE
+        if (s != Step.LOADING) hidden = false
+        panel.visibility = if (hidden) View.GONE else View.VISIBLE
     }
 
     private fun close() {
-        round++
-        if (step == Step.LOADING && id >= 0) { dm.remove(id); id = -1 }
         waiting = false
+        if (step == Step.LOADING) hidden = true // the download goes on
+        else { round++; step = Step.NONE }
         panel.visibility = View.GONE
-        step = if (apkUrl != null) Step.OFFER else Step.NONE
     }
 
-    private fun press() { if (step == Step.READY) install() else updateNow() }
+    private fun press() { if (step == Step.READY) install() else if (apkUrl != null) load() else check(false) }
 
     // ------------------------------------------------------------------ steps
 
     /** [silent]: at the start of the app. Says something only when there is a new version. */
-    fun check(silent: Boolean, thenLoad: Boolean = false) {
+    fun check(silent: Boolean) {
         if (step == Step.LOADING || step == Step.CHECKING) return
+        checkedAt = System.currentTimeMillis()
         if (!silent) show(Step.CHECKING, "Looking for a new version…")
         thread(isDaemon = true) {
             var error = false
@@ -122,21 +127,21 @@ class Updater(private val act: MainActivity, root: FrameLayout) {
                     error -> if (!silent) show(Step.FAILED, "No answer from GitHub. Check the internet.", "Try again")
                     n > currentCode && url != null -> {
                         apkUrl = url; tag = t; code = n
-                        if (loaded()) show(Step.READY, "$tag is downloaded", "Install")
-                        else if (thenLoad) load()
-                        else show(Step.OFFER, "New version $tag is ready", "Update")
+                        if (loaded()) ready() else load()
                     }
-                    !silent -> { show(Step.NONE, "✅ You have the latest version"); val r = ++round; act.mainHandler.postDelayed({ if (r == round && step == Step.NONE) panel.visibility = View.GONE }, 3000) }
+                    silent -> if (n in 1..currentCode && id < 0) file?.delete() // it is installed now, so the download is not needed any more
+                    else -> { hidden = false; show(Step.NONE, "✅ You have the latest version"); val r = ++round; act.mainHandler.postDelayed({ if (r == round && step == Step.NONE) panel.visibility = View.GONE }, 3000) }
                 }
             }
         }
     }
 
-    /** One press does everything: look, download, open the installer. */
+    /** The Update button in the app ring. */
     fun updateNow() {
+        hidden = false
         when {
             step == Step.LOADING || step == Step.CHECKING -> panel.visibility = View.VISIBLE
-            apkUrl == null -> check(false, thenLoad = true)
+            apkUrl == null || step == Step.NONE -> check(false)
             loaded() -> install()
             else -> load()
         }
@@ -144,10 +149,13 @@ class Updater(private val act: MainActivity, root: FrameLayout) {
 
     /** Back in the app, for example from the settings page. */
     fun resumed() {
-        if (!waiting) return
-        waiting = false
-        if (allowed()) updateNow() else show(Step.OFFER, "Android must allow ALVIMIO Vision to install updates", "Allow")
+        if (waiting) {
+            waiting = false
+            if (allowed()) install() else show(Step.READY, "Android must allow ALVIMIO Vision to install updates", "Allow")
+        } else if (checkedAt > 0 && System.currentTimeMillis() - checkedAt > 3 * 3600_000L && step == Step.NONE) check(true)
     }
+
+    private fun ready() = show(Step.READY, "$tag is ready", "Install")
 
     private fun allowed() = Build.VERSION.SDK_INT < Build.VERSION_CODES.O || act.packageManager.canRequestPackageInstalls()
 
@@ -161,22 +169,25 @@ class Updater(private val act: MainActivity, root: FrameLayout) {
 
     private fun load() {
         val url = apkUrl ?: return
-        if (!allowed()) { // ask first, so that nothing interrupts the download later
-            waiting = true
-            show(Step.OFFER, "Switch on \"Allow from this source\", then come back", "Allow")
-            act.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + act.packageName)))
-            return
+        // a download from the last time the app was open may still be running
+        val old = prefs.getLong("id", -1L)
+        if (old >= 0 && prefs.getString("tag", "") == tag && status(old) in intArrayOf(DownloadManager.STATUS_RUNNING, DownloadManager.STATUS_PENDING, DownloadManager.STATUS_PAUSED)) id = old
+        else {
+            if (old >= 0) try { dm.remove(old) } catch (_: Exception) {}
+            val f = file ?: run { show(Step.FAILED, "The phone's storage is not available", "Try again"); return }
+            if (f.exists()) f.delete()
+            try {
+                id = dm.enqueue(DownloadManager.Request(Uri.parse(url)).setTitle("ALVIMIO Vision $tag")
+                    .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE).setAllowedOverRoaming(false)
+                    .setDestinationInExternalFilesDir(act, Environment.DIRECTORY_DOWNLOADS, "update.apk"))
+            } catch (e: Exception) { Log.w(TAG, "enqueue", e); show(Step.FAILED, "Download could not start", "Try again"); return }
+            prefs.edit().putLong("id", id).putString("tag", tag).apply()
         }
-        val f = file ?: run { show(Step.FAILED, "The phone's storage is not available", "Try again"); return }
-        if (f.exists()) f.delete()
-        try {
-            id = dm.enqueue(DownloadManager.Request(Uri.parse(url)).setTitle("ALVIMIO Vision $tag")
-                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
-                .setDestinationInExternalFilesDir(act, Environment.DIRECTORY_DOWNLOADS, "update.apk"))
-        } catch (e: Exception) { Log.w(TAG, "enqueue", e); show(Step.FAILED, "Download could not start", "Try again"); return }
         show(Step.LOADING, "Downloading $tag…")
         follow(++round)
     }
+
+    private fun status(i: Long): Int = try { dm.query(DownloadManager.Query().setFilterById(i))?.use { c -> if (c.moveToFirst()) c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) else 0 } ?: 0 } catch (_: Exception) { 0 }
 
     private fun follow(r: Int) {
         act.mainHandler.postDelayed({
@@ -192,10 +203,10 @@ class Updater(private val act: MainActivity, root: FrameLayout) {
             }
             when (s) {
                 DownloadManager.STATUS_SUCCESSFUL -> {
-                    id = -1
-                    if (loaded()) install() else show(Step.FAILED, "The download is damaged", "Try again")
+                    id = -1; prefs.edit().remove("id").apply()
+                    if (loaded()) ready() else show(Step.FAILED, "The download is damaged", "Try again")
                 }
-                DownloadManager.STATUS_FAILED -> { id = -1; show(Step.FAILED, "Download failed" + (if (why > 0) " ($why)" else ""), "Try again") }
+                DownloadManager.STATUS_FAILED -> { id = -1; prefs.edit().remove("id").apply(); show(Step.FAILED, "Download failed" + (if (why > 0) " ($why)" else ""), "Try again") }
                 DownloadManager.STATUS_PAUSED -> { show(Step.LOADING, "Waiting for the internet…  " + size(got, all), null, part(got, all)); follow(r) }
                 else -> { show(Step.LOADING, "Downloading $tag\n" + size(got, all), null, part(got, all)); follow(r) }
             }
@@ -204,7 +215,13 @@ class Updater(private val act: MainActivity, root: FrameLayout) {
 
     private fun install() {
         val f = file ?: return
-        show(Step.READY, "$tag is downloaded. Press Install, then Update.", "Install") // stays, in case the installer is closed by mistake
+        if (!allowed()) { // Android asks this once
+            waiting = true
+            show(Step.READY, "Switch on \"Allow from this source\", then come back", "Allow")
+            try { act.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + act.packageName))) } catch (e: Exception) { Log.w(TAG, "settings", e) }
+            return
+        }
+        show(Step.READY, "$tag is ready", "Install") // stays, in case the installer is closed by mistake
         try {
             act.startActivity(Intent(Intent.ACTION_VIEW)
                 .setDataAndType(FileProvider.getUriForFile(act, act.packageName + ".files", f), "application/vnd.android.package-archive")

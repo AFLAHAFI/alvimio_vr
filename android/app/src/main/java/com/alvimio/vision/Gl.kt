@@ -110,11 +110,17 @@ class CanvasTex(val w: Int, val h: Int, handler: Handler, private val gpu: Boole
 
 /** A mesh on the GPU. */
 class GlMesh(m: Mesh) {
-    private val b = IntArray(2)
+    private val b = IntArray(3)
     private val n = m.i.size
+    private val paint = m.c != null
 
     init {
-        GLES30.glGenBuffers(2, b, 0)
+        GLES30.glGenBuffers(3, b, 0)
+        m.c?.let { c ->
+            val d = ByteBuffer.allocateDirect(c.size * 4).order(ByteOrder.nativeOrder())
+            for (x in c) { d.put((x shr 16).toByte()); d.put((x shr 8).toByte()); d.put(x.toByte()); d.put((x ushr 24).toByte()) }
+            d.position(0); GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, b[2]); GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, c.size * 4, d, GLES30.GL_STATIC_DRAW)
+        }
         GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, b[0])
         GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, m.v.size * 4, floats(m.v), GLES30.GL_STATIC_DRAW)
         val ib = ByteBuffer.allocateDirect(n * 2).order(ByteOrder.nativeOrder()).asShortBuffer().apply { put(m.i); position(0) }
@@ -129,13 +135,52 @@ class GlMesh(m: Mesh) {
         GLES30.glEnableVertexAttribArray(0); GLES30.glEnableVertexAttribArray(1)
         GLES30.glVertexAttribPointer(0, 3, GLES30.GL_FLOAT, false, 24, 0)
         GLES30.glVertexAttribPointer(1, 3, GLES30.GL_FLOAT, false, 24, 12)
+        if (paint) { GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, b[2]); GLES30.glEnableVertexAttribArray(2); GLES30.glVertexAttribPointer(2, 4, GLES30.GL_UNSIGNED_BYTE, true, 4, 0) } else GLES30.glVertexAttrib4f(2, 0f, 0f, 0f, 0f)
         GLES30.glDrawElements(GLES30.GL_TRIANGLES, n, GLES30.GL_UNSIGNED_SHORT, 0)
-        GLES30.glDisableVertexAttribArray(1)
+        GLES30.glDisableVertexAttribArray(1); GLES30.glDisableVertexAttribArray(2)
         unbind()
     }
 
     private fun unbind() { GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0); GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, 0) }
-    fun free() = GLES30.glDeleteBuffers(2, b, 0)
+    fun free() = GLES30.glDeleteBuffers(3, b, 0)
+}
+
+/** The picture of one hand on the GPU. */
+class HandPic {
+    private val t = IntArray(2)
+    private var last: Cut? = null
+    private var lastNs = 0L
+    val corner = FloatArray(8)
+    var kx = 0f; var ky = 0f; var gx = 0f; var gy = 0f
+
+    init {
+        GLES30.glGenTextures(2, t, 0)
+        for (i in 0..1) {
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, t[i])
+            GLES30.glTexStorage2D(GLES30.GL_TEXTURE_2D, 1, if (i == 0) GLES30.GL_RGBA8 else GLES30.GL_RGBA16F, if (i == 0) Cut.MAX_W else Cut.GRID, if (i == 0) Cut.MAX_H else Cut.GRID)
+            for (k in intArrayOf(GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_TEXTURE_MAG_FILTER)) GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, k, GLES30.GL_LINEAR)
+            for (k in intArrayOf(GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_TEXTURE_WRAP_T)) GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, k, GLES30.GL_CLAMP_TO_EDGE)
+        }
+    }
+
+    /** [ns] tells one use of the same buffer from the next. */
+    fun load(c: Cut, ns: Long) {
+        if (c === last && ns == lastNs) return
+        last = c; lastNs = ns
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE1)
+        GLES30.glPixelStorei(GLES30.GL_UNPACK_ALIGNMENT, 4)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, t[0])
+        c.color.position(0); GLES30.glTexSubImage2D(GLES30.GL_TEXTURE_2D, 0, 0, 0, c.w, c.h, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, c.color)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, t[1])
+        c.edge.position(0); GLES30.glTexSubImage2D(GLES30.GL_TEXTURE_2D, 0, 0, 0, c.gw, c.gh, GLES30.GL_RGBA, GLES30.GL_FLOAT, c.edge)
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
+        kx = c.w.toFloat() / Cut.MAX_W; ky = c.h.toFloat() / Cut.MAX_H; gx = c.gw.toFloat() / Cut.GRID; gy = c.gh.toFloat() / Cut.GRID
+    }
+
+    fun bind() {
+        for (i in 0..1) { GLES30.glActiveTexture(GLES30.GL_TEXTURE1 + i); GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, t[i]) }
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
+    }
 }
 
 object Shaders {
@@ -177,7 +222,22 @@ void main(){ float d=box(l,uSize*0.5,uR); float w=fwidth(d);
  vec2 gp=l-vec2(0.0,-uSize.y*0.5-uM*0.42); float grip=(1.0-smoothstep(0.0,w*1.5,box(gp,vec2(uSize.x*0.13,uM*0.06),uM*0.06)))*uGrip;
  float a=max(max(line*0.55,g*0.6),max(arc,grip*0.75)); vec3 c=mix(uC.rgb,vec3(1.0),max(arc,grip)*0.5); if(a<0.004) discard; o=vec4(c,a*uC.a); }"""
 
-    /** Rounded sticks: used to cut your real hand out of the camera picture, and to draw the hand lines. */
+    /**
+     * Your real hand in front of the windows. The colours come from the same picture that the hand AI saw, so the edge always fits.
+     * A resting hand takes them from the live camera picture, which is sharper. e holds the edge, see Cutout.
+     */
+    const val HAND_V = """#version 300 es
+uniform vec4 uP[2]; uniform vec2 uS; uniform float uZ; uniform vec4 uK; uniform vec3 uA0; uniform vec3 uA1; uniform mat4 uT; out vec2 uv; out vec2 ug; out vec2 ul;
+void main(){ vec2 q=vec2(float(gl_VertexID&1),float(gl_VertexID>>1)); vec4 r=q.y<0.5?uP[0]:uP[1]; vec2 p=q.x<0.5?r.xy:r.zw; uv=q*uK.xy; ug=q*uK.zw;
+ vec3 n=vec3(p,1.0); ul=(uT*vec4(dot(uA0,n),dot(uA1,n),0.0,1.0)).xy; gl_Position=vec4(p/uS,uZ,1.0); }"""
+    const val HAND_F = """#version 300 es
+#extension GL_OES_EGL_image_external_essl3 : require
+precision highp float; uniform samplerExternalOES t; uniform sampler2D c; uniform sampler2D e; uniform float uLive; uniform float uDim; uniform float uA; uniform vec2 uPx; in vec2 uv; in vec2 ug; in vec2 ul; out vec4 o;
+void main(){ vec3 k=texture(c,uv).rgb; vec4 g=texture(e,ug); float a=smoothstep(0.32,0.72,dot(g.rgb,k)+g.a)*uA; if(a<0.01) discard;
+ vec3 s=k*1.8-0.2*(texture(c,uv+vec2(uPx.x,0.0)).rgb+texture(c,uv-vec2(uPx.x,0.0)).rgb+texture(c,uv+vec2(0.0,uPx.y)).rgb+texture(c,uv-vec2(0.0,uPx.y)).rgb);
+ if(uLive>0.01) s=mix(s,texture(t,ul).rgb,uLive); o=vec4(clamp(s,0.0,1.0)*uDim,a); }"""
+
+    /** Rounded sticks: the glowing hand lines, and the made-up hand of the tests. */
     const val CAP_V = """#version 300 es
 layout(location=0) in vec4 p; layout(location=1) in vec3 q; uniform vec2 uS; uniform vec3 uA0; uniform vec3 uA1; uniform mat4 uT; out vec3 c; out vec2 uv; out float r;
 void main(){ c=q; r=p.w; vec3 n=vec3(p.xy,1.0); uv=(uT*vec4(dot(uA0,n),dot(uA1,n),0.0,1.0)).xy; gl_Position=vec4(p.xy/uS,p.z,1.0); }"""
@@ -197,14 +257,16 @@ void main(){ float d=length(l); float w=fwidth(d); float ring=1.0-smoothstep(0.0
  float sh=(1.0-smoothstep(0.05,0.2,abs(d-uRad)))*0.35; float an=atan(l.x,l.y)/6.28318; if(an<0.0) an+=1.0; float pr=(1.0-smoothstep(0.07,0.07+w,abs(d-0.86)))*step(an,uProg)*step(0.001,uProg);
  float a=max(max(ring,in_),pr); vec3 c=mix(vec3(0.0),uC.rgb,min(1.0,a*1.4)); a=max(a,sh); if(a<0.01) discard; o=vec4(c,a*uC.a); }"""
 
-    /** Studio shapes: simple soft light. */
+    /** Studio shapes: light from the upper right, a little sky in the edges, and a shine. Parts can have their own colour. */
     const val OBJ_V = """#version 300 es
-layout(location=0) in vec3 p; layout(location=1) in vec3 n; uniform mat4 uVP; uniform mat4 uM; uniform vec3 uInv; out vec3 vn; out vec3 wp;
-void main(){ vec4 w=uM*vec4(p,1.0); wp=w.xyz; vn=mat3(uM)*(n*uInv); gl_Position=uVP*w; }"""
+layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec4 k; uniform mat4 uVP; uniform mat4 uM; uniform vec3 uInv; out vec3 vn; out vec3 wp; out vec4 vk;
+void main(){ vk=k; vec4 w=uM*vec4(p,1.0); wp=w.xyz; vn=mat3(uM)*(n*uInv); gl_Position=uVP*w; }"""
     const val OBJ_F = """#version 300 es
-precision mediump float; uniform vec4 uC; uniform highp vec3 uE; uniform float uHi; in vec3 vn; in highp vec3 wp; out vec4 o;
-void main(){ vec3 n=normalize(vn); vec3 v=normalize(uE-wp); if(dot(n,v)<0.0) n=-n; float d=max(dot(n,normalize(vec3(0.4,0.9,0.5))),0.0); float s=0.5+0.5*n.y; float rim=pow(1.0-max(dot(n,v),0.0),3.0);
- float sp=pow(max(dot(n,normalize(normalize(vec3(0.4,0.9,0.5))+v)),0.0),40.0); o=vec4(uC.rgb*(0.32+0.28*s+0.55*d)+vec3(0.22*sp+0.18*rim)+uHi*vec3(0.18,0.22,0.25),uC.a); }"""
+precision mediump float; uniform vec4 uC; uniform highp vec3 uE; uniform float uHi; in vec3 vn; in highp vec3 wp; in vec4 vk; out vec4 o;
+void main(){ vec3 n=normalize(vn); vec3 v=normalize(uE-wp); if(dot(n,v)<0.0) n=-n; vec3 L=normalize(vec3(0.45,0.8,0.55)); vec3 c=mix(uC.rgb,vk.rgb,vk.a); c*=c;
+ float d=max(dot(n,L),0.0); float s=0.5+0.5*n.y; vec3 e=mix(vec3(0.16,0.14,0.13),vec3(0.42,0.47,0.55),s); float f=pow(1.0-max(dot(n,v),0.0),4.0);
+ vec3 r=reflect(-v,n); float sky=smoothstep(-0.1,0.7,r.y); float sp=pow(max(dot(n,normalize(L+v)),0.0),70.0);
+ vec3 x=c*(e+d*vec3(1.05,1.0,0.92))+vec3(0.9,0.96,1.0)*sky*(0.025+0.3*f)+vec3(0.55*sp)+uHi*vec3(0.05,0.09,0.11); o=vec4(sqrt(x/(x*0.35+0.72)),uC.a); }"""
 
     /** Night sky room and floor grid. */
     const val STAR_V = """#version 300 es

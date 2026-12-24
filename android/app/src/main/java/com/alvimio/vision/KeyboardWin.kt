@@ -2,18 +2,20 @@ package com.alvimio.vision
 
 import android.graphics.Canvas
 import android.graphics.RectF
+import kotlin.math.abs
 import kotlin.math.hypot
 
 /**
  * Floating keyboard with large keys. Four ways to type:
- * push a finger forward on a key, pinch on it, point and hold, or pinch and slide over the letters of a word.
+ * pinch on a key, point at it and bend the finger, point and hold, or pinch and slide over the letters of a word.
+ * The lit key is always the one that will be typed.
  */
-class KeyboardWin(world: World, private val words: () -> Words?) : CanvasWin(world, "keyboard", "Keyboard", "⌨", 0.6f, 1500, 668) {
+class KeyboardWin(world: World, private val words: () -> Words?) : CanvasWin(world, "keyboard", "Keyboard", "⌨", 0.68f, 1500, TOP + 4 * ROW + 16) {
     override val poke = true
     override val twoHand = false
     override val saved = false
     override val deadZone = 0.035f
-    override val dwell = 0.5f
+    override val dwell = 0.8f
     override val slop = 30f
     override val minW = 0.3f
     override val maxW = 1.4f
@@ -31,21 +33,31 @@ class KeyboardWin(world: World, private val words: () -> Words?) : CanvasWin(wor
     private val downK = arrayOfNulls<Key>(3)
 
     // swipe
-    private val sx = FloatArray(400); private val sy = FloatArray(400); private var sn = 0
+    private val sx = FloatArray(400); private val sy = FloatArray(400); private val st = LongArray(400); private var sn = 0
     private var swipePid = -1
     private var swiping = false
     private val kx = FloatArray(26); private val ky = FloatArray(26)
 
+    /** The last typed letters, shown above the keys, because the text box can be out of view. */
+    private var line = ""
+    private var holdT = 0f
+    private var repeated = false
+
     var target: GlWin? = null
-        set(v) { if (field !== v) { field = v; composing = ""; swiped = ""; suggest() }; title = if (v == null) "Keyboard" else "Typing in: ${v.title}"; barDirty = true }
+        set(v) { if (field !== v) { field = v; line = ""; composing = ""; swiped = ""; suggest() }; title = if (v == null) "Keyboard" else "Typing in: ${v.title}"; barDirty = true }
 
-    init { bars = listOf(BarBtn(0, "◢", 0xFF2A3350.toInt()) { tW = if (tW < 0.75f) 0.85f else 0.6f }, closeBtn()); layout() }
+    init { bars = listOf(BarBtn(0, "◢", 0xFF2A3350.toInt()) { tW = if (tW < 0.8f) 0.92f else 0.68f }, closeBtn()); layout() }
 
-    private fun out() = target as? Typing
+    private val typist = object : Typing {
+        override fun typeText(s: String) { (target as? Typing)?.typeText(s); line = (line + s).takeLast(80) }
+        override fun backspace(n: Int) { (target as? Typing)?.backspace(n); line = line.dropLast(n) }
+        override fun enter() { (target as? Typing)?.enter(); line = "" }
+    }
+    private fun out(): Typing? = if (target is Typing) typist else null
 
     private fun layout() {
         val l = ArrayList<Key>()
-        val top = 104f; val rh = 136f; val g = 7f
+        val top = TOP.toFloat(); val rh = ROW.toFloat(); val g = 6f
         fun row(i: Int, items: List<Triple<String, K, Float>>) {
             val total = items.sumOf { it.third.toDouble() }.toFloat()
             val unit = if (total > 10.01f) 1486f / total else 148.6f
@@ -84,7 +96,7 @@ class KeyboardWin(world: World, private val words: () -> Words?) : CanvasWin(wor
     private fun suggest() {
         if (swiped.isEmpty()) sugg = if (composing.isEmpty()) emptyList() else words()?.complete(composing, 4) ?: emptyList()
         val n = 4; val w = 1500f / n
-        keys = keys.filter { it.k != K.WORD } + sugg.take(n).mapIndexed { i, s -> Key(RectF(i * w + 8, 8f, (i + 1) * w - 8, 96f), s, K.WORD, 0xFF16324A.toInt()) }
+        keys = keys.filter { it.k != K.WORD } + sugg.take(n).mapIndexed { i, s -> Key(RectF(i * w + 8, SUG.toFloat(), (i + 1) * w - 8, SUG + 90f), s, K.WORD, 0xFF16324A.toInt()) }
         dirty = true
     }
 
@@ -101,22 +113,48 @@ class KeyboardWin(world: World, private val words: () -> Words?) : CanvasWin(wor
 
     override fun snap(px: Float, py: Float): FloatArray? = null // keep the exact point: a swipe starts there
     override fun clickable(px: Float, py: Float) = find(px, py, 12f) != null
-    override fun hover(pid: Int, px: Float, py: Float) { val k = find(px, py, 12f); if (k !== hovK[pid]) { hovK[pid] = k; dirty = true; if (k != null) world.haptic(3) } }
+
+    /**
+     * The key that is meant. In the middle of a key it is always that key. Near an edge the lit key stays lit a little
+     * longer, so it does not flicker, and a letter that fits the word so far wins against one that does not.
+     */
+    private fun meant(pid: Int, x: Float, y: Float, s: Float): Key? {
+        val k = find(x, y, s) ?: return null
+        val old = hovK[pid]
+        if (k.k == K.WORD || (abs(x - k.r.centerX()) < k.r.width() * 0.3f && abs(y - k.r.centerY()) < k.r.height() * 0.3f)) return k
+        val next = if (layer == 0 && composing.isNotEmpty()) words()?.next(composing) else null
+        var best = k; var bc = 1e9f
+        for (c in keys) {
+            if (c.k == K.WORD) continue
+            val r = c.r
+            val dx = maxOf(r.left - x, 0f, x - r.right); val dy = maxOf(r.top - y, 0f, y - r.bottom)
+            if (dx > 34f || dy > 34f) continue
+            var cost = hypot(dx, dy)
+            if (c === old) cost -= 16f
+            if (next != null && c.k == K.CHAR && c.s.length == 1 && c.s[0] in 'a'..'z') cost += 20f * (1f - next[c.s[0] - 'a'])
+            if (cost < bc) { bc = cost; best = c }
+        }
+        return best
+    }
+
+    override fun hover(pid: Int, px: Float, py: Float) { val k = meant(pid, px, py, 12f); if (k !== hovK[pid]) { hovK[pid] = k; dirty = true; if (k != null) world.haptic(3) } }
     override fun unhover(pid: Int) { if (hovK[pid] != null) { hovK[pid] = null; dirty = true } }
 
     override fun press(pid: Int, px: Float, py: Float) {
-        val k = find(px, py, slop)
-        downK[pid] = k; dirty = true
+        val k = meant(pid, px, py, slop)
+        downK[pid] = k; dirty = true; holdT = 0f; repeated = false
         if (k != null && layer == 0 && k.k == K.CHAR && k.s[0] in 'a'..'z' && swipePid < 0) { swipePid = pid; swiping = false; sn = 0; add(px, py) }
     }
 
-    private fun add(x: Float, y: Float) { if (sn < sx.size) { sx[sn] = x; sy[sn] = y; sn++ } }
+    private fun add(x: Float, y: Float) { if (sn < sx.size) { sx[sn] = x; sy[sn] = y; st[sn] = System.nanoTime(); sn++ } }
+
+    override fun undo(pid: Int, s: Float) { if (pid == swipePid) { val t = System.nanoTime() - (s * 1e9f).toLong(); while (sn > 2 && st[sn - 1] > t) sn-- } }
 
     override fun drag(pid: Int, px: Float, py: Float) {
         if (pid != swipePid) return
         if (hypot(px - sx[sn - 1], py - sy[sn - 1]) < 9f) return
         add(px, py)
-        if (!swiping) { var l = 0f; for (i in 1 until sn) l += hypot(sx[i] - sx[i - 1], sy[i] - sy[i - 1]); if (l > 130f) swiping = true }
+        if (!swiping) { var l = 0f; for (i in 1 until sn) l += hypot(sx[i] - sx[i - 1], sy[i] - sy[i - 1]); if (l > 210f && System.nanoTime() - st[0] > 250_000_000L) swiping = true }
         if (swiping) { val k = find(px, py, 40f); if (k !== hovK[pid]) { hovK[pid] = k; world.haptic(3) } }
         dirty = true
     }
@@ -134,6 +172,7 @@ class KeyboardWin(world: World, private val words: () -> Words?) : CanvasWin(wor
             return
         }
         k.flash = 1f
+        if (k.k == K.BACK && repeated) return
         type(k)
     }
 
@@ -195,13 +234,18 @@ class KeyboardWin(world: World, private val words: () -> Words?) : CanvasWin(wor
     }
 
     override fun refresh(dt: Float) {
+        // hold the delete key to delete more
+        val del = downK.any { it?.k == K.BACK }
+        if (del) { holdT += dt; if (holdT > 0.5f) { holdT -= 0.09f; repeated = true; val o = out(); if (o != null) { swiped = ""; composing = composing.dropLast(1); o.backspace(1); world.haptic(4); if (sugg.isNotEmpty()) suggest(); dirty = true } } }
         for (k in keys) if (k.flash > 0f) { k.flash -= dt * 6f; dirty = true }
         super.refresh(dt)
     }
 
     override fun paint(c: Canvas) {
         c.drawColor(0xFF0B1020.toInt())
-        if (sugg.isEmpty()) Ui.center(c, if (layer == 0) "Push a finger on a key · pinch · or pinch and slide over a word" else "Push a finger on a key, or pinch", 750f, 52f, 32f, Ui.MUTED)
+        if (sugg.isEmpty()) Ui.center(c, if (layer == 0) "Pinch on a key  ·  or point and bend your finger  ·  pinch and slide = whole word" else "Pinch on a key, or point and bend your finger", 750f, SUG + 46f, 32f, Ui.MUTED)
+        Ui.rr(c, RectF(8f, 8f, 1492f, SUG - 6f), 18f, 0xFF050914.toInt())
+        Ui.center(c, if (line.isEmpty()) (if (target == null) "Open a window with a text box" else "Typing in ${target!!.title}") else line.takeLast(44) + "|", 750f, SUG / 2f + 1f, 40f, if (line.isEmpty()) Ui.MUTED else Ui.INK, 1440f)
         for (k in keys) {
             val down = k in downK && !swiping; val hot = k in hovK
             var col = if (k.k == K.SHIFT && shift > 0 && layer == 0) 0xFF1E7FA6.toInt() else k.color
@@ -215,5 +259,11 @@ class KeyboardWin(world: World, private val words: () -> Words?) : CanvasWin(wor
             Ui.line.color = 0xCC38E1FF.toInt(); Ui.line.strokeWidth = 14f
             for (i in 1 until sn) c.drawLine(sx[i - 1], sy[i - 1], sx[i], sy[i], Ui.line)
         }
+    }
+
+    companion object {
+        private const val SUG = 70
+        private const val TOP = 168
+        private const val ROW = 140
     }
 }

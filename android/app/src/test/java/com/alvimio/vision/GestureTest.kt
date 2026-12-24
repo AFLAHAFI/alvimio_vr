@@ -10,10 +10,11 @@ class GestureTest {
     private class W(id: String, w: Float, pw: Int, ph: Int, val kb: Boolean = false) : Win(id, id, w, pw, ph) {
         val log = ArrayList<String>()
         var drags = 0
+        val at = ArrayList<Pair<Float, Float>>()
         override val poke get() = kb
         override val twoHand get() = !kb
         override val holdToGrab get() = !kb
-        override fun press(pid: Int, px: Float, py: Float) { log.add("press") }
+        override fun press(pid: Int, px: Float, py: Float) { log.add("press"); at.add(px to py) }
         override fun release(pid: Int, px: Float, py: Float, cancel: Boolean) { log.add(if (cancel) "cancel" else "release") }
         override fun drag(pid: Int, px: Float, py: Float) { drags++ }
     }
@@ -48,7 +49,7 @@ class GestureTest {
                 f((i + 1f) / c)
                 val ns = (t * 1e9).toLong()
                 for (k in 0..1) pose[k]?.let { sh[k].pose(it, .35f) }
-                if (n % 2 == 0) q.add(ns to (0..1).filter { pose[it] != null }.map { sh[it].raw(at[it][0], at[it][1], at[it][2], eye, if (pose[it] == Pose.POINT) 8 else 9) })
+                if (n % 2 == 0) q.add(ns to (0..1).filter { pose[it] != null }.map { sh[it].raw(at[it][0], at[it][1], at[it][2], eye, 9) })
                 if (q.isNotEmpty() && ns - q.first().first >= 45_000_000L) q.removeFirst().let { set.feed(it.second, it.first, eye) }
                 set.predict(ns)
                 ia.update(1f / 60, ns, set.hands)
@@ -101,15 +102,28 @@ class GestureTest {
         assertEquals("the first press was cancelled", "cancel", w.log.last())
     }
 
-    @Test fun fingerTapsKeysWithoutFalseTaps() = sim { _ ->
+    @Test fun bendingTheFingerTypesOnceAndOnTheRightKey() = sim { _ ->
         val k = W("kb", .62f, 1500, 640, true); k.place(V3(0f, -.12f, -.62f), eye.pos, true); wins.add(k)
-        pose[0] = Pose.POINT; at[0][1] = -.6f; run(.3f)
-        repeat(4) { run(.12f) { at[0][2] = .45f + .06f * it }; run(.12f) { at[0][2] = .51f - .06f * it }; run(.15f) }
+        pose[0] = Pose.POINT; at[0][1] = -1.05f; run(.4f)
+        val x = ia.pointers[0].hit!!.px; val y = ia.pointers[0].hit!!.py
+        repeat(4) { pose[0] = Pose.BEND; run(.15f); pose[0] = Pose.POINT; run(.3f) }
         assertEquals(4, k.log.count { it == "press" })
-        run(.45f); k.log.clear(); run(3f) { at[0][0] = .3f * it }; assertEquals(0, k.log.size)
+        for ((px, py) in k.at) assertTrue("pressed $px $py, pointed at $x $y", kotlin.math.abs(px - x) < 45 && kotlin.math.abs(py - y) < 45)
+        run(.4f); k.log.clear(); run(3f) { at[0][0] = .3f * it }; assertEquals("moving is not typing", 0, k.log.size)
     }
 
-    @Test fun pointAndHoldClicksOnce() = sim { w -> pose[0] = Pose.POINT; run(2.8f); assertEquals(listOf("press", "release"), w.log) }
+    @Test fun quickSmallPinchesAllCount() = sim { w ->
+        run(.5f); repeat(8) { pose[0] = Pose.PINCH; run(.13f); pose[0] = Pose.HALF; run(.17f) }
+        assertEquals(8, w.log.count { it == "press" }); assertEquals(0, w.drags)
+    }
+
+    @Test fun aHeldWindowSurvivesAShortMistakeOfTheHandAi() = sim { w ->
+        run(.4f); pose[0] = Pose.PINCH; run(1f); run(.3f) { at[0][0] = .2f * it }
+        pose[0] = Pose.HALF; run(.12f); pose[0] = Pose.PINCH; run(.3f) { at[0][0] = .2f + .2f * it }; run(.3f)
+        assertEquals(Mode.MOVE, ia.pointers[0].mode); assertTrue(w.pos.x > .2f)
+    }
+
+    @Test fun pointAndHoldClicksOnce() = sim { w -> pose[0] = Pose.POINT; at[0][1] = -.6f; run(3f); assertEquals(listOf("press", "release"), w.log) }
 
     @Test fun relaxedHandDoesNothing() = sim { w ->
         run(8f) { at[0][0] = .4f * kotlin.math.sin(it * 20); at[0][1] = .3f * kotlin.math.cos(it * 13); at[0][2] = .45f + .05f * kotlin.math.sin(it * 9) }

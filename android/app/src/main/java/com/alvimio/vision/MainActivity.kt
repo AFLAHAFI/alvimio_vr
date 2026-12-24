@@ -268,7 +268,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         mainHandler.removeCallbacksAndMessages(null)
-        recognizer?.destroy(); world.shutdown(); session?.close(); clickSound?.release()
+        recognizer?.destroy(); world.shutdown(); session?.close(); clickSound?.release(); pops.forEach { it?.release() }
         super.onDestroy()
         if (isFinishing) mainHandler.postDelayed({ android.os.Process.killProcess(android.os.Process.myPid()) }, 400) // frees all pages and GPU memory at once
     }
@@ -310,6 +310,30 @@ class MainActivity : ComponentActivity() {
                 .setTransferMode(AudioTrack.MODE_STATIC).setBufferSizeInBytes(n * 2).build().apply { write(d, 0, n) }
         } catch (e: Exception) { Log.w(TAG, "click sound", e) }
     }
+
+    // three sounds for the game: a balloon, a star, a bomb
+    private val pops = arrayOfNulls<AudioTrack>(3)
+
+    private fun popSound(k: Int): AudioTrack {
+        val rnd = java.util.Random(4); val n = 48000 * intArrayOf(90, 260, 330)[k] / 1000; var low = 0.0
+        val d = ShortArray(n) { i -> val t = i / 48000.0
+            val v = when (k) {
+                0 -> (rnd.nextGaussian() * 0.35 * exp(-t * 130) + sin(2 * PI * (900 * t - 3200 * t * t)) * exp(-t * 55))
+                1 -> (if (t < 0.08) sin(2 * PI * 1047 * t) else sin(2 * PI * 1568 * t)) * exp(-(t % 0.08) * 9) * 0.8 * exp(-t * 4)
+                else -> { low += (rnd.nextGaussian() - low) * 0.09; low * 2.6 * exp(-t * 11) + sin(2 * PI * (110 * t - 90 * t * t)) * exp(-t * 9) }
+            }
+            (v.coerceIn(-1.0, 1.0) * 12000).toInt().toShort() }
+        return AudioTrack.Builder()
+            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+            .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(48000).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+            .setTransferMode(AudioTrack.MODE_STATIC).setBufferSizeInBytes(n * 2).build().apply { write(d, 0, n) }
+    }
+
+    /** [kind]: 0 balloon, 1 star, 2 bomb. The pitch climbs with every pop in a row. */
+    fun pop(kind: Int, row: Int) { mainHandler.post { try {
+        val s = pops[kind] ?: popSound(kind).also { pops[kind] = it }
+        s.stop(); s.reloadStaticData(); s.playbackRate = (48000 * (1 + 0.05f * minOf(row, 12))).toInt(); s.play()
+    } catch (e: Exception) { Log.w(TAG, "pop", e) } } }
 
     fun click() { mainHandler.post { try { clickSound?.run { stop(); reloadStaticData(); play() } } catch (_: Exception) {} } }
 

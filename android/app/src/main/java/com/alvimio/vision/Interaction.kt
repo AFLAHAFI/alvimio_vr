@@ -35,11 +35,14 @@ enum class Mode { IDLE, PRESS, DRAG, MOVE, RESIZE, TWO, AIR, DONE }
 
 /** One cursor: a hand or a finger on the glass. */
 class Pointer(val id: Int) {
-    // the last places of the window that this hand holds
-    private val kept = Array(8) { V3() }
-    var keepN = 0
-    fun keep(p: V3) { kept[keepN % 8].set(p); keepN++ }
-    fun before(n: Int): V3? = if (keepN > n) kept[(keepN - 1 - n) % 8].copy() else null
+    // the last places and sizes of the window that this hand holds
+    private val kept = Array(40) { V3() }; private val keptW = FloatArray(40); private val keptT = LongArray(40)
+    internal var keepN = 0
+    internal fun keep(p: V3, w: Float, t: Long) { val i = keepN % 40; kept[i].set(p); keptW[i] = w; keptT[i] = t; keepN++ }
+    /** Index of the place at time [t], or -1. */
+    internal fun before(t: Long): Int { for (k in 1..minOf(keepN, 40)) { val i = (keepN - k) % 40; if (keptT[i] <= t) return i }; return -1 }
+    internal fun place(i: Int) = kept[i].copy()
+    internal fun width(i: Int) = keptW[i]
 
     var on = false
     var nx = 0f; var ny = 0f
@@ -76,9 +79,8 @@ class Pointer(val id: Int) {
     // dwell
     internal var dwX = 0f; internal var dwY = 0f; internal var dwT = 0f; internal var dwDone = false
     // poke
-    internal var pokeBase = 0f; internal var pokePrev = 0f; internal var pokeMin = 0f
-    internal var pokeArmed = false; internal var pokeSeen = false
-    internal val pokeX = FloatArray(8); internal val pokeY = FloatArray(8); internal var pokeN = 0
+    internal var taps = -1
+    internal var quiet = 0f
     // palm
     internal var palmX = 0f; internal var palmY = 0f; internal var palmZ = 0f; internal var palmT = 0f
     internal var palmUsed = false
@@ -95,7 +97,7 @@ class Pointer(val id: Int) {
  *  pinch on content = press, then drag to scroll        pinch on the bar = move (pull or push the hand for depth)
  *  pinch on a corner or side = resize                   both hands pinching one window = resize and move
  *  open palm moving forward = push the window away      open palm held still = app ring
- *  point and hold still = click                         finger pushed forward = tap (keyboard)
+ *  point and hold still = click                         pointing finger bent quickly = tap (keyboard)
  */
 class Interaction(private val h: Host) {
     val pointers = arrayOf(Pointer(0), Pointer(1), Pointer(2))
@@ -112,19 +114,23 @@ class Interaction(private val h: Host) {
         for (i in 0..1) {
             val p = pointers[i]; val a = hands[i]
             p.on = a.valid
+            a.firm = when (p.mode) { Mode.MOVE, Mode.RESIZE, Mode.TWO, Mode.AIR -> 1f; Mode.DRAG -> 0.5f; else -> 0f }
             if (a.valid) { p.nx = a.aimX; p.ny = a.aimY; p.down = a.pinch; p.pointing = a.pointing; p.z = a.z } else p.down = false
         }
         for (w in h.wins) { w.hot = null; w.held = false }
-        for (p in pointers) one(p, dt, nowNs, if (p.id < 2) hands[p.id] else null)
+        now = nowNs
+        for (p in pointers) one(p, dt, if (p.id < 2) hands[p.id] else null)
         twoHands()
     }
 
-    private fun one(p: Pointer, dt: Float, now: Long, hand: Hand?) {
+    private var now = 0L
+
+    private fun one(p: Pointer, dt: Float, hand: Hand?) {
         if (!p.on) {
             if (p.mode != Mode.IDLE) end(p, true)
             p.wasDown = false; p.cursorOn = false; p.hit = null; p.progress = 0f
             p.dwT = 0f; p.palmT = 0f; p.palmHold = 0f; p.pushing = false; p.pushWin = null; p.palmUsed = false
-            p.pokeSeen = false
+            p.taps = -1
             h.air.hoverAt(p.id, null, h.eye.pos, h.eye.f)
             for (w in h.wins) w.unhover(p.id)
             h.modal?.unhover(p.id)
@@ -132,8 +138,9 @@ class Interaction(private val h: Host) {
         }
         val e = h.eye
         p.ray = e.ray(p.nx, p.ny)
-        if (p.down && !p.wasDown) begin(p, now, hand)
-        else if (!p.down && p.wasDown) end(p, false)
+        p.quiet = max(0f, p.quiet - dt)
+        if (p.down && !p.wasDown) begin(p, hand)
+        else if (!p.down && p.wasDown) end(p, false, hand)
         p.wasDown = p.down
 
         if (p.mode == Mode.IDLE || p.mode == Mode.DONE) {
@@ -144,7 +151,7 @@ class Interaction(private val h: Host) {
             hover(p, hit)
             if (hand != null && p.mode == Mode.IDLE) {
                 dwell(p, dt, hit)
-                poke(p, dt, hit, hand)
+                poke(p, hand)
                 palm(p, dt, hand)
             }
             p.hot = hit != null
@@ -153,6 +160,7 @@ class Interaction(private val h: Host) {
             h.air.hoverAt(p.id, if (h.air.active && hit == null && h.modal == null) p.cursor else null, e.pos, p.ray)
         } else {
             p.progress = 0f; p.dwT = 0f; p.palmHold = 0f
+            if (hand != null) p.taps = hand.taps
             hold(p, dt)
         }
         // the cursor hides while the open palm is a menu or a push
@@ -184,9 +192,9 @@ class Interaction(private val h: Host) {
 
     // ------------------------------------------------------------------ pinch
 
-    private fun begin(p: Pointer, now: Long, hand: Hand?) {
+    private fun begin(p: Pointer, hand: Hand?) {
         // aim with the position from just before the pinch, because closing the fingers drags the hand
-        val pre = hand?.aimAt(now - 90_000_000L) ?: floatArrayOf(p.nx, p.ny)
+        val pre = hand?.aimed() ?: floatArrayOf(p.nx, p.ny)
         p.lockX = pre[0]; p.lockY = pre[1]
         p.onX = p.nx; p.onY = p.ny
         p.pressT = 0f
@@ -204,6 +212,8 @@ class Interaction(private val h: Host) {
         }
         val w = hit.win
         p.win = w
+        // bending the finger on a key can end in a pinch: that is still the same press
+        if (p.quiet > 0f && w.poke && hit.zone == Zone.CONTENT) { p.mode = Mode.DONE; return }
         h.focus(w)
         val other = pointers.firstOrNull { it !== p && it.win === w && (it.mode == Mode.MOVE || it.mode == Mode.RESIZE || (w.twoHand && (it.mode == Mode.PRESS || it.mode == Mode.DRAG))) }
         if (other != null && w.movable) { startTwo(other, p, w); return }
@@ -272,7 +282,7 @@ class Interaction(private val h: Host) {
                 w.tPos.set(c - w.tB.off(p.offX, p.offY))
                 w.keepInReach(e.pos)
                 if (dt > 1e-4f) p.vel.set(p.vel.lerp((w.tPos - before) * (1f / dt), approach(14f, dt)))
-                p.keep(w.tPos)
+                p.keep(w.tPos, w.tW, now)
                 p.cursor.set(c)
             }
             Mode.RESIZE -> if (w != null) {
@@ -290,6 +300,7 @@ class Interaction(private val h: Host) {
                             w.tW = (p.w0 * k).coerceIn(w.minW, w.maxW)
                             val kk = w.tW / p.w0
                             w.tPos.set(p.anchor - pb.off(p.aX * kk, p.aY * kk))
+                            p.keep(w.tPos, w.tW, now)
                             p.cursor.set(c)
                         }
                     }
@@ -305,14 +316,14 @@ class Interaction(private val h: Host) {
         p.hot = true
     }
 
-    private fun end(p: Pointer, lost: Boolean) {
+    private fun end(p: Pointer, lost: Boolean, hand: Hand? = null) {
         val w = p.win
         when (p.mode) {
-            Mode.PRESS, Mode.DRAG -> { w?.release(p.id, p.lastPx, p.lastPy, lost && p.mode == Mode.PRESS); if (p.mode == Mode.PRESS && !lost) h.click() }
-            Mode.MOVE -> if (w != null) {
+            Mode.PRESS, Mode.DRAG -> { if (hand != null && !lost && p.mode == Mode.DRAG) w?.undo(p.id, (now - hand.openNs) / 1e9f); p.quiet = 0.15f; w?.release(p.id, p.lastPx, p.lastPy, lost && p.mode == Mode.PRESS); if (p.mode == Mode.PRESS && !lost) h.click() }
+            Mode.MOVE, Mode.RESIZE -> if (w != null) {
                 // opening the fingers pulls the window along a little: take the place from just before
-                val b = p.before(4)
-                if (b != null && !lost && p.vel.len < 0.45f && (b - w.tPos).len < 0.12f) { w.tPos.set(b); w.tB = Basis.facing(b, h.eye.pos, w.tB) }
+                val i = if (hand != null && !lost) p.before(hand.openNs + 40_000_000L) else -1
+                if (i >= 0 && (p.place(i) - w.tPos).len < 0.35f) { w.tPos.set(p.place(i)); w.tW = p.width(i); if (p.mode == Mode.MOVE) w.tB = Basis.facing(w.tPos, h.eye.pos, w.tB) }
                 w.vel.set(V3()) // it stays exactly where you let go
                 h.haptic(8)
             }
@@ -355,7 +366,7 @@ class Interaction(private val h: Host) {
 
     private fun startResize(p: Pointer, w: Win, hit: Hit) {
         p.mode = Mode.RESIZE
-        w.vel.set(V3())
+        w.vel.set(V3()); p.keepN = 0
         p.planeP = w.pos.copy(); p.planeB = w.b
         p.w0 = w.w
         p.aX = hit.sx * w.w / 2; p.aY = hit.sy * w.h / 2
@@ -447,30 +458,18 @@ class Interaction(private val h: Host) {
         h.click(); h.haptic(16)
     }
 
-    private fun poke(p: Pointer, dt: Float, hit: Hit?, hand: Hand) {
-        val w = hit?.win
-        if (w == null || !w.poke || hit.zone != Zone.CONTENT || !hand.pointing) { p.pokeSeen = false; return }
-        val e = h.eye
-        val tip = e.pos + e.ray(hand.x[8], hand.y[8]) * hand.pz[8]
-        val s = (tip - w.pos) dot w.b.n
-        for (i in p.pokeX.size - 1 downTo 1) { p.pokeX[i] = p.pokeX[i - 1]; p.pokeY[i] = p.pokeY[i - 1] }
-        p.pokeX[0] = hit.px; p.pokeY[0] = hit.py
-        p.pokeN = minOf(p.pokeN + 1, p.pokeX.size)
-        if (!p.pokeSeen) { p.pokeSeen = true; p.pokeBase = s; p.pokePrev = s; p.pokeArmed = true; p.pokeN = 1; return }
-        val v = if (dt > 1e-4f) (p.pokePrev - s) / dt else 0f
-        p.pokePrev = s
-        if (p.pokeArmed) {
-            p.pokeBase += (s - p.pokeBase) * approach(if (s > p.pokeBase) 12f else 1.2f, dt)
-            if (p.pokeBase - s > 0.021f && v > 0.07f) {
-                p.pokeArmed = false; p.pokeMin = s
-                val i = p.pokeN - 1
-                p.dwT = 0f; p.dwDone = true
-                tap(p, w, p.pokeX[i], p.pokeY[i])
-            }
-        } else {
-            p.pokeMin = minOf(p.pokeMin, s)
-            if (s - p.pokeMin > 0.012f) { p.pokeArmed = true; p.pokeBase = s }
-        }
+    /** The pointing finger bends quickly, like on a real key. The key is the one it pointed at before it bent. */
+    private fun poke(p: Pointer, hand: Hand) {
+        val n = hand.taps
+        if (n == p.taps) return
+        val first = p.taps < 0
+        p.taps = n
+        if (first || p.quiet > 0f) return
+        val a = hand.aimed()
+        val hit = pick(h.eye.ray(a[0], a[1])) ?: return
+        if (!hit.win.poke || hit.zone != Zone.CONTENT) return
+        p.quiet = 0.3f; p.dwT = 0f; p.dwDone = true
+        tap(p, hit.win, hit.px, hit.py)
     }
 
     // ------------------------------------------------------------------ open palm, fist, victory

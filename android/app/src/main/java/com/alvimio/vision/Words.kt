@@ -24,6 +24,24 @@ class Words(list: List<String>) {
         return out
     }
 
+    private var nextOf = ""
+    private val nextP = FloatArray(26)
+
+    /** How well each letter continues [prefix], 0..1. The most likely one gets 1. */
+    fun next(prefix: String): FloatArray {
+        val p = prefix.lowercase()
+        if (p == nextOf) return nextP
+        nextOf = p
+        nextP.fill(0f)
+        if (p.isNotEmpty() && p[0] in 'a'..'z') for (i in byFirst[p[0] - 'a']) {
+            val w = words[i]
+            if (w.length > p.length && w.startsWith(p)) { val c = w[p.length] - 'a'; if (c in 0..25) nextP[c] += 1f / (20 + i) }
+        }
+        val m = nextP.max()
+        if (m > 0f) for (i in 0..25) nextP[i] = kotlin.math.sqrt(nextP[i] / m) else nextP.fill(1f)
+        return nextP
+    }
+
     /**
      * Finds the words whose key-to-key path looks most like the drawn path.
      * [xs]/[ys] is the drawn path, [kx]/[ky] the centre of each letter key, [unit] one key width.

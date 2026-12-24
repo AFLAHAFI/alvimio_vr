@@ -27,9 +27,9 @@ adb logcat -G 8M; adb logcat -c
 if [ $API != 33 ]; then
 echo "== without ARCore"
 start --ez noar true; sleep 20; shot 01-start
-for o in keyboard studio,shapes studio,models lite,report blackcam phone space,youtube box,help help ring arrange; do adb shell pm clear $P >/dev/null; for x in CAMERA RECORD_AUDIO; do adb shell pm grant $P android.permission.$x; done; start --ez noar true --es open $o; sleep 14; shot 02-$o; done
+for o in keyboard studio,shapes studio,models studio,models2 game lite,report blackcam phone space,youtube box,help help ring arrange; do adb shell pm clear $P >/dev/null; for x in CAMERA RECORD_AUDIO; do adb shell pm grant $P android.permission.$x; done; start --ez noar true --es open $o; sleep 14; shot 02-$o; done
 adb shell pm clear $P >/dev/null; adb shell pm grant $P android.permission.CAMERA
-for d in push resize move two ring point; do start --ez noar true --es open real --es demo $d; sleep 11; shot 03-$d-a; sleep 6; shot 03-$d-b; done
+for d in resize move two ring point pic; do start --ez noar true --es open real --es demo $d; sleep 11; shot 03-$d-a; sleep 6; shot 03-$d-b; done
 start --ez noar true --es open studio --es demo cube; sleep 16; shot 03-cube
 
 echo "== phone helper from the shell"
@@ -45,7 +45,7 @@ echo "== hand AI with real photos (ARM build, translated)"
 mkdir -p /tmp/h; for f in pointing_up victory thumb_up thumbs_down fist right_hands left_hands woman_hands hand_landmarker_hands pointing_up_rotated; do curl -fsSL -o /tmp/h/$f.jpg https://storage.googleapis.com/mediapipe-assets/$f.jpg || rm -f /tmp/h/$f.jpg; done; ls /tmp/h
 adb uninstall $P >/dev/null; adb install --abi arm64-v8a $APK; adb shell pm grant $P android.permission.CAMERA
 adb shell rm -rf /data/local/tmp/h; adb push /tmp/h /data/local/tmp/ | tail -1; adb shell chmod -R a+rX /data/local/tmp/h; adb shell run-as $P mkdir -p files/h; for f in $(ls /tmp/h); do adb shell "run-as $P sh -c 'cat > files/h/$f' < /data/local/tmp/h/$f"; done; adb shell run-as $P ls -l files/h
-start --ez noar true --es demo img:/data/data/$P/files/h; sleep 70; shot 30-arm
+start --ez noar true --es demo img:/data/data/$P/files/h; sleep 40; for i in 1 2 3 4 5 6; do sleep 5; shot 30-arm$i; done
 timeout 100 $ANDROID_HOME/platform-tools/adb logcat -d -v time > $O/logcat2.txt
 start --ez noar true --es open blackcam; sleep 75; shot 31-arm-black
 start --ez noar true --es open report; sleep 40; shot 32-arm-report
