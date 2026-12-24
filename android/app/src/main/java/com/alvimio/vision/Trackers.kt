@@ -114,6 +114,7 @@ class ArTracker(ctx: Context, head: HeadTracker, val session: Session) : Tracker
     private var fresh = true
     private var known = false // a place was found at least once
     private var marker: Anchor? = null
+    private var markNs = 0L
     private var lostNs = 0L
     private var losses = 0
     private var why = TrackingFailureReason.NONE
@@ -159,7 +160,7 @@ class ArTracker(ctx: Context, head: HeadTracker, val session: Session) : Tracker
                 if (!known) { place.pos.set(eye.pos); place.begin(eye.q) }
                 val a = marker?.takeIf { it.trackingState == TrackingState.TRACKING }?.pose
                 place.frame(f.timestamp, v(p), q(p), a?.let { v(it) }, a?.let { q(it) }, g, still.says, still.fromNs, still.goodNs, still.error, still.claim, still.way, cover(hands))
-                if (!known || marker?.trackingState == TrackingState.STOPPED) mark(cam.pose)
+                if (made == null && (marker == null && now - markNs > 1_000_000_000L || marker?.trackingState == TrackingState.STOPPED)) { markNs = now; mark(cam.pose) }
                 known = true; lostNs = 0L
                 eye.pos.set(place.pos)
                 eye.q = place.q
