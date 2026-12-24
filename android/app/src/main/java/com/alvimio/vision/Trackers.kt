@@ -217,7 +217,7 @@ class ArTracker(ctx: Context, head: HeadTracker, val session: Session) : Tracker
     private var slide0 = 0L
     private fun slid(p: Pose, now: Long): Pose {
         if (slide0 == 0L) slide0 = now
-        val t = (now - slide0) / 1e9f - 10f
+        val t = (now - slide0) / 1e9f - 2.5f // the emulator camera stops soon after
         return if (t < 0f || t > 4f) p else Pose(floatArrayOf(p.tx() + 0.5f * minOf(t, 2f), p.ty(), p.tz() + 0.4f * minOf(t, 2f)), floatArrayOf(p.qx(), p.qy(), p.qz(), p.qw()))
     }
 
