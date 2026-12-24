@@ -29,7 +29,7 @@ import kotlin.concurrent.thread
  * Checks GitHub Releases for a newer ALVIMIO Vision APK and installs it through
  * Android's normal installer (you confirm every install). Only this app is updated.
  *
- * A new version downloads by itself. A bar at the bottom of the screen shows how far it is, and then one button: Install.
+ * A new version downloads by itself. A bar at the top right of the screen shows how far it is, and then one button: Install.
  * It is plain Android, so it can be read and touched even when the VR view has a problem.
  */
 @SuppressLint("SetTextI18n")
@@ -67,14 +67,14 @@ class Updater(private val act: MainActivity, root: FrameLayout) {
         val left = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
         left.addView(text)
         left.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, act.dp(10)).apply { topMargin = act.dp(4) })
-        addView(left, LinearLayout.LayoutParams(act.dp(270), ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = act.dp(12) })
+        addView(left, LinearLayout.LayoutParams(act.dp(190), ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = act.dp(12) })
         addView(go, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, act.dp(44)).apply { marginEnd = act.dp(6) })
         addView(no, LinearLayout.LayoutParams(act.dp(44), act.dp(44)))
         isClickable = true
         visibility = View.GONE
     }
 
-    init { root.addView(panel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = act.dp(14) }) }
+    init { root.addView(panel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END).apply { topMargin = act.dp(8); marginEnd = act.dp(12) }) }
 
     private fun show(s: Step, line: String, button: String? = null, part: Float = -1f) {
         step = s

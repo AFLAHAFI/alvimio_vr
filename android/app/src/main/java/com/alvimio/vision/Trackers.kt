@@ -249,6 +249,7 @@ class GyroTracker(private val ctx: Context, owner: LifecycleOwner, head: HeadTra
     private var shotNs = 0L
     private var cost = 0f
     private var skip = 0
+    private val rec = if (BuildConfig.DEBUG && ctx.fileStreamPath("rec").exists()) java.io.DataOutputStream(ctx.openFileOutput("rec.bin", 0).buffered()) else null
     @Volatile var rest = false
     private val realClock = chars?.get(CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE) == CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE_REALTIME
 
@@ -279,12 +280,18 @@ class GyroTracker(private val ctx: Context, owner: LifecycleOwner, head: HeadTra
                 floatArrayOf(l - m, t - m, r + m, d + m)
             })
             room.track(tanX, tanX * 0.75f, if (head.hasGyro) g else null, shot)
+            rec?.let { r -> // debug: keeps what the tracker saw, to look into it on a computer
+                val bm = android.graphics.Bitmap.createBitmap(room.gray(), RoomTracker.W, RoomTracker.H, android.graphics.Bitmap.Config.ARGB_8888)
+                val o = java.io.ByteArrayOutputStream(); bm.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, o)
+                val q = g ?: Quat(0f, 0f, 0f, 0f)
+                r.writeLong(System.currentTimeMillis()); r.writeLong(shot); for (f in floatArrayOf(q.x, q.y, q.z, q.w, room.pos.x, room.pos.y, room.pos.z)) r.writeFloat(f); r.writeInt(o.size()); r.write(o.toByteArray()); r.flush()
+            }
             seen = Seen(room.pos.copy(), room.q, room.corr, room.speed, room.ok, shot)
             cost += ((System.nanoTime() - now) / 1e6f - cost) * 0.05f
         } catch (e: Exception) { Log.w("GyroTracker", "room", e) }
     }
 
-    fun about() = ", ${room.spots} spots, lost ${room.restarts} times, %.0f ms%s".format(cost, if (head.hasGyro) "" else ", phone has no gyro")
+    fun about() = ", ${if (room.standing) "standing" else "moving"}, ${room.spots} spots, lost ${room.restarts} times, %.0f ms%s".format(cost, if (head.hasGyro) "" else ", phone has no gyro")
 
     override fun free() { try { provider?.unbindAll() } catch (_: Exception) {}; ex.shutdown(); tex.free() }
 }
