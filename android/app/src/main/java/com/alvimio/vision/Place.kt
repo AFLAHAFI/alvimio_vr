@@ -72,6 +72,8 @@ class Place {
     fun frame(tNs: Long, p: V3, d: Quat, anchorP: V3?, anchorQ: Quat?, gyro: Quat?, still: Still.Says, fromNs: Long, goodNs: Long, error: Float, claim: Float, way: Float, hand: Float) {
         if (!joined) join(pos.copy(), yaw(q), p, d)
         val dt = if (lastNs == 0L) 0.033f else ((tNs - lastNs) / 1e9f).coerceIn(0.001f, 0.2f)
+        // after a hitch of the phone a long way is no leap
+        val gap = if (lastNs == 0L) dt else ((tNs - lastNs) / 1e9f).coerceIn(dt, 0.6f)
         lastNs = tNs
         // 1. follow ARCore's corrections of its map
         val m = markP
@@ -86,7 +88,7 @@ class Place {
             val step = rp - before
             val twist = if (gyro == null) 0f else wrapPi(tn - lastTurn)
             val spin = abs(wrapPi(ry - lastYaw))
-            val leap = step.len > max(0.05f, 2.4f * dt) || abs(twist) > 0.05f + 0.6f * spin
+            val leap = step.len > max(0.05f, 2.4f * gap) || abs(twist) > 0.05f + 0.6f * spin
             val seen = m != null && anchorP != null
             if (leap || wasLost || (blind && seen)) {
                 val off0 = (was - before).len + abs(cYaw) // how much we held against ARCore before

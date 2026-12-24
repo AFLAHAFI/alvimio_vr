@@ -29,10 +29,10 @@ class PlaceTest {
     private class Out(val most: Float, val end: Float, val held: Float)
 
     /** [ar]: what ARCore says instead of the true place. [mark]: ARCore's correction of its marker. Returns metres that the window is off. */
-    private fun run(sec: Float, at: (Float) -> V3, dir: (Float) -> Quat, ar: (Float, V3) -> V3, seen: (Float) -> Boolean = { true }, hand: Boolean = false, from: Float = 0f): Out {
+    private fun run(sec: Float, at: (Float) -> V3, dir: (Float) -> Quat, ar: (Float, V3) -> V3, seen: (Float) -> Boolean = { true }, hand: Boolean = false, from: Float = 0f, drop: (Float) -> Boolean = { false }): Out {
         val rnd = Random(3); val b = ByteArray(160 * 120); val s = Still(); val k = Place(); var most = 0f; var e = 0f; var held = 0; var n = 0
         for (f in 0 until (sec * 30).toInt()) {
-            val t = f / 30f; val p = at(t); val q = dir(t); val ns = (f + 1) * 33_333_333L
+            val t = f / 30f; if (drop(t)) continue; val p = at(t); val q = dir(t); val ns = (f + 1) * 33_333_333L
             val h = if (hand) floatArrayOf(80 + 45 * sin(t * 2.2f), 65 + 20 * cos(t * 1.7f)) else null
             if (f % 2 == 0) {
                 render(p, q, b, rnd, h); s.picture(b, 160, 120, 160)
@@ -91,5 +91,9 @@ class PlaceTest {
         val sway = { t: Float -> V3(.012f * sin(t * 1.7f), .006f * sin(t * 1.1f), .01f * sin(t * 1.3f)) }
         val o = run(10f, sway, shake, { t, p -> p + V3(-.07f, .06f, .05f) * max(0f, t - 1f) }, hand = true)
         assertTrue("off by ${o.most} ${o.end}, held ${o.held}", o.most < .12f)
+    }
+    @Test fun aSlowPhoneWithHitchesStopsSlidingToo() { // few pictures, and now and then none for most of a second
+        val o = run(8f, { V3() }, shake, { t, p -> p + V3(.5f, 0f, .4f) * (t - 2f).coerceIn(0f, 2f) * (if (t > 6f) 0f else 1f) }, drop = { t -> (t * 30).roundToInt() % 4 != 0 || t % 1.7f > 1f })
+        assertTrue("off by ${o.most} ${o.end}", o.most < .06f && o.end < .02f)
     }
 }
