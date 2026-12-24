@@ -115,6 +115,7 @@ class ArTracker(ctx: Context, head: HeadTracker, val session: Session) : Tracker
     private var known = false // a place was found at least once
     private var marker: Anchor? = null
     private var markNs = 0L
+    private var lookNs = 0L
     private var lostNs = 0L
     private var losses = 0
     private var why = TrackingFailureReason.NONE
@@ -159,7 +160,7 @@ class ArTracker(ctx: Context, head: HeadTracker, val session: Session) : Tracker
                 val p = made ?: cam.displayOrientedPose
                 if (!known) { place.pos.set(eye.pos); place.begin(eye.q) }
                 val a = marker?.takeIf { it.trackingState == TrackingState.TRACKING }?.pose
-                place.frame(f.timestamp, v(p), q(p), a?.let { v(it) }, a?.let { q(it) }, g, still.says, still.fromNs, still.goodNs, still.error, still.claim, still.way, cover(hands))
+                place.frame(now, v(p), q(p), a?.let { v(it) }, a?.let { q(it) }, g, still.says, still.fromNs, still.goodNs, still.error, still.claim, still.way, cover(hands))
                 if (made == null && (marker == null && now - markNs > 1_000_000_000L || marker?.trackingState == TrackingState.STOPPED)) { markNs = now; mark(cam.pose) }
                 known = true; lostNs = 0L
                 eye.pos.set(place.pos)
@@ -181,7 +182,9 @@ class ArTracker(ctx: Context, head: HeadTracker, val session: Session) : Tracker
         if (!isNew) return
         // The picture that the hand AI takes also tells whether the phone stands still. Taking more pictures from ARCore than that
         // can stop the camera.
-        if (engine.wants(now)) try {
+        val alone = engine.off && tracked && !busy && now - lookNs > 100_000_000L
+        if (alone || engine.wants(now)) try {
+            lookNs = now
             val im = f.acquireCameraImage()
             val look = tracked && !busy
             val p = im.planes
@@ -190,22 +193,23 @@ class ArTracker(ctx: Context, head: HeadTracker, val session: Session) : Tracker
                 if (yBuf.size != b.remaining()) yBuf = ByteArray(b.remaining())
                 b.get(yBuf)
                 val n = cam.imageIntrinsics; val fl = n.focalLength; val pp = n.principalPoint
-                val w = im.width; val h = im.height; val st = p[0].rowStride; val pose = q(made ?: cam.pose); val spot = v(made ?: cam.pose); val t = f.timestamp
+                val w = im.width; val h = im.height; val st = p[0].rowStride; val pose = q(made ?: cam.pose); val spot = v(made ?: cam.pose)
                 val boxes = hands.flatMap { roomless(it.xy) }
                 busy = true
                 ex.execute {
+                    if (alone) im.close()
                     val from = System.nanoTime()
                     try {
                         val s = maxOf(1, minOf(w / Still.W, h / Still.H)).toFloat(); val x0 = (w - Still.W * s) / 2; val y0 = (h - Still.H * s) / 2
                         still.picture(yBuf, w, h, st)
                         still.ignore(boxes.map { floatArrayOf((it[0] * w - x0) / (Still.W * s), (it[1] * h - y0) / (Still.H * s), (it[2] * w - x0) / (Still.W * s), (it[3] * h - y0) / (Still.H * s)) })
-                        still.look(pose, spot, fl[0] / s, fl[1] / s, (pp[0] - x0) / s, (pp[1] - y0) / s, t)
+                        still.look(pose, spot, fl[0] / s, fl[1] / s, (pp[0] - x0) / s, (pp[1] - y0) / s, now) // our own clock: some cameras give useless times
                     } catch (e: Exception) { Log.w("ArTracker", "still", e) }
                     cost += ((System.nanoTime() - from) / 1e6f - cost) * 0.05f
                     busy = false
                 }
             }
-            engine.submit(im.width, im.height, p[0].buffer, p[0].rowStride, p[1].buffer, p[2].buffer, p[1].rowStride, p[1].pixelStride, degrees(sensor), now) { im.close() }
+            if (!alone) engine.submit(im.width, im.height, p[0].buffer, p[0].rowStride, p[1].buffer, p[2].buffer, p[1].rowStride, p[1].pixelStride, degrees(sensor), now) { im.close() }
         } catch (_: NotYetAvailableException) {} catch (e: Exception) { Log.w("ArTracker", "image: ${e.message}") }
     }
 

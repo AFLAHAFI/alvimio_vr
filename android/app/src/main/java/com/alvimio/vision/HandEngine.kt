@@ -50,6 +50,9 @@ class HandEngine(private val ctx: Context, private val status: (String) -> Unit)
     @Volatile var mode = "…"
         private set
 
+    /** The hand AI does not run on this phone. */
+    val off: Boolean get() = mode == "touch only"
+
     private val thread = HandlerThread("hands", Process.THREAD_PRIORITY_DISPLAY).apply { start() }
     private val hd = Handler(thread.looper)
     private val busy = AtomicBoolean(true)
