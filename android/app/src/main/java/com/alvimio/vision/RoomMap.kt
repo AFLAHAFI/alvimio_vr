@@ -108,7 +108,9 @@ internal class RoomMap {
             if (big < 2e-4) break
         }
         val after = cost(fx, fy, cx, cy)
-        if (!(after <= before)) { for ((i, k) in keys.withIndex()) { k.c = old[i].first; k.q = old[i].second }; for (i in act.indices) act[i].rho = oldR[i] }
+        // worse than before, or a leap that cannot be true: leave everything as it was
+        val leap = (keys.last().c - old.last().first).len > 0.15f
+        if (!(after <= before) || leap) { for ((i, k) in keys.withIndex()) { k.c = old[i].first; k.q = old[i].second }; for (i in act.indices) act[i].rho = oldR[i] }
         else for (i in act.indices) act[i].p = (2.5 / hr[i]).toFloat().coerceIn(1e-5f, 0.06f)
         for (s in act) s.row = -1
     }

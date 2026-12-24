@@ -117,6 +117,12 @@ class GestureTest {
         assertEquals(8, w.log.count { it == "press" }); assertEquals(0, w.drags)
     }
 
+    @Test fun fastTypingWithPinchesLosesNoKey() = sim { _ ->
+        val k = W("kb", .62f, 1500, 640, true); k.place(V3(0f, -.12f, -.62f), eye.pos, true); wins.add(k); at[0][1] = -1.05f
+        run(.5f); repeat(8) { pose[0] = Pose.PINCH; run(.13f); pose[0] = Pose.HALF; run(.17f) }
+        assertEquals(8, k.log.count { it == "press" }); assertEquals(0, k.log.count { it == "cancel" })
+    }
+
     @Test fun aHeldWindowSurvivesAShortMistakeOfTheHandAi() = sim { w ->
         run(.4f); pose[0] = Pose.PINCH; run(1f); run(.3f) { at[0][0] = .2f * it }
         pose[0] = Pose.HALF; run(.12f); pose[0] = Pose.PINCH; run(.3f) { at[0][0] = .2f + .2f * it }; run(.3f)

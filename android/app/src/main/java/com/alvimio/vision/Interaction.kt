@@ -81,7 +81,7 @@ class Pointer(val id: Int) {
     internal var dwX = 0f; internal var dwY = 0f; internal var dwT = 0f; internal var dwDone = false
     // poke
     internal var taps = -1
-    internal var quiet = 0f
+    internal var quiet = 0f; internal var bent = 0f
     // palm
     internal var palmX = 0f; internal var palmY = 0f; internal var palmZ = 0f; internal var palmT = 0f
     internal var palmUsed = false
@@ -139,7 +139,7 @@ class Interaction(private val h: Host) {
         }
         val e = h.eye
         p.ray = e.ray(p.nx, p.ny)
-        p.quiet = max(0f, p.quiet - dt)
+        p.quiet = max(0f, p.quiet - dt); p.bent = max(0f, p.bent - dt)
         if (p.down && !p.wasDown) begin(p, hand)
         else if (!p.down && p.wasDown) end(p, false, hand)
         p.wasDown = p.down
@@ -214,7 +214,7 @@ class Interaction(private val h: Host) {
         val w = hit.win
         p.win = w
         // bending the finger on a key can end in a pinch: that is still the same press
-        if (p.quiet > 0f && w.poke && hit.zone == Zone.CONTENT) { p.mode = Mode.DONE; return }
+        if (p.bent > 0f && w.poke && hit.zone == Zone.CONTENT) { p.mode = Mode.DONE; return }
         h.focus(w)
         val other = pointers.firstOrNull { it !== p && it.win === w && (it.mode == Mode.MOVE || it.mode == Mode.RESIZE || (w.twoHand && (it.mode == Mode.PRESS || it.mode == Mode.DRAG))) }
         if (other != null && w.movable) { startTwo(other, p, w); return }
@@ -471,7 +471,7 @@ class Interaction(private val h: Host) {
         val a = hand.aimed()
         val hit = pick(h.eye.ray(a[0], a[1])) ?: return
         if (!hit.win.poke || hit.zone != Zone.CONTENT) return
-        p.quiet = 0.3f; p.dwT = 0f; p.dwDone = true
+        p.quiet = 0.3f; p.bent = 0.3f; p.dwT = 0f; p.dwDone = true
         tap(p, hit.win, hit.px, hit.py)
     }
 

@@ -178,7 +178,8 @@ class RoomTracker {
         val v = (c - from) * (1f / dt)
         speed = if (resting) V3() else speed.lerp(v, 0.5f).let { if (it.len > 2.5f) it * (2.5f / it.len) else it }
         pos.set(c); q = rot
-        if (gyro != null) corr = (rot * gyro.inv()).norm()
+        // While standing, the gyro is corrected only very slowly. Otherwise a slow step to the side would pass as a turn.
+        if (gyro != null) { val now = (rot * gyro.inv()).norm(); corr = if (!resting) now else if (sharp) Quat.slerp(corr, now, 0.05f).norm() else corr }
         ok = true
 
         // 4. forget spots that do not fit: they are on something that moves, or were mistaken for something else
