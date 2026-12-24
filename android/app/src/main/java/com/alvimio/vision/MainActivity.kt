@@ -152,7 +152,7 @@ class MainActivity : ComponentActivity() {
         splash.setMessage("Checking the phone…")
         val a = try { ArCoreApk.getInstance().checkAvailability(this) } catch (e: Exception) { Log.w(TAG, "ar", e); useGyro(null); return }
         if (a.isTransient && checks++ < 20) { mainHandler.postDelayed({ startTracking() }, 250); return }
-        if (!a.isSupported) { useGyro("This phone has no ARCore, so windows follow your direction only"); return }
+        if (!a.isSupported) { useGyro(if (head.hasGyro) "This phone has no ARCore. The camera picture keeps the windows in place." else "This phone has no ARCore and no gyro, so windows keep their direction only"); return }
         try {
             if (ArCoreApk.getInstance().requestInstall(this, !askedArInstall) == ArCoreApk.InstallStatus.INSTALL_REQUESTED) { askedArInstall = true; return } // continues in onResume
             val s = Session(this)

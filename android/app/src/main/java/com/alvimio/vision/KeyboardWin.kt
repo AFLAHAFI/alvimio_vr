@@ -15,7 +15,7 @@ class KeyboardWin(world: World, private val words: () -> Words?) : CanvasWin(wor
     override val twoHand = false
     override val saved = false
     override val deadZone = 0.035f
-    override val dwell = 0.8f
+    override val dwell = 1.1f
     override val slop = 30f
     override val minW = 0.3f
     override val maxW = 1.4f

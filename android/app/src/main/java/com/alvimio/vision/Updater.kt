@@ -155,7 +155,7 @@ class Updater(private val act: MainActivity, root: FrameLayout) {
         } else if (checkedAt > 0 && System.currentTimeMillis() - checkedAt > 3 * 3600_000L && step == Step.NONE) check(true)
     }
 
-    private fun ready() = show(Step.READY, "$tag is ready", "Install")
+    private fun ready() = show(Step.READY, "New version $tag is ready", "Install")
 
     private fun allowed() = Build.VERSION.SDK_INT < Build.VERSION_CODES.O || act.packageManager.canRequestPackageInstalls()
 
@@ -221,7 +221,7 @@ class Updater(private val act: MainActivity, root: FrameLayout) {
             try { act.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + act.packageName))) } catch (e: Exception) { Log.w(TAG, "settings", e) }
             return
         }
-        show(Step.READY, "$tag is ready", "Install") // stays, in case the installer is closed by mistake
+        show(Step.READY, "New version $tag is ready", "Install") // stays, in case the installer is closed by mistake
         try {
             act.startActivity(Intent(Intent.ACTION_VIEW)
                 .setDataAndType(FileProvider.getUriForFile(act, act.packageName + ".files", f), "application/vnd.android.package-archive")

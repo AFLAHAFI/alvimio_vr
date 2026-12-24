@@ -297,7 +297,11 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
     }
 
     /** The score moves up out of the way, or back in front of you. */
-    fun gameBoard(w: GlWin, up: Boolean) = w.place(face(eye.yaw, if (up) 0.33f else 0.04f, if (up) 1.5f else 1.3f), eye.pos)
+    fun gameBoard(w: GlWin, up: Boolean) {
+        w.tW = if (up) 0.36f else 0.62f
+        val high = w.tW * w.pxH / w.pxW * 0.75f / 1.4f // half of it, with its bar, as seen from here
+        w.place(face(eye.yaw, if (up) atan2(0.97f / eye.proj[5] - high, 1f) else 0.04f, if (up) 1.4f else 1.3f), eye.pos)
+    }
 
     var best: Int
         get() = prefs.getInt("balloons", 0)
@@ -550,7 +554,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
             if (p.palmHold > 0.02f && p.id < 2) {
                 val h = hands.hands[p.id]
                 val x = (h.x[0] + h.x[9]) / 2; val y = (h.y[0] + h.y[9]) / 2
-                dot(eye.pos + eye.ray(x, y) * h.z, 0.075f, ACCENT, 0.7f, 0f, p.palmHold, 0.95f)
+                dot(eye.pos + eye.ray(x, y) * h.z, min(0.075f, h.z * 0.17f), ACCENT, 0.7f, 0f, p.palmHold, 0.95f)
             }
             if (!p.cursorOn || (p.id == 2 && !p.down)) continue
             val dist = max(0.15f, (p.cursor - eye.pos) dot eye.f)
@@ -608,7 +612,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         if (now == Tier.values().size - 1) { prefs.edit().remove("mode").remove("weak").apply(); setTier(Tier.forPhone(act.memory)); toast("Mode: Auto (${tier.label})"); return }
         val t = Tier.values()[now + 1]
         prefs.edit().putString("mode", t.name).apply(); setTier(t)
-        toast(when (t) { Tier.LITE -> "Lite: fastest. Windows follow your direction only."; Tier.NORMAL -> "Normal: windows stay in the room"; Tier.FULL -> "Full: for strong phones" }, 5000)
+        toast(when (t) { Tier.LITE -> "Lite: fastest, one page at a time"; Tier.NORMAL -> "Normal: windows stay in the room"; Tier.FULL -> "Full: for strong phones" }, 5000)
     }
 
     /** Draws fewer pixels when the phone struggles; the screen scales the picture up for free. */

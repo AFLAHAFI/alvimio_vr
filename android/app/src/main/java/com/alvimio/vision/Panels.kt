@@ -140,8 +140,8 @@ class StudioWin(world: World, private val st: Studio) : CanvasWin(world, "studio
 /** Gesture guide, opened on the first start and from the app ring. */
 class HelpWin(world: World) : CanvasWin(world, "help", "How to use your hands", "👋", 0.72f, 1000, 760) {
     private val rows = listOf(
-        Triple("🤏", "Pinch", "Click, also on the keyboard. Move while pinching to scroll."),
-        Triple("☝", "Point at a key, bend the finger", "Types. Point and hold still: click."),
+        Triple("🤏", "Pinch", "Click and type. Move while pinching: scroll."),
+        Triple("☝", "Point at a key, bend the finger", "Types it. Point and hold still: click."),
         Triple("↔", "Pinch a corner or side", "Pull to change the size."),
         Triple("✊", "Pinch the top bar", "Move it. Reach out for more distance."),
         Triple("🙌", "Pinch with both hands", "Pull apart: bigger. Together: smaller."),

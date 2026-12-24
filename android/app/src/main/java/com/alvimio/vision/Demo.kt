@@ -17,8 +17,8 @@ class Demo(private val what: String) {
     private val script: List<S> = when (what) {
         "push" -> listOf(S(0f, O, 0f, 0f, .38f), S(.5f, O, 0f, 0f, .38f), S(.9f, O, 0f, 0f, .56f), S(1.0f, R, 0f, 0f, .56f), S(3f, R, 0f, 0f, .5f))
         "ring" -> listOf(S(0f, O, .1f, 0f, .45f), S(30f, O, .1f, 0f, .45f))
-        "resize" -> listOf(S(0f, R, .52f, -.62f, .45f), S(1f, R, .52f, -.62f, .45f), S(1.2f, P, .52f, -.62f, .45f), S(2.4f, P, .7f, -.8f, .45f), S(30f, P, .7f, -.8f, .45f))
-        "move" -> listOf(S(0f, R, 0f, 0f, .45f), S(.6f, P, 0f, 0f, .45f), S(1.6f, P, 0f, 0f, .45f), S(2.6f, P, -.45f, .1f, .5f), S(30f, P, -.45f, .1f, .5f))
+        "resize" -> listOf(S(0f, R, .52f, -.62f, .45f), S(3.5f, R, .52f, -.62f, .45f), S(3.9f, P, .52f, -.62f, .45f), S(5f, P, .52f, -.62f, .45f), S(7f, P, .7f, -.8f, .45f), S(30f, P, .7f, -.8f, .45f))
+        "move" -> listOf(S(0f, R, 0f, 0f, .45f), S(1.6f, P, 0f, 0f, .45f), S(8f, P, 0f, 0f, .45f), S(10f, P, -.45f, .1f, .5f), S(30f, P, -.45f, .1f, .5f))
         "two" -> listOf(S(0f, R, -.2f, 0f, .45f, R, .2f, 0f), S(.6f, P, -.2f, 0f, .45f, R, .2f, 0f), S(1f, P, -.2f, 0f, .45f, P, .2f, 0f), S(2f, P, -.35f, 0f, .45f, P, .35f, 0f), S(30f, P, -.35f, 0f, .45f, P, .35f, 0f))
         "cube" -> listOf(S(0f, R, -.72f, .3f, .4f), S(.8f, P, -.72f, .3f, .4f), S(1.8f, P, -.45f, -.25f, .4f), S(2.2f, R, -.45f, -.25f, .4f), S(5f, R, -.3f, -.4f, .4f), S(5.1f, R, -.3f, -.4f, .4f))
         "pic" -> listOf(S(0f, O, -.2f, .1f, .4f), S(3f, O, .3f, -.2f, .4f), S(5f, I, .2f, -.2f, .4f), S(8f, P, -.2f, -.2f, .4f), S(60f, P, .1f, -.2f, .4f))
@@ -68,7 +68,7 @@ class Demo(private val what: String) {
         val ease = approach(20f, step)
         a.pose(if (k > 0f && n.p != s.p) n.p else s.p, ease)
         // the resize demo aims at the real corner of the first window
-        if (what == "resize" && t < 0.9f) w.corner(1, -1)?.let { val p = set.hands[0]; offX += (it[0] - (if (p.valid) p.aimX else s.x)) * 0.25f; offY += (it[1] - (if (p.valid) p.aimY else s.y)) * 0.25f }
+        if (what == "resize" && t < 3f) w.corner(1, -1)?.let { val p = set.hands[0]; offX += (it[0] - (if (p.valid) p.aimX else s.x)) * 0.25f; offY += (it[1] - (if (p.valid) p.aimY else s.y)) * 0.25f }
         val l = arrayListOf(a.raw(m(s.x, n.x) + offX, m(s.y, n.y) + offY, m(s.z, n.z), eye, if (s.p == I) 8 else 9))
         if (s.p2 != null) { b.pose(if (k > 0f && n.p2 != null && n.p2 != s.p2) n.p2 else s.p2, ease); l.add(b.raw(m(s.x2, n.x2), m(s.y2, n.y2), m(s.z, n.z), eye)) }
         if (t > script.last().t) l.clear()
