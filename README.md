@@ -10,13 +10,14 @@ Built by **ALVIMIO Technologies**.
 2. Tap `ALVIMIO-Vision-v….apk` to download it.
 3. Open the download and tap **Install**. If Android asks, allow installs from your browser this one time.
 
-Needs Android 8 or newer. On phones that support Google ARCore, windows stay fixed in the room while you walk. On other phones the app watches the camera picture itself to find out how you move. That is less exact: after some walking, windows can be a little off. **Recenter** puts them back.
+Needs Android 8 or newer. On phones that support Google ARCore, windows stay fixed in the room while you walk. On other phones the app watches the camera picture itself to find out how you move. While you stand or sit, windows do not move at all; after some walking they can be a little off, and **Recenter** puts them back. A phone that also has no gyro sensor keeps windows in their direction only.
 
 ## Hands
 
 | Do this | And this happens |
 | --- | --- |
-| 🤏 Pinch | Click. Pinch and move to scroll |
+| 🤏 Pinch | Click, also on the keyboard. Pinch and move to scroll |
+| ☝ Point at a key and bend the finger | Types that key |
 | ☝ Point and hold still | Click without pinching |
 | ↔ Pinch a corner or side and pull | Resize. The opposite corner stays where it is |
 | Pinch the top bar, or pinch and hold inside | Move the window anywhere. Reach out or pull in to change distance |
@@ -24,14 +25,19 @@ Needs Android 8 or newer. On phones that support Google ARCore, windows stay fix
 | 🖐 Open hand, hold still | The app menu appears around your hand. A fist closes it |
 | ✌ Two fingers, hold still | Take a photo |
 
-Your real hand is always drawn in front of the windows. Touching the glass with a finger works too.
+Your real hand is always drawn in front of the windows, cut out of the camera picture along its real edge. A window moves only while you hold it. Touching the glass with a finger works too.
+
+## Updates
+
+The app looks for a new version when it starts and downloads it by itself. A small bar at the top right shows the progress, and then an **Install** button. Android always asks you to confirm.
 
 ## What is inside
 
 - **Browser, YouTube**, and other sites as floating windows, up to 5 pages.
 - **Phone**: the apps on your own phone, opened inside a floating window. See below.
-- **3D Studio**: pull a cube, ball, cylinder, cone or ring out of the air, or a star, heart, diamond, vase, tree or rocket; draw lines in the air, grab with one hand, turn and scale with two. Export to GLB, or to STL in millimetres for 3D printing.
-- **Keyboard**: floats, moves and resizes like any window. Pinch or push the keys, or slide over a word. English with suggestions, Malayalam (Inscript), numbers and voice.
+- **3D Studio**: pull a cube, ball, cylinder, cone or ring out of the air, or one of 15 ready-made models, such as a house, robot, car, auto rickshaw, house boat, coconut tree or nilavilakku; draw lines in the air, grab with one hand, turn and scale with two. Export to GLB with colours, or to STL in millimetres for 3D printing.
+- **Balloons**: a one-minute game. Pop balloons with your finger tips, take the golden stars, leave the bombs.
+- **Keyboard**: floats, moves and resizes like any window. Pinch on the keys, point and bend a finger, or slide over a word. The lit key is always the one that will be typed. English with suggestions, Malayalam (Inscript), numbers and voice.
 - **Laptop**: see your computer screen in the room. Open `cast.html` on the computer and enter the code.
 - **Rooms**: your real room, dimmed, or space. In space, the real room fades back in when you walk away from your starting point.
 - **VR box** view for a headset, **Arrange**, **Recenter**, **Photo**, and an **Update** button.
@@ -53,8 +59,9 @@ Shizuku gives an app the same access as a computer connected with a USB cable. V
 ## How it is built
 
 - Kotlin and OpenGL ES 3. Every window is a GPU texture. Web pages draw straight into theirs, and our own windows redraw only when something changes.
-- [ARCore](https://developers.google.com/ar) for position. Phones without it use our own camera tracker (`RoomTracker.kt`) with the gyro, or without one.
+- [ARCore](https://developers.google.com/ar) for position. Phones without it use our own camera tracker (`RoomTracker.kt`, `RoomMap.kt`) with the gyro.
 - [MediaPipe Hand Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker) for hands. Pictures from the camera are processed on the phone and never sent anywhere.
+- `Cutout.kt` finds the edge of your hand in the picture that the hand AI saw. `Hands.kt` decides what is a pinch; its limits were tuned on videos of real hands.
 - [Shizuku API](https://github.com/RikkaApps/Shizuku-API) for the Phone window.
 - `android/` holds the app. Pushing it to `main` builds the APK and publishes it to Releases. Pushing to `dev/**` runs the unit tests and an emulator test.
 

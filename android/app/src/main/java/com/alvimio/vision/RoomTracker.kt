@@ -8,8 +8,9 @@ import kotlin.math.sqrt
 /**
  * Finds out how the phone moves through the room by watching the camera picture, for phones without ARCore.
  *
- * It picks up to 48 small spots with good contrast and remembers how each one looked. In every new picture it finds
- * the spots again, works out from where they must have been seen, and at the same time learns how far away each spot is.
+ * It picks small spots with good contrast and remembers how each one looked. In every new picture it finds the spots
+ * again and works out from where they must have been seen. When the phone has moved far enough, it remembers the picture,
+ * picks new spots, and works out how far away they all are, see [RoomMap].
  * The gyro, when there is one, tells the turning; the picture then only corrects its slow drift.
  *
  * When the picture can be explained by turning alone, the phone stands still and its place does not change at all. So
@@ -22,25 +23,16 @@ class RoomTracker {
     companion object {
         const val W = 320
         const val H = 240
-        private const val LV = 3
-        private const val R = 4          // a spot is 9 x 9 points
-        private const val N = (2 * R + 1) * (2 * R + 1)
+        private const val LV = Spot.LV
+        private const val R = Spot.R     // a spot is 9 x 9 points
+        private const val N = Spot.N
         private const val CX = 8
         private const val CY = 6
         private const val CELL = 40
         private const val MIN_SPOTS = 10
+        private const val MAX = 260
         private const val FAR = 0.5f     // first guess: 1 / 2 m
-    }
-
-    /** A spot in the room: seen from [o] in direction [d] (view depth 1), at distance 1/[rho]. */
-    private class Spot(val o: V3, val d: V3, val q0: Quat, var rho: Float, var p: Float) {
-        val t = Array(LV) { FloatArray(N) }; val gx = Array(LV) { FloatArray(N) }; val gy = Array(LV) { FloatArray(N) }
-        val h = Array(LV) { FloatArray(3) }
-        var u = 0f; var v = 0f
-        var seen = false
-        var bad = 0
-        var age = 0
-        var lastC = o
+        private const val TURN = 0.0006f // how much the gyro can be wrong from one picture to the next, in rad
     }
 
     // ---- result
@@ -63,6 +55,8 @@ class RoomTracker {
     var corr = Quat.ID
         private set
     private val list = ArrayList<Spot>()
+    private val map = RoomMap()
+    private var restKey: Key? = null; private var restOff = V3()
     private val img = Array(LV) { FloatArray((W shr it) * (H shr it)) }
     private var fx = 1f; private var fy = 1f
     private var lastT = 0L
@@ -120,7 +114,7 @@ class RoomTracker {
         fx = W / 2 / tanX; fy = H / 2 / tanY
         val dt = if (lastT == 0L) 0.033f else ((tNs - lastT) / 1e9f).coerceIn(0.005f, 0.3f)
         lastT = tNs
-        if (first) { first = false; if (gyro == null) shrink() else q = gyro; fill(); return }
+        if (first) { first = false; if (gyro == null) shrink() else q = gyro; remember(gyro, tNs); return }
 
         // 1. guess
         val guess: Quat = if (gyro != null) (corr * gyro).norm() else { shrink(); q * turnGuess() }
@@ -134,9 +128,9 @@ class RoomTracker {
         for (s in list) {
             s.seen = false
             val y = ri.rot((s.o - c) * s.rho + s.d)
-            if (y.z > -0.05f) { s.bad++; continue }
+            if (y.z > -0.05f) continue // behind: it will be seen again when you turn back
             val u = W / 2 + fx * y.x / -y.z; val v = H / 2 - fy * y.y / -y.z
-            if (u < 8 || v < 8 || u > W - 9 || v > H - 9) { s.bad += 2; continue }
+            if (u < 8 || v < 8 || u > W - 9 || v > H - 9) continue
             if (hidden(u, v)) continue
             if (find(s, u, v, q0, 1f / max(0.2f, -y.z))) { if (hidden(s.u, s.v)) { s.bad += 3; continue }; s.seen = true; n++ } else s.bad++
         }
@@ -145,7 +139,7 @@ class RoomTracker {
         val spin = if (gyro != null) (lastGyro?.let { val d = it.inv() * gyro; 2 * sqrt(d.x * d.x + d.y * d.y + d.z * d.z) } ?: 0f) else 0f
         lastGyro = gyro
         // how far the turn may differ from the gyro, in rad: a little, and more in a fast turn, when the times of picture and gyro matter
-        val sg = if (gyro != null) 0.0012f + 0.25f * spin else 0.2f
+        val sg = if (gyro != null) TURN + 0.25f * spin else 0.2f
         var rot = q0
         var good = 0
         var still = false
@@ -153,16 +147,22 @@ class RoomTracker {
         if (n >= MIN_SPOTS) {
             val r = pose(rest, q0, sg, false)
             if (resting) {
-                if (r.half < 1.3f) pushed = 0 else pushed++
-                still = pushed < 3; sharp = r.half < 0.5f
+                sharp = r.half < 0.5f
+                var off = r.half > 1.3f
+                if (!off && r.half > 0.5f) { val m = pose(rest, q0, sg, true); off = m.half < r.half * 0.5f && (m.c - rest).len > 0.02f }
+                pushed = if (off) pushed + 1 else 0
+                // Without a gyro a step looks almost like a turn, and a wrong step would make the windows fly away. So then
+                // the windows only keep their direction; after a real walk the room is learned again.
+                still = pushed < 3 || gyro == null
+                if (gyro == null && pushed > 25) { pushed = 0; list.clear() }
                 if (!still) { resting = false; pushed = 0; maybe.set(pos); maybeT = tNs }
-            } else if (r.half < 0.9f && r.good > n * 0.6f) { still = true; resting = true; pushed = 0 } // back where it stood
-            if (still) { c = rest.copy(); rot = r.q; good = if (pushed == 0) r.good else max(r.good, MIN_SPOTS) } else {
+            } else if (r.half < 0.7f && r.good > n * 0.6f) { still = true; resting = true; pushed = 0 } // back where it stood
+            if (still) { c = rest.copy(); rot = if (pushed == 0 || gyro == null) r.q else q0; good = if (pushed == 0) r.good else max(r.good, MIN_SPOTS) } else {
                 val m = pose(c, q0, sg, true)
                 c = m.c; rot = m.q; good = m.good
                 // the spots do not move against a fixed place any more: this is where it stands now
                 if (pose(maybe, q0, sg, false).half > 0.6f) { maybe.set(c); maybeT = tNs }
-                else if (tNs - maybeT > 450_000_000L) { rest.set(maybe); resting = true; pushed = 0; c = maybe.copy() }
+                else if (tNs - maybeT > 450_000_000L) { stand(maybe); c = maybe.copy() }
             }
         }
         if (good < MIN_SPOTS || good < n / 3 || (c - from).len > 0.35f) {
@@ -171,8 +171,8 @@ class RoomTracker {
             speed = V3()
             q = q0
             ok = weak < 6 && ok
-            if (weak > 8) { if (list.isNotEmpty()) restarts++; list.clear(); weak = 0; rest.set(pos); resting = true; pushed = 0 }
-            fill(); return
+            if (weak > 8 || list.isEmpty()) { if (list.isNotEmpty()) restarts++; list.clear(); map.clear(); weak = 0; stand(pos); remember(gyro, tNs) }
+            return
         }
         weak = 0
         val v = (c - from) * (1f / dt)
@@ -181,30 +181,42 @@ class RoomTracker {
         if (gyro != null) corr = (rot * gyro.inv()).norm()
         ok = true
 
-        // 4. learn the distances
+        // 4. forget spots that do not fit: they are on something that moves, or were mistaken for something else
         val inv = rot.inv()
+        var moved = 0; var had = 0
         val i = list.iterator()
         while (i.hasNext()) {
             val s = i.next()
             if (s.seen) {
                 val y = inv.rot((s.o - c) * s.rho + s.d); val iz = 1f / -y.z
                 val eu = s.u - (W / 2 + fx * y.x * iz); val ev = s.v - (H / 2 - fy * y.y * iz)
-                if (eu * eu + ev * ev > 12f + 9f * s.p * fx * fx * (s.o - c).len.let { it * it }) s.bad++ else {
-                    s.bad = max(0, s.bad - 1); s.age++
-                    if ((c - s.lastC).len * s.rho * fx > 1.5f) { // only a new point of view says something new
-                        s.lastC = c.copy()
-                        val b = inv.rot(s.o - c); val du = fx * (b.x + b.z * y.x * iz) * iz; val dv = -fy * (b.y + b.z * y.y * iz) * iz
-                        val rn = 2.2f
-                        val g = du * du + dv * dv; val k = s.p / (rn + g * s.p)
-                        s.rho = (s.rho + k * (du * eu + dv * ev)).coerceIn(0.05f, 5f)
-                        s.p = max(1e-5f, s.p * rn / (rn + g * s.p))
-                    }
-                }
+                if (eu * eu + ev * ev > 12f + 9f * s.p * fx * fx * (s.o - c).len.let { it * it }) { if (!resting || sharp) s.bad++ } else s.bad = max(0, s.bad - 1)
+                if (s.key === map.keys.lastOrNull()) shift[min(had++, shift.size - 1)] = abs(s.u - s.ku) + abs(s.v - s.kv)
             }
             if (s.bad > 4) i.remove()
         }
         spots = good
-        if (sharp || list.size < 2 * MIN_SPOTS) fill()
+        had = min(had, shift.size); java.util.Arrays.sort(shift, 0, had)
+        // 5. a new point of view, or too few of the old spots left: remember this picture
+        if ((!resting && had > 0 && shift[had / 2] > 13f) || had < 14 && (sharp || !resting) || (resting && sharp && n < 24 && tNs - (map.keys.lastOrNull()?.tNs ?: 0L) > 500_000_000L)) remember(gyro, tNs)
+    }
+    private val shift = FloatArray(200)
+
+    private fun stand(p: V3) { rest.set(p); resting = true; pushed = 0; restKey = map.keys.lastOrNull(); restOff = restKey?.let { rest - it.c } ?: V3() }
+
+    private fun remember(gyro: Quat?, tNs: Long) {
+        val k = Key(pos.copy(), q, gyro, tNs)
+        for (s in list) if (s.seen) k.add(s, s.u, s.v)
+        map.add(k)
+        val sure = list.filter { it.p < 0.01f }.map { it.rho }.sorted()
+        if (!resting) { // while the phone stands still there is nothing new to learn, and nothing may move
+            map.adjust(fx, fy, W / 2f, H / 2f, if (sure.size > 8) sure[sure.size / 2] else FAR)
+            for (s in list) s.fresh()
+            pos.set(k.c); q = k.q; if (gyro != null) corr = (q * gyro.inv()).norm(); maybe.set(pos); maybeT = tNs }
+        restKey?.let { rest.set(it.c + restOff) }
+        fill(k)
+        // too many to remember: forget the youngest that are out of view
+        if (list.size > MAX) { var i = list.size - 1; while (i >= 0 && list.size > MAX) { if (!list[i].seen && list[i].host !== k) list.removeAt(i); i-- } }
     }
 
     private class Pose(val c: V3, val q: Quat, val good: Int, val half: Float)
@@ -241,7 +253,8 @@ class RoomTracker {
             val pg = 1.0 / (sg * sg)
             a[0] += pg; a[7] += pg; a[14] += pg; b[0] -= pg * dx.x; b[1] -= pg * dx.y; b[2] -= pg * dx.z
             val pm = 1.0 / (0.5 * 0.5); a[21] += pm; a[28] += pm; a[35] += pm // nobody moves half a metre between two pictures
-            val x = solve(a, b) ?: break
+            if (!RoomMap.solve(a, b, 6)) break
+            val x = b
             val turn = V3(x[0].toFloat(), x[1].toFloat(), x[2].toFloat()); val go = if (move) V3(x[3].toFloat(), x[4].toFloat(), x[5].toFloat()) else V3()
             dx = dx + turn
             c = c + rot.rot(go)
@@ -266,8 +279,8 @@ class RoomTracker {
 
     // ------------------------------------------------------------------ spots
 
-    /** Remembers new spots where the picture has none yet. A few per picture, so it never takes long. */
-    private fun fill() {
+    /** Finds new spots where the picture has none yet. */
+    private fun fill(key: Key) {
         val used = BooleanArray(CX * CY)
         val inv = q.inv()
         val rhos = ArrayList<Float>()
@@ -279,7 +292,7 @@ class RoomTracker {
         rhos.sort()
         val known = rhos.size > 8
         val rho = if (known) rhos[rhos.size / 2] else FAR
-        var budget = if (list.size < 20) 48 else 5
+        var budget = 48
         val a = img[0]
         for (k in 0 until CX * CY) {
             if (used[k] || budget == 0) continue
@@ -300,10 +313,10 @@ class RoomTracker {
             }
             if (best < 700f || hidden(bx.toFloat(), by.toFloat())) continue
             budget--
-            val d = q.rot(V3((bx - W / 2) / fx, -(by - H / 2) / fy, -1f))
-            val s = Spot(pos.copy(), d, q, rho, if (known) 0.03f else 0.06f)
+            val s = Spot(key, V3((bx - W / 2) / fx, -(by - H / 2) / fy, -1f), rho, if (known) 0.03f else 0.06f)
             s.u = bx.toFloat(); s.v = by.toFloat()
             for (l in 0 until LV) learn(s, l)
+            s.seen = true; s.key = key; s.ku = s.u; s.kv = s.v
             list.add(s)
         }
     }
@@ -390,20 +403,5 @@ class RoomTracker {
         val f = 8f
         val yaw = bx * f / fx; val pitch = by * f / fy
         return Quat.axis(V3(0f, 1f, 0f), yaw) * Quat.axis(V3(1f, 0f, 0f), pitch)
-    }
-
-    private fun solve(a: DoubleArray, b: DoubleArray): DoubleArray? {
-        val n = 6
-        for (i in 0 until n) {
-            var s = a[i * n + i]
-            for (k in 0 until i) s -= a[i * n + k] * a[i * n + k]
-            if (s < 1e-9) return null
-            val d = sqrt(s); a[i * n + i] = d
-            for (j in i + 1 until n) { var x = a[j * n + i]; for (k in 0 until i) x -= a[j * n + k] * a[i * n + k]; a[j * n + i] = x / d }
-        }
-        val y = DoubleArray(n)
-        for (i in 0 until n) { var s = b[i]; for (k in 0 until i) s -= a[i * n + k] * y[k]; y[i] = s / a[i * n + i] }
-        for (i in n - 1 downTo 0) { var s = y[i]; for (k in i + 1 until n) s -= a[k * n + i] * y[k]; y[i] = s / a[i * n + i] }
-        return y
     }
 }

@@ -138,7 +138,10 @@ abstract class CanvasWin(world: World, id: String, title: String, icon: String, 
     override fun press(pid: Int, px: Float, py: Float) { downOn[pid] = near(px, py, slop); if (downOn[pid] != null) dirty = true }
     override fun release(pid: Int, px: Float, py: Float, cancel: Boolean) {
         val b = downOn[pid]; downOn[pid] = null
-        if (b != null) { dirty = true; if (!cancel && near(px, py, slop) === b) b.act() }
+        if (b != null) { dirty = true; 
+            // the hand moves a little while it clicks: only sliding well away from the button cancels
+            val r = b.r; val s = 110f
+            if (!cancel && px > r.left - s && px < r.right + s && py > r.top - s && py < r.bottom + s) b.act() }
     }
 
     protected fun paintBtn(c: Canvas, b: Btn, icon: Float = b.r.height() * 0.45f) {

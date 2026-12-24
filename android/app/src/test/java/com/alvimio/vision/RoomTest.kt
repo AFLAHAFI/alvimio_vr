@@ -42,7 +42,7 @@ class RoomTest {
     private val shake = { t: Float -> Quat.axis(V3(0f, 1f, 0f), .01f * sin(t * 1.3f)) }
 
     @Test fun standingStillTheWindowStands() {
-        for (g in listOf(true, false)) { val (m, _) = walk(5f, g, { t -> V3(.003f * sin(t * 2), 0f, 0f) }, shake, hand = g); assertTrue("gyro=$g off by $m", m < 14f) }
+        for (g in listOf(true, false)) { val (m, _) = walk(5f, g, { t -> V3(.003f * sin(t * 2), 0f, 0f) }, shake, hand = g); assertTrue("gyro=$g off by $m", m < 9f) }
     }
 
     @Test fun walkingAwayAndBackItIsAtTheSamePlace() {

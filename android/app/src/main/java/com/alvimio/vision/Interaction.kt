@@ -66,6 +66,7 @@ class Pointer(val id: Int) {
     internal var lockX = 0f; internal var lockY = 0f
     internal var onX = 0f; internal var onY = 0f
     internal var lastPx = 0f; internal var lastPy = 0f
+    internal var dead = 0f
     // move and resize
     internal var z0 = 0f
     internal var d0 = 0f
@@ -114,7 +115,7 @@ class Interaction(private val h: Host) {
         for (i in 0..1) {
             val p = pointers[i]; val a = hands[i]
             p.on = a.valid
-            a.firm = when (p.mode) { Mode.MOVE, Mode.RESIZE, Mode.TWO, Mode.AIR -> 1f; Mode.DRAG -> 0.5f; else -> 0f }
+            a.firm = when (p.mode) { Mode.MOVE, Mode.RESIZE, Mode.TWO, Mode.AIR -> 1f; Mode.DRAG -> if (p.win?.poke == true) 0.35f else 0f; else -> 0f }
             if (a.valid) { p.nx = a.aimX; p.ny = a.aimY; p.down = a.pinch; p.pointing = a.pointing; p.z = a.z } else p.down = false
         }
         for (w in h.wins) { w.hot = null; w.held = false }
@@ -245,7 +246,9 @@ class Interaction(private val h: Host) {
                 }
                 val dx = (p.nx - p.onX) * e.aspect; val dy = p.ny - p.onY
                 val dist = hypot(dx, dy)
-                val dz = w.deadZone
+                // a hand is never quite still during a click: in the first moment only a clear movement is a drag
+                if (p.mode == Mode.PRESS) p.dead = w.deadZone + max(0f, 0.15f - w.deadZone) * ((0.55f - p.pressT) / 0.25f).coerceIn(0f, 1f)
+                val dz = p.dead
                 var x = p.lockX; var y = p.lockY
                 if (dist > dz) { val k = 1f - dz / dist; x += dx * k / e.aspect; y += dy * k; if (p.mode == Mode.PRESS) p.mode = Mode.DRAG }
                 val d = e.ray(x, y)
@@ -264,8 +267,8 @@ class Interaction(private val h: Host) {
                     }
                 }
                 if (p.mode == Mode.PRESS && w.holdToGrab && w.movable) {
-                    p.progress = ((p.pressT - 0.15f) / 0.45f).coerceIn(0f, 1f)
-                    if (p.pressT > 0.6f) {
+                    p.progress = ((p.pressT - 0.35f) / 0.5f).coerceIn(0f, 1f)
+                    if (p.pressT > 0.85f) {
                         w.release(p.id, p.lastPx, p.lastPy, true)
                         p.progress = 0f
                         h.haptic(30)
