@@ -150,12 +150,13 @@ class ArTracker(ctx: Context, head: HeadTracker, val session: Session) : Tracker
         }
         val cam = f.camera
         val g = gyro()
-        val tracked = cam.trackingState == TrackingState.TRACKING
+        // debug: the emulator is too slow for ARCore, so a made-up place takes its part
+        val made = if (BuildConfig.DEBUG && slide && g != null) slid(Pose(floatArrayOf(0f, 0f, 0f), floatArrayOf(g.x, g.y, g.z, g.w)), now) else null
+        val tracked = made != null || cam.trackingState == TrackingState.TRACKING
         val hands = engine.latest?.takeIf { now - it.tNs < 400_000_000L }?.hands ?: emptyList()
         if (tracked) {
             if (isNew || !known) {
-                var p = cam.displayOrientedPose
-                if (BuildConfig.DEBUG && slide) p = slid(p, now)
+                val p = made ?: cam.displayOrientedPose
                 if (!known) { place.pos.set(eye.pos); place.begin(eye.q) }
                 val a = marker?.takeIf { it.trackingState == TrackingState.TRACKING }?.pose
                 place.frame(f.timestamp, v(p), q(p), a?.let { v(it) }, a?.let { q(it) }, g, still.says, still.fromNs, still.goodNs, still.error, still.claim, still.way, cover(hands))
@@ -188,7 +189,7 @@ class ArTracker(ctx: Context, head: HeadTracker, val session: Session) : Tracker
                 if (yBuf.size != b.remaining()) yBuf = ByteArray(b.remaining())
                 b.get(yBuf)
                 val n = cam.imageIntrinsics; val fl = n.focalLength; val pp = n.principalPoint
-                val w = im.width; val h = im.height; val st = p[0].rowStride; val pose = q(cam.pose); val spot = v(cam.pose); val t = f.timestamp
+                val w = im.width; val h = im.height; val st = p[0].rowStride; val pose = q(made ?: cam.pose); val spot = v(made ?: cam.pose); val t = f.timestamp
                 val boxes = hands.flatMap { roomless(it.xy) }
                 busy = true
                 ex.execute {
@@ -207,11 +208,11 @@ class ArTracker(ctx: Context, head: HeadTracker, val session: Session) : Tracker
         } catch (_: NotYetAvailableException) {} catch (e: Exception) { Log.w("ArTracker", "image: ${e.message}") }
     }
 
-    // debug: ARCore that slides away for two seconds and then corrects itself, as seen on a real phone
+    // debug: a place that slides away for two seconds and then corrects itself, as seen on a real phone
     private var slide0 = 0L
     private fun slid(p: Pose, now: Long): Pose {
         if (slide0 == 0L) slide0 = now
-        val t = (now - slide0) / 1e9f - 14f
+        val t = (now - slide0) / 1e9f - 10f
         return if (t < 0f || t > 4f) p else Pose(floatArrayOf(p.tx() + 0.5f * minOf(t, 2f), p.ty(), p.tz() + 0.4f * minOf(t, 2f)), floatArrayOf(p.qx(), p.qy(), p.qz(), p.qw()))
     }
 
