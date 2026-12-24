@@ -77,6 +77,21 @@ abstract class Tracker(protected val head: HeadTracker) {
         return Quat.fromBasis(up cross back, up, back)
     }
 
+    protected fun box(xy: FloatArray): FloatArray {
+        val b = floatArrayOf(1f, 1f, 0f, 0f); var i = 0
+        while (i + 1 < xy.size) { b[0] = minOf(b[0], xy[i]); b[1] = minOf(b[1], xy[i + 1]); b[2] = maxOf(b[2], xy[i]); b[3] = maxOf(b[3], xy[i + 1]); i += 2 }
+        val e = 0.12f * maxOf(b[2] - b[0], b[3] - b[1]); b[0] -= e; b[1] -= e; b[2] += e; b[3] += e
+        return b
+    }
+
+    /** Two areas of the picture (0..1) that do not belong to the room: the hand, and the arm behind it. */
+    protected fun roomless(xy: FloatArray): List<FloatArray> {
+        val b = box(xy)
+        val dx = xy[0] - xy[18]; val dy = xy[1] - xy[19]; val r = 0.35f * maxOf(b[2] - b[0], b[3] - b[1]) // from the middle knuckle to the wrist, and on
+        val ex = xy[0] + dx * 2f; val ey = xy[1] + dy * 2f
+        return listOf(b, floatArrayOf(minOf(xy[0], ex) - r, minOf(xy[1], ey) - r, maxOf(xy[0], ex) + r, maxOf(xy[1], ey) + r))
+    }
+
     protected fun degrees(sensor: Int): Int {
         val d = when (rotation) { Surface.ROTATION_90 -> 90; Surface.ROTATION_180 -> 180; Surface.ROTATION_270 -> 270; else -> 0 }
         return (sensor - d + 360) % 360
@@ -174,7 +189,7 @@ class ArTracker(ctx: Context, head: HeadTracker, val session: Session) : Tracker
                 b.get(yBuf)
                 val n = cam.imageIntrinsics; val fl = n.focalLength; val pp = n.principalPoint
                 val w = im.width; val h = im.height; val st = p[0].rowStride; val pose = q(cam.pose); val t = f.timestamp
-                val boxes = hands.flatMap { room(it.xy) }
+                val boxes = hands.flatMap { roomless(it.xy) }
                 busy = true
                 ex.execute {
                     val from = System.nanoTime()
@@ -207,21 +222,6 @@ class ArTracker(ctx: Context, head: HeadTracker, val session: Session) : Tracker
 
     private fun v(p: Pose) = V3(p.tx(), p.ty(), p.tz())
     private fun q(p: Pose) = Quat(p.qx(), p.qy(), p.qz(), p.qw())
-
-    private fun box(xy: FloatArray): FloatArray {
-        val b = floatArrayOf(1f, 1f, 0f, 0f); var i = 0
-        while (i + 1 < xy.size) { b[0] = minOf(b[0], xy[i]); b[1] = minOf(b[1], xy[i + 1]); b[2] = maxOf(b[2], xy[i]); b[3] = maxOf(b[3], xy[i + 1]); i += 2 }
-        val e = 0.12f * maxOf(b[2] - b[0], b[3] - b[1]); b[0] -= e; b[1] -= e; b[2] += e; b[3] += e
-        return b
-    }
-
-    /** The hand and the arm behind it. */
-    private fun room(xy: FloatArray): List<FloatArray> {
-        val b = box(xy)
-        val dx = xy[0] - xy[18]; val dy = xy[1] - xy[19]; val r = 0.35f * maxOf(b[2] - b[0], b[3] - b[1]) // from the middle knuckle to the wrist, and on
-        val ex = xy[0] + dx * 2f; val ey = xy[1] + dy * 2f
-        return listOf(b, floatArrayOf(minOf(xy[0], ex) - r, minOf(xy[1], ey) - r, maxOf(xy[0], ex) + r, maxOf(xy[1], ey) + r))
-    }
 
     private fun cover(l: List<HandEngine.Found>): Float { var a = 0f; for (h in l) { val b = box(h.xy); a += (minOf(1f, b[2]) - maxOf(0f, b[0])).coerceAtLeast(0f) * (minOf(1f, b[3]) - maxOf(0f, b[1])).coerceAtLeast(0f) }; return a }
 
@@ -360,13 +360,7 @@ class GyroTracker(private val ctx: Context, owner: LifecycleOwner, head: HeadTra
             if (seen == null && !head.hasGyro && g != null) room.level(g)
             room.picture(yBuf, im.width, im.height, p.rowStride, turn == 180)
             val f = engine?.latest
-            room.ignore(if (f == null || now - f.tNs > 300_000_000L) emptyList() else f.hands.map { h ->
-                var l = 1f; var t = 1f; var r = 0f; var d = 0f
-                var i = 0
-                while (i + 1 < h.xy.size) { l = minOf(l, h.xy[i]); r = maxOf(r, h.xy[i]); t = minOf(t, h.xy[i + 1]); d = maxOf(d, h.xy[i + 1]); i += 2 }
-                val m = 0.15f * maxOf(r - l, d - t)
-                floatArrayOf(l - m, t - m, r + m, d + m)
-            })
+            room.ignore(if (f == null || now - f.tNs > 300_000_000L) emptyList() else f.hands.flatMap { roomless(it.xy) })
             room.track(tanX, tanX * 0.75f, if (head.hasGyro) g else null, shot)
             rec?.let { r -> // debug: keeps what the tracker saw, to look into it on a computer
                 val bm = android.graphics.Bitmap.createBitmap(room.gray(), RoomTracker.W, RoomTracker.H, android.graphics.Bitmap.Config.ARGB_8888)

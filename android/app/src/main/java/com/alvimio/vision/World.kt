@@ -594,11 +594,13 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
 
     // ------------------------------------------------------------------ Lite, Normal, Full
 
-    val auto: Boolean get() = prefs.getString("mode", null) == null
+    val auto: Boolean get() = !fixedMode && prefs.getString("mode", null) == null
+    private var fixedMode = false // a test asked for one mode
 
     /** Any thread, before the first picture. */
     fun startTier(mem: Long, forced: String? = null) {
         val m = forced ?: prefs.getString("mode", null)
+        fixedMode = BuildConfig.DEBUG && forced != null && forced != "auto"
         tier = Tier.values().firstOrNull { it.name.equals(m, true) } ?: if (prefs.getBoolean("weak", false)) Tier.LITE else Tier.forPhone(mem)
     }
 

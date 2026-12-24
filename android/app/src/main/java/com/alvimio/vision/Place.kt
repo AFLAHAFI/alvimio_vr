@@ -94,7 +94,7 @@ class Place {
                 val kYaw = wrapPi(cYaw - twist); val kPos = was - turn(kYaw, rp)
                 val off1 = (turn(kYaw, rp) + kPos - rp).len + abs(kYaw)
                 val standing = holding || still == Still.Says.STILL
-                val trust = if (wasLost || blind) seen else if (standing && hand > 0.12f && off1 > off0) false else off0 < 0.05f || off1 < off0 * 0.8f
+                val trust = if (wasLost || blind) seen else if (standing && hand > 0.12f && off1 > off0) false else off0 < 0.05f || off1 < off0 * 0.8f || step.len > off0 * 0.5f
                 blind = (wasLost || blind) && !seen
                 if (trust) { change(0f, V3(), rp, 0.12f, kYaw, was); found++ } else { change(kYaw, kPos, rp, 0.12f, kYaw, was); refused++ }
                 wasLost = false; stillNs = 0L; holding = false; hn = 0; turnNow = tn; homeNs = -1L

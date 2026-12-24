@@ -62,7 +62,7 @@ class RoomTracker {
     private var lastT = 0L
     private var first = true
     private var weak = 0
-    private val mask = FloatArray(8)
+    private val mask = FloatArray(24)
     private var masks = 0
     private var small = FloatArray(40 * 30); private var smallOld = FloatArray(40 * 30)
     /** The place where the phone stands still, or stood last. */
@@ -98,9 +98,9 @@ class RoomTracker {
     /** Debug: the picture as it is used. */
     fun gray() = IntArray(W * H) { val v = img[0][it].toInt().coerceIn(0, 255); -0x1000000 or v * 0x10101 }
 
-    /** Areas (left, top, right, bottom in 0..1) that do not belong to the room, such as your hands. At most 2. */
+    /** Areas (left, top, right, bottom in 0..1) that do not belong to the room, such as your hands. At most 6. */
     fun ignore(boxes: List<FloatArray>) {
-        masks = min(2, boxes.size)
+        masks = min(6, boxes.size)
         for (i in 0 until masks) { mask[i * 4] = boxes[i][0] * W; mask[i * 4 + 1] = boxes[i][1] * H; mask[i * 4 + 2] = boxes[i][2] * W; mask[i * 4 + 3] = boxes[i][3] * H }
     }
 
