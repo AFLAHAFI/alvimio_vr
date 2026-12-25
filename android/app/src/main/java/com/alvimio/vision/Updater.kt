@@ -58,11 +58,11 @@ class Updater(private val act: MainActivity, root: FrameLayout) {
 
     private val text = TextView(act).apply { textSize = 14f; setTextColor(0xFFFFFFFF.toInt()); maxLines = 2 }
     private val bar = ProgressBar(act, null, android.R.attr.progressBarStyleHorizontal).apply { max = 1000; progressTintList = ColorStateList.valueOf(ACCENT) }
-    private val go = pill(act, "", 14f) { press() }.apply { background = glass(act, 22f, 0xFF1E7FA6.toInt(), 0x66FFFFFF) }
+    private val go = pill(act, "", 14f) { press() }.apply { background = glass(act, 22f, 0xFF2F6BFF.toInt(), 0x66FFFFFF) }
     private val no = pill(act, "✕", 15f) { close() }
     private val panel = LinearLayout(act).apply {
         gravity = Gravity.CENTER_VERTICAL
-        background = glass(act, 26f, 0xF00C111D.toInt(), 0x55FFFFFF)
+        background = glass(act, 26f, 0xF01E262F.toInt(), 0x55FFFFFF)
         setPadding(act.dp(18), act.dp(8), act.dp(8), act.dp(8))
         val left = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
         left.addView(text)

@@ -152,7 +152,7 @@ class LibWin(world: World, private val apps: List<AppItem>, private val sets: Li
         } else {
             val seg = sets.filter { it.wide }; val rest = sets.filter { !it.wide }
             seg.forEachIndexed { i, s -> l.add(Btn(RectF(244f + i * 432, 130f, 660f + i * 432, 250f), s.icon, s.name(), Ui.CARD, on = s.on) { s.act(); build() }) }
-            rest.forEachIndexed { i, s -> val x = 244f + (i % 5) * 259.5f; val y = 282f + (i / 5) * 190; l.add(Btn(RectF(x, y, x + 238, y + 170), s.icon, s.name(), Ui.CARD, on = s.on) { if (!s.stay) world.closeDock(); s.act(); if (s.stay) world.gl { build() } }) }
+            rest.forEachIndexed { i, s -> val x = 244f + (i % 6) * 216f; val y = 282f + (i / 6) * 294; l.add(Btn(RectF(x, y, x + 200, y + 274), s.icon, s.name(), Ui.CARD, on = s.on) { if (!s.stay) world.closeDock(); s.act(); if (s.stay) world.gl { build() } }) }
         }
         btns = l; dirty = true
     }
@@ -174,7 +174,7 @@ class LibWin(world: World, private val apps: List<AppItem>, private val sets: Li
                 val on = b.on(); val seg = i < 6
                 Ui.rr(c, RectF(r.left + p, r.top + p, r.right - p, r.bottom - p), 30f, if (on) Ui.BLUE else if (hot) 0xFF465564.toInt() else 0xFF303B47.toInt())
                 if (seg) { Icons.draw(c, b.icon, r.left + 66, r.centerY(), 58f); Ui.center(c, b.label, r.centerX() + 34, r.centerY(), 38f, Ui.INK, r.width() - 150) }
-                else { Icons.draw(c, b.icon, r.centerX(), r.top + 64, 66f); Ui.center(c, b.label, r.centerX(), r.bottom - 34, 32f, if (on) Ui.INK else 0xFFDCE4EC.toInt(), r.width() - 24) }
+                else { Icons.draw(c, b.icon, r.centerX(), r.top + 108, 84f); Ui.center(c, b.label, r.centerX(), r.bottom - 58, 34f, if (on) Ui.INK else 0xFFDCE4EC.toInt(), r.width() - 24) }
             }
         }
     }

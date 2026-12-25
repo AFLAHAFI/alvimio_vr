@@ -10,7 +10,7 @@ Built by **ALVIMIO Technologies**.
 2. Tap `ALVIMIO-Vision-v….apk` to download it.
 3. Open the download and tap **Install**. If Android asks, allow installs from your browser this one time.
 
-Needs Android 8 or newer. On phones that support Google ARCore, windows stay fixed in the room while you walk. The app also checks the camera picture: when ARCore slides although you stand still, nothing moves. On other phones the app watches the camera picture itself to find out how you move. While you stand or sit, windows do not move at all; after some walking they can be a little off, and **Recenter** puts them back. A phone that also has no gyro sensor keeps windows in their direction only.
+Needs Android 8 or newer. On phones that support Google ARCore, windows stay fixed in the room while you walk. The app also checks the camera picture: when ARCore slides although you stand still, nothing moves. When ARCore loses its place, for example at a plain wall, the app counts your steps, and it remembers what the room looks like to find its place again. **Sit mode** in the settings is for the chair: windows cannot move at all. On other phones the app watches the camera picture itself to find out how you move. While you stand or sit, windows do not move at all; after some walking they can be a little off, and **Recenter** puts them back. A phone that also has no gyro sensor keeps windows in their direction only.
 
 ## Hands
 
@@ -20,9 +20,9 @@ Needs Android 8 or newer. On phones that support Google ARCore, windows stay fix
 | ☝ Point at a key and bend the finger | Types that key |
 | ☝ Point and hold still | Click without pinching |
 | ↔ Pinch a corner or side and pull | Resize. The opposite corner stays where it is |
-| Pinch the top bar, or pinch and hold inside | Move the window anywhere. Reach out or pull in to change distance |
+| Pinch the white line below or the title, or pinch and hold inside | Move the window anywhere. Reach out or pull in to change distance |
 | 🙌 Pinch with both hands | Pull apart or together to resize and move |
-| 🖐 Open hand, hold still | The app menu appears around your hand. A fist closes it |
+| 🖐 Open hand, hold still | The dock with your apps appears. A fist closes it |
 | ✌ Two fingers, hold still | Take a photo |
 
 Your real hand is always drawn in front of the windows, cut out of the camera picture along its real edge. A window moves only while you hold it. Touching the glass with a finger works too.
@@ -33,7 +33,8 @@ The app looks for a new version when it starts and downloads it by itself. A sma
 
 ## What is inside
 
-- **Browser, YouTube**, and other sites as floating windows, up to 5 pages.
+- **Dock and app library**: time, battery, your apps, open windows and one page with all settings. The minus on a window puts it away into the dock.
+- **Browser** with tabs and an address field, **YouTube**, and other sites as floating windows, up to 5 pages.
 - **Phone**: the apps on your own phone, opened inside a floating window. See below.
 - **3D Studio**: pull a cube, ball, cylinder, cone or ring out of the air, or one of 15 ready-made models, such as a house, robot, car, auto rickshaw, house boat, coconut tree or nilavilakku; draw lines in the air, grab with one hand, turn and scale with two. Export to GLB with colours, or to STL in millimetres for 3D printing.
 - **Balloons**: a one-minute game. Pop balloons with your finger tips, take the golden stars, leave the bombs.
@@ -52,7 +53,7 @@ Android does not let a normal app show other apps in its own window. The free, o
 
 1. Install Shizuku from the Play Store.
 2. In Shizuku, choose **Start via Wireless debugging** and follow its steps.
-3. In Vision, open the menu, **Phone**, and press **Allow**.
+3. In Vision, open the dock, **Phone**, and press **Allow**.
 
 Shizuku gives an app the same access as a computer connected with a USB cable. Vision uses it only to open a hidden display, start the app you pick on it, and send your touches and typing to it. Turn Wireless debugging off when you do not need it. Shizuku must be started again after a phone restart. Everything else in Vision works without it. Protected apps, such as banking and some video apps, can show a black picture.
 

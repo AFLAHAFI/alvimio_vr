@@ -57,9 +57,9 @@ abstract class Win(val id: String, var title: String, width: Float, val pxW: Int
     open val topPx = 0
     val topH: Float get() = w * topPx / pxW
     /** The strip below the content: close, put away, title. */
-    val barH: Float get() = if (hasBar) max(w, h * 0.8f) * BAR else 0f
+    val barH: Float get() = if (hasBar) max(w, h) * BAR else 0f
     /** Width of the strip in heights of the strip. */
-    val barLong: Float get() { val a = pxH.toFloat() / pxW; return 1f / (max(1f, a * 0.8f) * BAR) }
+    val barLong: Float get() { val a = pxH.toFloat() / pxW; return 1f / (max(1f, a) * BAR) }
     /** The upper and lower edge of everything, measured from the middle of the content. */
     val outTop: Float get() = h / 2 + topH
     val outBot: Float get() = h / 2 + barH

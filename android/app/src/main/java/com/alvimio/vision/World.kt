@@ -702,7 +702,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
     private fun fit(w: GlWin, dist: Float): Float {
         val see = 2 * dist / eye.proj[5]; val wide = 2 * dist / eye.proj[0]
         val hk = w.pxH.toFloat() / w.pxW
-        val bar = Win.BAR * max(1f, hk * 0.8f) + w.topPx.toFloat() / w.pxW // strip and tools, per metre of width
+        val bar = Win.BAR * max(1f, hk) + w.topPx.toFloat() / w.pxW // strip and tools, per metre of width
         return min(see * 0.84f / (hk + bar), wide * 0.72f).coerceIn(w.minW, w.maxW)
     }
 
@@ -759,9 +759,9 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
             k.tW = prefs.getFloat("kbW", 0.6f)
             // low and close, tilted up at you, under the window you type in
             val yaw = if (t != null) { val d = t.pos - eye.pos; val y = atan2(-d.x, -d.z); if (abs(wrapPi(y - eye.yaw)) < 0.6f) y else eye.yaw } else eye.yaw
-            k.place(face(yaw, asin(eye.f.y.coerceIn(-1f, 1f)).coerceIn(-0.3f, 0.3f) - 0.2f, 0.74f), eye.pos, true)
+            k.place(face(yaw, asin(eye.f.y.coerceIn(-1f, 1f)).coerceIn(-0.3f, 0.3f) - 0.17f, 0.74f), eye.pos, true)
             all.add(k)
-        } else if (target == null) k.place(face(eye.yaw, asin(eye.f.y.coerceIn(-1f, 1f)) - 0.14f, 0.74f), eye.pos)
+        } else if (target == null) k.place(face(eye.yaw, asin(eye.f.y.coerceIn(-1f, 1f)) - 0.12f, 0.74f), eye.pos)
         k.target = t
     }
 

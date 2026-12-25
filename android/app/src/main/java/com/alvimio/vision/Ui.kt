@@ -21,10 +21,10 @@ object Ui {
     const val INK = 0xFFF4F7FA.toInt()
     const val MUTED = 0xFFA3B0BD.toInt()
     const val BLUE = 0xFF2F6BFF.toInt()
-    const val STRIP = 0xE00A0D11.toInt()
+    const val STRIP = 0xF50A0D11.toInt()
 
     /** The see-through ground of a window: lighter above. */
-    fun glass(c: Canvas, w: Float, h: Float, a: Int = 0xF2) {
+    fun glass(c: Canvas, w: Float, h: Float, a: Int = 0xF9) {
         fill.color = 0xFF000000.toInt()
         fill.shader = android.graphics.LinearGradient(0f, 0f, w * 0.3f, h, intArrayOf((a shl 24) or 0x34424F, (a shl 24) or 0x222B35, (a shl 24) or 0x1A2129), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
         c.drawRect(0f, 0f, w, h, fill); fill.shader = null

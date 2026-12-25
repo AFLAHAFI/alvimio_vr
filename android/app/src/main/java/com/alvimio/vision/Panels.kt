@@ -111,7 +111,7 @@ class HelpWin(world: World) : CanvasWin(world, "help", "How to use your hands", 
     override fun paint(c: Canvas) {
         Ui.glass(c, pxW.toFloat(), pxH.toFloat())
         rows.forEachIndexed { i, (a, b, d) ->
-            val y = 48f + i * 80
+            val y = 56f + i * 87
             Icons.draw(c, a, 72f, y, 66f, Ui.INK, 1.7f)
             Ui.left(c, b, 135f, y - 18, 39f, 0xFF8FD3FF.toInt()); Ui.left(c, d, 135f, y + 21, 34f, Ui.INK)
         }
