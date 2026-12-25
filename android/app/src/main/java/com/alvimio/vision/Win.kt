@@ -73,6 +73,10 @@ abstract class Win(val id: String, var title: String, width: Float, val pxW: Int
         if (instant) { pos.set(tPos); b = tB; w = tW }
     }
 
+    /** Puts the window at [p], turned by [yaw], as it stood before. */
+    fun put(p: V3, yaw: Float) { tPos.set(p); val n = V3(kotlin.math.sin(yaw), 0f, kotlin.math.cos(yaw)); tB = Basis.facing(p, p + n, tB); vel.set(V3()) }
+    val yaw: Float get() = kotlin.math.atan2(tB.n.x, tB.n.z)
+
     open fun step(dt: Float, eye: V3) {
         val v = vel.len
         if (v > 0.002f) {

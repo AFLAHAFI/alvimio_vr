@@ -27,7 +27,7 @@ adb logcat -G 8M; adb logcat -c
 if [ $API != 33 ]; then
 echo "== without ARCore"
 start --ez noar true; sleep 20; shot 01-start
-for o in keyboard studio,shapes studio,models studio,models2 game lite,report blackcam phone space,youtube box,help help ring library settings tabs min,ring box,library arrange; do adb shell pm clear $P >/dev/null; for x in CAMERA RECORD_AUDIO; do adb shell pm grant $P android.permission.$x; done; start --ez noar true --es open $o; sleep 14; shot 02-$o; done
+for o in keyboard studio,shapes studio,models studio,models2 game lite,report blackcam phone space,youtube box,help help ring dots library settings tabs min,ring box,library arrange; do adb shell pm clear $P >/dev/null; for x in CAMERA RECORD_AUDIO; do adb shell pm grant $P android.permission.$x; done; start --ez noar true --es open $o; sleep 14; shot 02-$o; done
 adb shell pm clear $P >/dev/null; adb shell pm grant $P android.permission.CAMERA
 for d in resize move two ring point pic; do start --ez noar true --es open real --es demo $d; sleep 11; shot 03-$d-a; sleep 9; shot 03-$d-b; done
 start --ez noar true --es open studio --es demo cube; sleep 16; shot 03-cube

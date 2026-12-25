@@ -45,7 +45,7 @@ class Place {
     /** Grows whenever our world is put right: answers that were asked before do not count any more. */
     var version = 0; private set
     var fixes = 0; private set
-    private class Off(val t: Long, val p: V3, val yaw: Float)
+    private class Off(val t: Long, val p: V3, val yaw: Float, val strong: Boolean)
     private val offs = ArrayDeque<Off>()
     private var blind = false // the place was only guessed after ARCore was lost
     // standing
@@ -106,42 +106,58 @@ class Place {
     /** The present direction without the smoothing. */
     fun shown() = (Quat.axis(UP, -gapYaw) * q).norm()
 
-    /** Are we sure enough of the place to remember the room from here? */
-    fun sure(tNs: Long) = joined && !wasLost && !blind && offs.none { it.p.len > 0.07f || abs(it.yaw) > 0.035f } && (backNs == 0L || fixNs > backNs || tNs - backNs > 12_000_000_000L)
-    /** ARCore came back a short while ago, or its place is only a guess: look for known places often. */
-    fun doubt(tNs: Long) = wasLost || blind || (backNs != 0L && fixNs < backNs && tNs - backNs < 20_000_000_000L) || offs.any { it.p.len > 0.07f }
+    /** Something was refused or guessed, and no known place has confirmed it since. */
+    private var open = false; private var openNs = 0L
+    private fun unsure(t: Long) { open = true; openNs = t }
+    var fixedNs = 0L; private set
+
+    /**
+     * Are we sure enough of the place to learn the room from here? [map]: the app's own map knows enough of the room to judge.
+     * When nothing known is seen for long, this is a new part of the home: then we go on from where we think we are.
+     */
+    fun sure(tNs: Long, map: Boolean) = joined && !wasLost && offs.none { it.p.len > 0.12f || abs(it.yaw) > 0.05f } && (!open && !blind || tNs - openNs > (if (map) 12_000_000_000L else 1_500_000_000L))
+    /** The place must be checked at once. */
+    fun doubt(tNs: Long) = wasLost || blind || (open && tNs - openNs < 30_000_000_000L) || offs.any { it.p.len > 0.09f }
 
     /**
      * A known place was recognised: really we were at [p] looking at [d], when we thought to be at [p0], looking at [d0].
-     * [asked]: the [version] at that time.
+     * [asked]: the [version] at that time. [strong]: many marks agree very well. Returns how far off we were when the place was put right, else 0.
      */
-    fun fix(tNs: Long, p: V3, d: Quat, p0: V3, d0: Quat, asked: Int) {
-        if (asked != version || !joined) return
+    fun fix(tNs: Long, p: V3, d: Quat, p0: V3, d0: Quat, asked: Int, strong: Boolean): Float {
+        if (asked != version || !joined) return 0f
         val e = p - p0; val ey = wrapPi(yaw(d) - yaw(d0))
-        if (abs(ey) > 0.6f) return
-        if (wasLost) { // nothing better is known: take it
+        if (abs(ey) > 0.7f) return 0f
+        while (offs.isNotEmpty() && tNs - offs.first().t > 1_600_000_000L || offs.size > 6) offs.removeFirst()
+        val same = offs.filter { (it.p - e).len < 0.06f + 0.15f * e.len.coerceAtMost(1.5f) && abs(wrapPi(it.yaw - ey)) < 0.05f }
+        offs.addLast(Off(tNs, e, ey, strong))
+        val many = same.size + 1; val firm = same.count { it.strong } + (if (strong) 1 else 0)
+        if (wasLost) { // nothing better is known: take it, but a far leap only when two agree
+            if (e.len > 0.6f && many < 2) return 0f
             val to = turn(ey, lostP - p0) + p0 + e
-            gapP = gapP + (lostP - to); gapYaw = wrapPi(gapYaw - ey); gapS = if (e.len > 0.5f) 0.35f else 0.2f
-            lostP = to; align = (Quat.axis(UP, ey) * align).norm(); fixNs = tNs; fixes++; version++
-            return
+            gapP = gapP + (lostP - to); gapYaw = wrapPi(gapYaw - ey); gapS = if (e.len > 0.5f) 0.3f else 0.18f
+            lostP = to; align = (Quat.axis(UP, ey) * align).norm(); fixNs = tNs; fixedNs = tNs; fixes++; version++; offs.clear()
+            return e.len
         }
-        offs.addLast(Off(tNs, e, ey)); while (offs.size > 4 || tNs - offs.first().t > 4_000_000_000L) offs.removeFirst()
-        if (e.len < 0.07f && abs(ey) < 0.035f) { fixNs = tNs; blind = false; return }
-        // ARCore is mostly right: only several answers that agree are stronger
-        val same = offs.filter { (it.p - e).len < 0.03f + 0.12f * e.len.coerceAtMost(1f) && abs(it.yaw - ey) < 0.03f }
-        if (same.size < 3 || tNs - same.first().t < 300_000_000L) return
-        var m = V3(); var my = 0f; for (o in same) { m = m + o.p; my += o.yaw }; m = m * (1f / same.size); my /= same.size
-        val rp = lastP ?: return; val now = turn(cYaw, rp) + cPos
-        val y = wrapPi(cYaw + my); change(y, turn(my, now - p0) + p0 + m - turn(y, rp), rp, 0.3f)
-        holding = false; stillNs = 0L; offs.clear(); fixNs = tNs; blind = false; fixes++; version++
+        if (e.len < 0.09f && abs(ey) < 0.035f) {
+            fixNs = tNs; fixedNs = tNs; blind = false; open = false
+            // so little that nobody sees it
+            if (!holding) lastP?.let { rp -> val now = turn(cYaw, rp) + cPos; cYaw = wrapPi(cYaw + ey * 0.12f); cPos = now + e * 0.12f - turn(cYaw, rp) }
+            return 0f
+        }
+        if (!(firm >= 2 || many >= 3) || tNs - same.first().t < 90_000_000L) return 0f
+        var m = e; var my = ey; for (o in same) { m = m + o.p; my += o.yaw }; m = m * (1f / many); my /= many
+        val rp = lastP ?: return 0f; val now = turn(cYaw, rp) + cPos
+        val y = wrapPi(cYaw + my); change(y, turn(my, now - p0) + p0 + m - turn(y, rp), rp, if (m.len > 0.5f) 0.2f else 0.28f)
+        holding = false; stillNs = 0L; hn = 0; offs.clear(); fixNs = tNs; fixedNs = tNs; blind = false; open = false; fixes++; version++
+        return max(m.len, 0.01f)
     }
-
     /**
      * A new picture. [p], [d]: ARCore's place and direction. [anchorP], [anchorQ]: the marker now, or null when ARCore does not see it.
      * [gyro]: direction of the motion sensors, or null. [still], [fromNs], [goodNs], [error], [claim], [way]: what the picture says, see [Still].
-     * [hand]: how much of the picture hands cover, 0..1.
+     * [hand]: how much of the picture hands cover, 0..1. [quiet]: the motion sensors say that you neither walk nor turn.
+     * [map]: the app's own map can judge the place, so a leap of ARCore is not believed but checked.
      */
-    fun frame(tNs: Long, p: V3, d: Quat, anchorP: V3?, anchorQ: Quat?, gyro: Quat?, still: Still.Says, fromNs: Long, goodNs: Long, error: Float, claim: Float, way: Float, hand: Float) {
+    fun frame(tNs: Long, p: V3, d: Quat, anchorP: V3?, anchorQ: Quat?, gyro: Quat?, still: Still.Says, fromNs: Long, goodNs: Long, error: Float, claim: Float, way: Float, hand: Float, quiet: Boolean = false, map: Boolean = false) {
         if (!joined) join(pos.copy(), yaw(q), p, d)
         val dt = if (lastNs == 0L) 0.033f else ((tNs - lastNs) / 1e9f).coerceIn(0.001f, 0.2f)
         // after a hitch of the phone a long way is no leap
@@ -154,7 +170,9 @@ class Place {
         // how the direction differs from the motion sensors: this changes only when ARCore turns its world
         val tn = if (gyro == null) 0f else yaw(d * gyro.inv()).let { wrapPi(it + aYaw) }
         val before = lastP
-        val outBefore = pos.copy(); val was = if (wasLost) lostP.copy() else turn(cYaw, before ?: rp) + cPos
+        // nobody who stands moves half a metre in a second, and nobody at all goes that fast
+        val then = ago(tNs - 350_000_000L); val slid = !wasLost && hn > 6 && (before == null || (rp - before).len <= max(0.05f, 2.4f * gap)) && (rp - then).len > (if (quiet) 0.2f else 0.9f)
+        val outBefore = pos.copy(); val was = if (wasLost) lostP.copy() else if (holding) restP.copy() else turn(cYaw, if (slid) then else before ?: rp) + cPos
         // 2. did ARCore leap?
         if (before != null) {
             val step = rp - before
@@ -162,7 +180,7 @@ class Place {
             val spin = abs(wrapPi(ry - lastYaw))
             val leap = step.len > max(0.05f, 2.4f * gap) || abs(twist) > 0.05f + 0.6f * spin
             val seen = m != null && anchorP != null
-            if (leap || wasLost || (blind && seen)) {
+            if (leap || slid || wasLost || (blind && seen)) {
                 val off0 = (was - before).len + abs(cYaw) // how much we held against ARCore before
                 // the place that keeps everything where it is now
                 val kYaw = if (wasLost && turnable && gyro != null) wrapPi(lostTurn - tn) else wrapPi(cYaw - twist); val kPos = was - turn(kYaw, rp)
@@ -171,9 +189,10 @@ class Place {
                 // ARCore back in the wrong place: a known place that was recognised says otherwise, or it did not notice that you walked
                 val far = (rp - was).len; val known = fixNs != 0L && fixNs > lostNs && tNs - fixNs < 6_000_000_000L
                 val fooled = if (known) far > 0.2f else wasLost && walked > 0.7f && (rp - leftP).len < 0.35f * walked
-                val trust = if (wasLost || blind) seen && !fooled else if (standing && hand > 0.12f && off1 > off0) false else off0 < 0.05f || off1 < off0 * 0.8f || step.len > off0 * 0.5f
+                val trust = if (wasLost || blind) seen && !fooled && (!map || far < 0.35f) else if (map || slid) false else if (standing && hand > 0.12f && off1 > off0) false else off0 < 0.05f || off1 < off0 * 0.8f || step.len > off0 * 0.5f
                 if (wasLost) { backNs = tNs; offs.clear() }
                 blind = (wasLost || blind) && !seen && !known
+                if (!trust || wasLost) unsure(tNs)
                 version++
                 if (trust) { change(0f, V3(), rp, 0.12f, kYaw, was); found++ } else { change(kYaw, kPos, rp, 0.12f, kYaw, was); refused++ }
                 wasLost = false; stillNs = 0L; holding = false; hn = 0; turnNow = tn
@@ -209,7 +228,7 @@ class Place {
             else { held++; change(cYaw, restP - turn(cYaw, a), rp, 0.15f) }
         }
         // a small difference to ARCore goes away while you move, too slowly to be seen
-        if (!holding && before != null && cYaw == 0f) {
+        if (!holding && before != null && cYaw == 0f && !map) {
             val l = cPos.len
             if (l > 1e-4f && l < 0.08f) cPos = cPos * (1f - (0.3f * (rp - before).len / l).coerceAtMost(1f))
         }

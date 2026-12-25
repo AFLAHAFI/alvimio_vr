@@ -35,7 +35,11 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
     private var lib: LibWin? = null
     override val front = ArrayList<GlWin>()
     /** The app library is open, or the balloon game runs: other windows do not react. */
-    override val only: Boolean get() = lib != null || game.running
+    override val only: Boolean get() = lib != null || game.running || scan != null
+    private var scan: Scan? = null
+    private var scanTex: CanvasTex? = null; private var scanA = 0f; private var scanNs = 0L
+    private var dots = 0; private var dotN = 0; private var dotOf: FloatArray? = null; private var dotA = 0f
+    private lateinit var pDot: Prog
     val game = Balloons()
     val studio = Studio({ eye }, { toast(it) })
     override val air: AirTool get() = studio
@@ -113,8 +117,9 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
     override fun onSurfaceCreated(g: GL10?, c: EGLConfig?) {
         pBg = Prog(Shaders.BG_V, Shaders.BG_F); pWin = Prog(Shaders.WIN_V, Shaders.WIN_F); pFrame = Prog(Shaders.FRAME_V, Shaders.FRAME_F); pCap = Prog(Shaders.CAP_V, Shaders.CAP_F)
         pCur = Prog(Shaders.CUR_V, Shaders.CUR_F); pObj = Prog(Shaders.OBJ_V, Shaders.OBJ_F); pStar = Prog(Shaders.STAR_V, Shaders.STAR_F); pSky = Prog(Shaders.SKY_V, Shaders.SKY_F)
+        pDot = Prog(Shaders.DOT_V, Shaders.DOT_F); dotOf = null; scanTex = CanvasTex(PIC_W, PIC_H, main, gpu = false)
         pHand = Prog(Shaders.HAND_V, Shaders.HAND_F); hp = Array(2) { HandPic() }
-        val b = IntArray(3); GLES30.glGenBuffers(3, b, 0); quad = b[0]; stars = b[1]; capVbo = b[2]
+        val b = IntArray(4); GLES30.glGenBuffers(4, b, 0); quad = b[0]; stars = b[1]; capVbo = b[2]; dots = b[3]
         GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, quad)
         GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, 32, floats(floatArrayOf(-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f)), GLES30.GL_STATIC_DRAW)
         val r = Random(7); val s = FloatArray(STARS * 4)
@@ -157,6 +162,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         tracker?.free()
         val t = make()
         tracker = t; t.resize(W, H, rotation)
+        t.sit(eye.sit)
         trackerNs = System.nanoTime(); camOk = false; camBad = 0; camCheck = 0L
     }
 
@@ -261,6 +267,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
             val used = inter.pointers.any { it.on && it.hit?.win.let { w -> w != null && (w === dock || w === lib) } }
             if (used) dockUntil = max(dockUntil, now + (if (lib != null) 25_000_000_000L else 8_000_000_000L)) else if (now > dockUntil) closeDock()
         }
+        scanStep(dt, now)
         play(dt)
         var i = 0
         while (i < all.size) {
@@ -274,9 +281,9 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         val safe = 1f - ((walked - 0.7f) / 0.5f).coerceIn(0f, 1f)
         roomA += ((if (room == 2) safe else 0f) - roomA) * k
         dimA += ((if (room == 1) 0.32f else 1f) * (if (lib != null) 0.5f else 1f) - dimA) * k
-        libA += ((if (lib != null) 0f else 1f) - libA) * approach(12f, dt)
+        libA += ((if (lib != null || scan != null) 0f else 1f) - libA) * approach(12f, dt)
         val info = studio.info
-        val hint = if (placed && info == null) tracker?.hint else null
+        val hint = if (placed && info == null && scan == null) tracker?.hint else null
         if (hint != null && (now > hudUntil || hint == hudText)) { if (hint != hudText || now > hudUntil) say(hint, 900) else hudUntil = now + 900_000_000L }
         if (info != null && info != hudText) say(info, 700) else if (info != null) hudUntil = now + 700_000_000L
         hudA += ((if (now < hudUntil) 1f else 0f) - hudA) * approach(10f, dt)
@@ -361,6 +368,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         for (h in hands.hands) if (h.valid) reach = if (reach == 0f) h.z - 0.03f else min(reach, h.z - 0.03f)
         shapes(reach, false)
 
+        if (dotA > 0.01f && dotN > 0) roomDots()
         // 3. windows, far ones first
         val order = all.filter { it.appear > 0.01f && (!game.running || it is GameWin) && libA > 0.02f }.sortedByDescending { (it.pos - eye.pos).len }
         for (o in order) window(o)
@@ -374,10 +382,15 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         // 5. cursors and message
         GLES30.glDisable(GLES30.GL_DEPTH_TEST)
         cursors()
+        val st = scanTex
+        if (st != null && scanA > 0.02f && st.tex.ready) {
+            val sw = 0.62f; val p = eye.pos + eye.f * 1f - eye.u * (0.66f / eye.proj[5] * (if (box) 0.6f else 1f))
+            M4.model(mdl, Basis(eye.r, eye.u, -eye.f), p, sw, sw * PIC_H / PIC_W); pic(st.tex, sw, sw * PIC_H / PIC_W, 0.028f, scanA, true)
+        }
         val h = hud
         if (h != null && hudA > 0.02f && h.tex.ready) {
             // at the bottom, or at the top when the keys of the keyboard or the studio are down there
-            val up = if (all.any { (it is KeyboardWin || it is StudioWin) && !it.closing }) 0.9f else -0.8f
+            val up = if (scan != null || all.any { (it is KeyboardWin || it is StudioWin) && !it.closing }) 0.9f else -0.8f
             val p = eye.pos + eye.f * 1f + eye.u * (up / eye.proj[5] * (if (box) 0.6f else 1f))
             M4.model(mdl, Basis(eye.r, eye.u, -eye.f), p, 0.62f, 0.62f * 110 / 1200)
             pic(h.tex, 0.62f, 0.62f * 110 / 1200, 0.028f, hudA, true)
@@ -452,6 +465,93 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         GLES30.glVertexAttribPointer(0, 4, GLES30.GL_FLOAT, false, 0, 0)
         pStar.use(); pStar.m4("uVP", vp); pStar.f("uE", eye.pos.x, eye.pos.y, eye.pos.z); pStar.f("uPx", H / 620f); pStar.f("uA", roomA)
         GLES30.glDrawArrays(GLES30.GL_POINTS, 0, STARS)
+    }
+
+    private fun roomDots() {
+        GLES30.glDisable(GLES30.GL_DEPTH_TEST)
+        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, dots); GLES30.glEnableVertexAttribArray(0); GLES30.glDisableVertexAttribArray(1)
+        GLES30.glVertexAttribPointer(0, 3, GLES30.GL_FLOAT, false, 0, 0)
+        pDot.use(); pDot.m4("uVP", vp); pDot.f("uO", eye.off.x, eye.off.y, eye.off.z); pDot.f("uPx", H / 620f); pDot.f("uA", dotA)
+        GLES30.glDrawArrays(GLES30.GL_POINTS, 0, dotN)
+        GLES30.glEnable(GLES30.GL_DEPTH_TEST)
+    }
+
+    // ------------------------------------------------------------------ learning the room
+
+    private val roomFile get() = act.getFileStreamPath("room.map")
+    private var sessionNs = 0L
+
+    /** Looks around the room together with you, so that the app finds its place again later. */
+    fun startScan(again: Boolean) {
+        val t = tracker
+        if (t !is ArTracker && !(BuildConfig.DEBUG && "dots" in openFirst) || t == null) { toast("This phone has no ARCore, so there is nothing to scan"); return }
+        if (eye.sit) setSit(false)
+        closeDock(); if (again) t.forgetRoom()
+        scan = Scan(eye.at.copy(), eye.yaw); t.scanning = true; scanNs = 0L
+    }
+
+    private fun endScan(skipped: Boolean) {
+        val s = scan ?: return; scan = null; tracker?.scanning = false
+        val n = (tracker?.marks?.size ?: 0) / 3
+        if (!s.recognised) {
+            recenter(true)
+            toast(if (skipped) "Scan stopped. Start it again in Settings" else if (n < 90) "Too little to hold on to here. Put a calendar or poster on the wall" else if (s.plain >= 4) "Room learnt. ${s.plain} plain sides: a poster there helps" else "Room learnt. Your windows stay in place now", 6000)
+            tracker?.log?.add(System.nanoTime(), "SCAN ${if (skipped) "stopped" else "done"} after %.0f s, %d marks, known %d plain %d of 12, walked %.1f m".format(s.time, n, s.known, s.plain, s.walked))
+        }
+        keepRoom()
+    }
+
+    private fun scanStep(dt: Float, now: Long) {
+        val t = tracker; val s = scan
+        val m = if (BuildConfig.DEBUG && "dots" in openFirst) testDots else t?.marks
+        if (s != null && t != null) {
+            s.step(dt, eye.at, eye.yaw, t.learning, m ?: FloatArray(0))
+            if (now - scanNs > 120_000_000L) { scanNs = now; scanTex?.draw(s::paint) }
+            if (s.ended) endScan(false)
+        }
+        scanTex?.tex?.update()
+        scanA += ((if (scan != null) 1f else 0f) - scanA) * approach(9f, dt)
+        dotA += ((if (scan != null) 1f else 0f) - dotA) * approach(if (scan != null) 6f else 1.4f, dt)
+        if (m != null && m !== dotOf && dotA > 0.01f) {
+            dotOf = m; dotN = m.size / 3
+            GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, dots); GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, maxOf(4, m.size * 4), floats(m), GLES30.GL_DYNAMIC_DRAW); GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0)
+        }
+        if (placed && scan == null && now - sessionNs > 60_000_000_000L) { sessionNs = now; keepRoom() }
+    }
+
+    private val testDots by lazy { val r = java.util.Random(2); FloatArray(900) { i -> if (i % 3 == 1) r.nextFloat() * 2.4f - 1.4f else (if (r.nextBoolean()) 1 else -1) * (1.2f + r.nextFloat() * 1.6f) } }
+
+    /** Saves the map and where the windows stand in it. */
+    private fun keepRoom() {
+        if (demo != null || openFirst.isNotEmpty()) return
+        val l = places()
+        tracker?.saveRoom { b -> if (b != null) try {
+            val f = java.io.File(roomFile.path + ".new"); f.writeBytes(b); f.renameTo(roomFile); prefs.edit().putString("places", l).apply()
+        } catch (e: Exception) { Log.w("World", "room", e) } }
+    }
+
+    /** The windows in the coordinates of the map. */
+    private fun places() = all.filter { it.saved && !it.closing && (it is WebWin || it is PhoneWin) }.joinToString("\n") { w ->
+        val p = w.tPos - eye.off
+        "%s %.3f %.3f %.3f %.4f %.3f".format(java.util.Locale.US, if (w is WebWin) w.id.trimEnd { it.isDigit() } else "phone", p.x, p.y, p.z, w.yaw, w.tW)
+    }
+
+    /** At the start: is this the room of the last time? */
+    private fun knowRoom() {
+        val t = tracker ?: return; if (t !is ArTracker) return
+        val b = try { if (roomFile.exists()) roomFile.readBytes() else null } catch (_: Exception) { null }
+        if (b != null) t.knowRoom(b) { yaw, by -> gl {
+            val q = Quat.axis(UP, yaw); val left = ArrayList(all); var n = 0
+            for (l in (prefs.getString("places", "") ?: "").lines()) try {
+                val a = l.split(' '); if (a.size < 6) continue
+                val w = left.firstOrNull { (if (it is WebWin) it.id.trimEnd { c -> c.isDigit() } else if (it is PhoneWin) "phone" else "") == a[0] } ?: continue
+                left.remove(w); w.put(q.rot(V3(a[1].toFloat(), a[2].toFloat(), a[3].toFloat())) + by + eye.off, a[4].toFloat() + yaw); w.tW = a[5].toFloat().coerceIn(w.minW, w.maxW); n++
+            } catch (_: Exception) {}
+            home = eye.pos.copy(); homeYaw = eye.yaw
+            haptic(40); toast(if (n > 0) "I know this room. Your windows are where you left them" else "I know this room", 6000)
+            scan?.recognised = true
+        } }
+        startScan(false)
     }
 
     private fun mesh(m: Mesh) = meshes.getOrPut(m) { GlMesh(m) }
@@ -651,7 +751,8 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         "Hand picture: ${engine.cutMs.toInt()} ms",
         "Hand test: ${engine.tried().ifEmpty { "not finished" }}",
         "Graphics: ${GLES30.glGetString(GLES30.GL_RENDERER)}",
-        "Windows: ${all.size}").joinToString("\n")
+        "Windows: ${all.size}").joinToString("\n") + (tracker?.log?.text(45)?.ifEmpty { null }?.let { "\n\nWALK LOG\n$it" } ?: "")
+    fun fullLog() = tracker?.log?.all() ?: ""
 
     fun stats(): String = "${tracker?.where ?: "…"} · hands ${engine.mode} ${engine.ms.toInt()} ms · $fps fps"
 
@@ -659,14 +760,16 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
 
     private fun begin() {
         placed = true
-        eye.sit = prefs.getBoolean("sit", false) && openFirst.isEmpty()
+        eye.sit = prefs.getBoolean("sit", false) && openFirst.isEmpty(); if (eye.sit) tracker?.sit(true)
         home = eye.pos.copy(); homeYaw = eye.yaw
         spaceFrom = eye.pos.copy()
         studio.load(prefs.getString("studio", "") ?: "")
         val l = prefs.getString("layout", null)
         if (l != null) restore(l)
         if (light) open(HelpWin(this)) else if (all.isEmpty()) openWeb("browser")
+        if (openFirst.isEmpty() && demo == null && !light && !eye.sit) knowRoom()
         for (o in openFirst.split(',')) when (o) { // debug only
+            "scan", "dots" -> startScan(false)
             "keyboard" -> openKeyboard(); "studio" -> openStudio(); "phone" -> openPhone(false); "help" -> open(HelpWin(this)); "youtube" -> openWeb("youtube"); "cast" -> openWeb("cast")
             "space" -> room = 2; "dim" -> room = 1; "real" -> room = 0; "box" -> { box = true; main.post { act.boxChanged(true) } }; "arrange" -> arrange(); "photo" -> photo(); "ring" -> toggleDock(); "library" -> library(0); "settings" -> library(1); "sit" -> setSit(true)
             "tabs" -> main.postDelayed({ gl { (all.first { it is WebWin } as WebWin).add("https://en.m.wikipedia.org") } }, 2500)
@@ -836,7 +939,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
 
     private fun persist() { if (placed && demo == null) prefs.edit().putString("layout", layout()).apply() }
     private fun saveStudio() = prefs.edit().putString("studio", studio.save()).apply()
-    fun saveAll() { persist(); saveStudio() }
+    fun saveAll() { persist(); saveStudio(); if (scan == null) keepRoom() }
 
     private var home0 = false // windows of the last time are being opened
     private fun restore(t: String) {
@@ -869,12 +972,12 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
     private val libD: Float get() = max(1.0f, 0.315f * eye.proj[5] / (if (box) 1f / BOX else 1f))
     private var dockUntil = 0L
 
-    override fun palmMenu(at: V3, pid: Int) { openDock() }
+    override fun palmMenu(at: V3, pid: Int) { if (scan == null) openDock() }
     override fun palmFollow(at: V3, pid: Int) { if (dock != null) dockUntil = max(dockUntil, System.nanoTime() + 6_000_000_000L) }
-    override fun fist() { if (dock != null || lib != null) { closeDock(); haptic(20) } }
+    override fun fist() { if (scan != null) { endScan(true); haptic(20) } else if (dock != null || lib != null) { closeDock(); haptic(20) } }
     override fun victory() { photo() }
 
-    fun toggleDock() { if (dock != null) closeDock() else openDock() }
+    fun toggleDock() { if (scan != null) endScan(true) else if (dock != null) closeDock() else openDock() }
     fun closeDock() { dock?.free(); dock = null; library(-1); front.clear() }
 
     private fun app(n: String, i: String, c: Long, ids: (GlWin) -> Boolean = { false }, f: () -> Unit) = AppItem(n, i, c.toInt(), ids, f)
@@ -911,7 +1014,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
             on("@hand", { "Hand glow" }, { lines }) { lines = !lines; prefs.edit().putBoolean("lines", lines).apply() }, on("@bolt", { "Mode: " + (if (auto) "Auto" else tier.label) }) { nextMode() },
             on("@picture", { "Take photo" }, stay = false) { photo() },
             on("@aim", { "Recenter" }, stay = false) { recenter() }, on("@arrange", { "Arrange" }, stay = false) { arrange() }, on("@close", { "Close all" }, stay = false) { all.toList().forEach { close(it) } },
-            on("@help", { "Help" }, stay = false) { apps.last().act() }, on("@doc", { "Report" }, stay = false) { main.post { act.showReport() } },
+            on("@room", { "Scan room" }, stay = false) { startScan(true) }, on("@doc", { "Report" }, stay = false) { main.post { act.showReport() } },
             on("@down", { "Update" }, stay = false) { main.post { act.updateApp() } }, on("@power", { "Exit" }, stay = false) { main.post { act.finish() } })
         val l = LibWin(this, apps, sets, p)
         l.w = 0.68f * libD * (if (box) 1.1f else 1f); l.tW = l.w
@@ -923,7 +1026,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
 
     /** Sitting: only turning your head counts, so the windows cannot slide away. */
     private fun setSit(on: Boolean) {
-        eye.sit = on; prefs.edit().putBoolean("sit", on).apply()
+        eye.sit = on; tracker?.sit(on); prefs.edit().putBoolean("sit", on).apply()
         toast(if (on) "Sit mode: windows stay put. Turn it off to walk around." else "Sit mode off: you can walk around the windows", 4500)
     }
 

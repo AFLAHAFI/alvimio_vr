@@ -158,7 +158,7 @@ class MainActivity : ComponentActivity() {
             val s = Session(this)
             s.configure(Config(s).apply {
                 updateMode = Config.UpdateMode.LATEST_CAMERA_IMAGE
-                focusMode = Config.FocusMode.AUTO // hands are close
+                // the focus stays as ARCore wants it: a focus that follows the hand makes the room seem to move
                 planeFindingMode = Config.PlaneFindingMode.DISABLED
                 lightEstimationMode = Config.LightEstimationMode.DISABLED
                 depthMode = Config.DepthMode.DISABLED

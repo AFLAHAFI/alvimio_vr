@@ -113,7 +113,7 @@ class PlaceTest {
                 k.view(k.q, g)
             }
             // a known place is recognised now and then
-            if (memory && t > 3.2f && f % 12 == 0) { val h = k.here(); val a = k.shown(); k.fix(ns, p + V3(.01f * sin(t * 9), 0f, .01f * cos(t * 7)), q, h, a, k.version) }
+            if (memory && t > 3.2f && f % 12 == 0) { val h = k.here(); val a = k.shown(); k.fix(ns, p + V3(.01f * sin(t * 9), 0f, .01f * cos(t * 7)), q, h, a, k.version, true) }
             last = p
             if (t > 9.5f) { e = (k.pos - p).len + abs(wrapPi(yawOf(k.q) - yawOf(q))); most = max(most, e) }
         }
@@ -130,4 +130,19 @@ class PlaceTest {
         for (m in listOf(false, true)) for (s in listOf(0f, .8f)) { val o = lostWalk(V3(.4f, 0f, 1.6f), .3f, m, s, true); assertTrue("marker $m steps $s: ${o.most} ${o.end}", o.most < .08f) }
     }
     @Test fun rightArcoreIsTrusted() { val o = lostWalk(V3(), 0f, true, .7f, false); assertTrue("${o.most}", o.most < .03f) }
+
+    /** With a map of the room, ARCore's leaps and slides are not believed; the map decides. Measured on the first phone: 1.3 m in 0.3 s while standing. */
+    @Test fun theMapJudgesArcore() {
+        for (real in listOf(false, true)) for (sec in listOf(.03f, .4f, 1.5f)) { // was ARCore right after all?
+            val k = Place(); var slip = V3(); val way = V3(.4f, -.2f, 1.2f); var e = 0f; var most = 0f; var next = 0f
+            for (f in 0 until 240) {
+                val t = f / 30f; val ns = (f + 1) * 33_333_333L; val q = Quat.axis(UP, .1f * sin(t)); slip = way * ((t - 3f) / sec).coerceIn(0f, 1f)
+                k.frame(ns, slip, q, V3(), Quat.ID, q, Still.Says.UNSURE, 0L, ns, .3f, 1f, 0f, .2f, true, true); if (f == 0) k.mark(V3(), Quat.ID); k.view(k.q, q)
+                val truth = if (real) slip else V3()
+                if (t > next) { next = t + (if (k.doubt(ns)) .1f else .3f); k.fix(ns, truth + V3(.01f, 0f, .02f * sin(t * 9)), q, k.here(), k.shown(), k.version, true) }
+                if (!real) most = max(most, (k.pos - truth).len); e = (k.pos - truth).len
+            }
+            assertTrue("right=$real in $sec s: at most $most, at the end $e", most < .4f && e < .06f)
+        }
+    }
 }

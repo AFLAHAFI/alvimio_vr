@@ -1,3 +1,13 @@
+**New in 2.6**
+
+- Room scan: at the start, look around slowly for about 30 seconds and take a few steps. Blue dots show what the app remembers. Turn until the ring is full. A fist skips it.
+- The app now has its own map of the room and checks ARCore against it many times a second. When ARCore leaps or slides away, the windows go back.
+- The room is remembered. Next time a short look around is enough, and the windows are where you left them.
+- The camera no longer refocuses on your hand while you walk. That made ARCore think the room moved. In Sit mode it still focuses on your hand.
+- Yellow parts of the ring are plain walls. A calendar or poster there helps.
+- Report has a walk log: when the place was lost and put right. Numbers only, no pictures.
+- Settings: **Scan room** starts the scan again, for example in another room.
+
 **New in 2.5**
 
 - New look: windows of dark glass with one frame, a strip below with close, put away and more, and a white line to move them.
@@ -9,15 +19,5 @@
 - When ARCore loses its place, for example at a plain wall, the app counts your steps instead of letting the windows come along.
 - The app remembers what the room looks like. When it sees a known place again, the windows go back to where you left them.
 - Sit mode in the settings: for the chair or the bed. Windows cannot slide away.
-
-**New in 2.4**
-
-- Your hand is cut cleanly from the camera picture. No white edge or second hand around it.
-- Pinch, move and resize were tuned on real hand videos. Quick pinches count, long holds let go when you do.
-- Keyboard: point at a key and bend the finger, pinch, or swipe a word. The typed line shows above the keys.
-- Windows stay where you put them while you walk, and you can walk through them.
-- Balloons: a 60 second popping game.
-- 3D Studio: house, robot, car, auto, boat, palm tree and more, in colour.
-- Updates download by themselves. Press Install when the bar says it is ready.
 
 Download the APK on your phone and install it.

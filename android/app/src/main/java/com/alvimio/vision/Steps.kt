@@ -30,6 +30,11 @@ class Steps {
     /** Length of all steps so far, in metres. Steps count from the second one in a row: a single bump is no walk. */
     @Volatile var way = 0f; private set
     @Volatile var count = 0; private set
+    /** When the phone last went up and down as in a step, or was pushed hard. */
+    @Volatile var stirNs = 0L; private set
+    /** You stand or sit: no step for a while. [t] on the sensor's clock. */
+    fun quiet(t: Long) = stirNs != 0L && t - stirNs > 900_000_000L
+    @Volatile var lastNs = 0L; private set
     private var waiting = 0f
 
     /** Every value of the acceleration sensor, with gravity. */
@@ -40,7 +45,7 @@ class Steps {
         val g = sqrt(gx * gx + gy * gy + gz * gz); if (g < 5f) return
         val v = (x * gx + y * gy + z * gz) / g - g // up and down only
         val b = 1f - exp(-19f * dt); s1 += (v - s1) * b; s2 += (s1 - s2) * b
-        val s = s2
+        val s = s2; lastNs = t; if (abs(s) > 0.55f || stirNs == 0L) stirNs = t
         if (up) { if (s > top) { top = s; turnNs = t } else if (s < top - LEAST * 0.45f) { up = false; low = s; peak(turnNs) } }
         else if (s < low) low = s else if (s > low + LEAST * 0.45f) { up = true; swing = top - low; top = s; turnNs = t }
     }

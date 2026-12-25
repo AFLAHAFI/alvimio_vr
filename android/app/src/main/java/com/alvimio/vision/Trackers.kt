@@ -30,6 +30,8 @@ import java.util.concurrent.Executors
 
 /** Gives the camera picture and tells where the phone is. */
 abstract class Tracker(protected val head: HeadTracker) {
+    /** What happened while you walked, for the report. */
+    val log = WalkLog()
     /** Screen (-1..1) to camera texture. */
     val a0 = floatArrayOf(.5f, 0f, .5f); val a1 = floatArrayOf(0f, .5f, .5f)
     /** Camera picture (0..1) to screen (-1..1). */
@@ -49,6 +51,19 @@ abstract class Tracker(protected val head: HeadTracker) {
     open fun free() {}
     /** For the report. */
     open fun about() = ""
+    /** What the app knows of the room, x y z of each mark in the coordinates of [Eye.at], or null without a map. */
+    @Volatile var marks: FloatArray? = null; protected set
+    /** The room is being learnt: look more often. */
+    @Volatile var scanning = false
+    /** The last picture was good for learning: calm, and the place is sure. */
+    @Volatile var learning = false; protected set
+    open fun forgetRoom() {}
+    /** The map as bytes, or null when there is none worth keeping. Any thread. */
+    open fun saveRoom(done: (ByteArray?) -> Unit) = done(null)
+    /** A map of the last time. When the room is recognised, [found] gets how the old coordinates turn and move into ours. GL thread. */
+    open fun knowRoom(b: ByteArray, found: (Float, V3) -> Unit) {}
+    /** Sitting: the place does not matter, the hands do. */
+    open fun sit(on: Boolean) {}
     /** What to tell somebody whose windows cannot stay in place right now, or null. */
     open val hint: String? get() = null
 
@@ -111,12 +126,17 @@ class ArTracker(ctx: Context, head: HeadTracker, val session: Session) : Tracker
     private val tex = newOes()
     private val sensor = backCamera(ctx)?.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 90
     private var stamp = 0L
-    private val memory = Memory()
+    private var atlas = Atlas()
+    private var old: Atlas? = null; private var oldFound: ((Float, V3) -> Unit)? = null; private var oldFrom = 0L; private var oldFix: Memo? = null
+    private class Memo(val yaw: Float, val by: V3)
+    @Volatile private var usable = false // the map can judge ARCore
+    private var goodNs = 0L
+    private var cloudMost = 0; private var cloudLast = 0; private var learnt = 0; private var lookedNs = 0L
     private var backPicture = Quat.ID // from the direction on the screen to the direction of the camera picture
     private var memNs = 0L
     private var gyroBefore: Quat? = null; private var gyroNs = 0L; private var fast = 0f
     @Volatile private var answer: Answer? = null
-    private class Answer(val fix: Memory.Fix, val p: V3, val q: Quat, val version: Int)
+    private class Answer(val fix: Atlas.Fix, val p: V3, val q: Quat, val version: Int)
     // how you walked in the last second: for the length of your steps, and for the direction when ARCore is lost
     private var wayP = V3(); private var wayNs = 0L; private var wayV = V3(); private var wayLen = 0f; private var waySteps = 0f
     private val place = Place()
@@ -171,8 +191,9 @@ class ArTracker(ctx: Context, head: HeadTracker, val session: Session) : Tracker
                 if (!known) { place.pos.set(eye.at); place.begin(eye.q) }
                 walk.stop()
                 val a = marker?.takeIf { it.trackingState == TrackingState.TRACKING }?.pose
-                place.frame(now, v(p), q(p), a?.let { v(it) }, a?.let { q(it) }, g, still.says, still.fromNs, still.goodNs, still.error, still.claim, still.way, cover(hands))
+                place.frame(now, v(p), q(p), a?.let { v(it) }, a?.let { q(it) }, g, still.says, still.fromNs, still.goodNs, still.error, still.claim, still.way, cover(hands), head.steps.quiet(head.steps.lastNs) && fast < 0.45f, usable)
                 if (made == null && (marker == null && now - markNs > 1_000_000_000L || marker?.trackingState == TrackingState.STOPPED)) { markNs = now; mark(cam.pose) }
+                if (lostNs != 0L && known) log.add(now, "ARCore back")
                 known = true; lostNs = 0L
                 backPicture = (q(cam.displayOrientedPose).inv() * q(cam.pose)).norm()
                 eye.at.set(place.pos)
@@ -185,7 +206,7 @@ class ArTracker(ctx: Context, head: HeadTracker, val session: Session) : Tracker
             where = "AR"
         } else {
             // dark room or covered lens: keep the last place and turn with the motion sensors
-            if (lostNs == 0L) { if (known) { lostNs = now; losses++ } else lostNs = now + 5_000_000_000L } // at the start it needs a moment
+            if (lostNs == 0L) { if (known) { lostNs = now; losses++; log.add(now, "ARCore LOST: ${cam.trackingFailureReason}") } else lostNs = now + 5_000_000_000L } // at the start it needs a moment
             why = cam.trackingFailureReason
             if (known) {
                 if (now == lostNs) walk.start(if (now - wayNs < 1_000_000_000L && wayV.len > 0.45f) wrapPi(kotlin.math.atan2(-wayV.x, -wayV.z) - yaw(eye.q)) else null)
@@ -195,7 +216,14 @@ class ArTracker(ctx: Context, head: HeadTracker, val session: Session) : Tracker
             where = "steps"
         }
         eye.update()
-        answer?.let { a -> answer = null; if (known) place.fix(now, a.fix.pos, a.fix.q, a.p, a.q, a.version) }
+        answer?.let { a -> answer = null
+            if (known) {
+                val by = place.fix(now, a.fix.pos, a.fix.q, a.p, a.q, a.version, a.fix.n >= 24 && a.fix.sigma < 0.04f && a.fix.error < 2f)
+                if (by > 0f) { log.add(now, "PUT RIGHT by %.2f m, %d marks agree".format(by, a.fix.n)); val t = goodNs; if (by > 0.25f && t > 0L) ex.execute { atlas.forgetSince(t) } }
+                if (place.fixedNs == now) goodNs = now
+            }
+        }
+        val at = System.nanoTime(); log.tick(at) { "%s %s, %s%s, steps %d, marks %d, sees %d knows %d, cloud %d".format(where, place.here(), if (place.holding) "standing" else "moving", if (place.doubt(at)) ", UNSURE" else "", head.steps.count, atlas.size, atlas.lastSeen, atlas.lastMatched, cloudLast) }
         if (isNew && g != null) { // how fast the picture turns
             val b = gyroBefore; if (b != null && now > gyroNs) { val d = b.inv() * g; fast = 2 * kotlin.math.sqrt(d.x * d.x + d.y * d.y + d.z * d.z) * 1e9f / (now - gyroNs) }
             gyroBefore = g; gyroNs = now
@@ -216,34 +244,44 @@ class ArTracker(ctx: Context, head: HeadTracker, val session: Session) : Tracker
                 val n = cam.imageIntrinsics; val fl = n.focalLength; val pp = n.principalPoint
                 val w = im.width; val h = im.height; val st = p[0].rowStride; val pose = q(made ?: cam.pose); val spot = v(made ?: cam.pose)
                 val boxes = hands.flatMap { roomless(it.xy) }
-                // our own memory of the room: what it looks like from here, and where this is
-                val calm = fast < 0.7f && known && made == null
-                val every = if (!tracked) 140_000_000L else if (place.doubt(now)) 250_000_000L else 1_500_000_000L
+                // our own map of the room: where is this, and what else is there to learn?
+                val calm = known && made == null && fast < 1.1f && !sitting
+                val every = if (!tracked || place.doubt(now)) 0L else if (scanning) 200_000_000L else if (usable && place.holding) 900_000_000L else 300_000_000L
                 val ask = calm && now - memNs > every
                 val cp = place.here(); val version = place.version
                 val cq = if (tracked) place.ours(q(cam.pose)) else ((gyroAgo(40_000_000L)?.let { place.lostView(it) } ?: eye.q) * backPicture).norm()
-                val own = tracked && calm && fast < 0.35f && cover(hands) < 0.35f && place.sure(now) && memory.wants(cp, cq)
-                val near = if (tracked) 0.5f else 0.7f
-                var pts = FloatArray(0); var np = 0
-                if (own) try {
+                val may = tracked && calm && fast < (if (scanning) 0.8f else 0.5f) && cover(hands) < 0.3f && place.sure(now, usable)
+                learning = may
+                val doubt = !tracked || place.doubt(now)
+                var pts = FloatArray(0); var np = 0; var all = 0
+                if (may && ask) try {
                     f.acquirePointCloud().use { c ->
-                        val b = c.points; b.rewind(); pts = FloatArray(minOf(b.remaining() / 4, 600) * 3)
-                        for (i in 0 until pts.size / 3) { val x = b.get(4 * i); val y = b.get(4 * i + 1); val z = b.get(4 * i + 2); if (b.get(4 * i + 3) < 0.25f) continue; val o = place.ours(V3(x, y, z)); pts[3 * np] = o.x; pts[3 * np + 1] = o.y; pts[3 * np + 2] = o.z; np++ }
+                        val b = c.points; b.rewind(); all = b.remaining() / 4; pts = FloatArray(minOf(all, 800) * 3)
+                        for (i in 0 until pts.size / 3) { val x = b.get(4 * i); val y = b.get(4 * i + 1); val z = b.get(4 * i + 2); if (b.get(4 * i + 3) < 0.1f) continue; val o = place.ours(V3(x, y, z)); pts[3 * np] = o.x; pts[3 * np + 1] = o.y; pts[3 * np + 2] = o.z; np++ }
                     }
-                } catch (e: Exception) { np = 0 }
+                    cloudLast = np; cloudMost = maxOf(cloudMost, np)
+                } catch (e: Exception) { np = 0; log.add(now, "cloud: ${e.message}") }
                 if (ask) memNs = now
+                val sure0 = place.fixedNs
                 busy = true
                 ex.execute {
                     if (alone) im.close()
                     val from = System.nanoTime()
                     try {
                         val s = maxOf(1, minOf(w / Still.W, h / Still.H)).toFloat(); val x0 = (w - Still.W * s) / 2; val y0 = (h - Still.H * s) / 2
-                        if (ask || np > 11) {
-                            memory.picture(yBuf, w, h, st, fl[0], fl[1], pp[0], pp[1])
-                            val ms = maxOf(1, minOf(w / Memory.W, h / Memory.H)).toFloat(); val mx = (w - Memory.W * ms) / 2; val my = (h - Memory.H * ms) / 2
-                            val hide = boxes.map { floatArrayOf((it[0] * w - mx) / (Memory.W * ms), (it[1] * h - my) / (Memory.H * ms), (it[2] * w - mx) / (Memory.W * ms), (it[3] * h - my) / (Memory.H * ms)) }
-                            if (np > 11) memory.keep(cp, cq, pts, np, hide)
-                            if (ask) memory.find(cp, cq, hide, near)?.let { answer = Answer(it, cp, cq, version) }
+                        if (ask) {
+                            atlas.picture(yBuf, w, h, st, fl[0], fl[1], pp[0], pp[1])
+                            val ms = maxOf(1, minOf(w / Atlas.W, h / Atlas.H)).toFloat(); val mx = (w - Atlas.W * ms) / 2; val my = (h - Atlas.H * ms) / 2
+                            val hide = boxes.map { floatArrayOf((it[0] * w - mx) / (Atlas.W * ms), (it[1] * h - my) / (Atlas.H * ms), (it[2] * w - mx) / (Atlas.W * ms), (it[3] * h - my) / (Atlas.H * ms)) }
+                            atlas.look(cq, hide)
+                            // near where we think we are; when that fails and we are not sure, anywhere in the room
+                            var x = atlas.find(cp, cq, if (doubt) 0.9f else 0.5f)
+                            if (x == null && doubt && atlas.size > 60) x = atlas.find(cp, cq, 0f)
+                            if (x != null) answer = Answer(x, cp, cq, version)
+                            // learn only when this picture fits the map, or shows something new while nothing went wrong
+                            val fits = if (x == null) !usable || atlas.expect(cp, cq) < 40 else (x.pos - cp).len < 0.1f
+                            if (may && fits && (atlas.wants(cp, cq) || now - lookedNs > 700_000_000L && (scanning || atlas.expect(cp, cq) < 80))) { lookedNs = now; learnt += atlas.learn(cp, cq, now, pts, np); marks = atlas.points(); usable = atlas.size >= 90 }
+                            old?.let { recognise(it, cp, cq, now) }
                         }
                         if (!tracked) return@execute
                         still.picture(yBuf, w, h, st)
@@ -258,6 +296,27 @@ class ArTracker(ctx: Context, head: HeadTracker, val session: Session) : Tracker
             if (!alone) engine.submit(im.width, im.height, p[0].buffer, p[0].rowStride, p[1].buffer, p[2].buffer, p[1].rowStride, p[1].pixelStride, degrees(sensor), now) { im.close() }
         } catch (_: NotYetAvailableException) {} catch (e: Exception) { Log.w("ArTracker", "image: ${e.message}") }
     }
+
+    // the map of the last time: is this the same room?
+    private fun recognise(o: Atlas, p: V3, q: Quat, now: Long) {
+        if (oldFrom == 0L) oldFrom = now
+        if (now - oldFrom > 60_000_000_000L) { old = null; log.add(now, "another room than last time"); return }
+        o.copyPicture(atlas)
+        val f = o.find(V3(), q, 0f, true) ?: return
+        val y = wrapPi(yaw(q) - yaw(f.q)); val by = p - Quat.axis(UP, y).rot(f.pos)
+        val b = oldFix; oldFix = Memo(y, by)
+        if (b == null || kotlin.math.abs(wrapPi(b.yaw - y)) > 0.06f || (b.by - by).len > 0.25f) return
+        old = null; o.move(y, by); o.join(atlas); atlas = o; usable = atlas.size >= 90; marks = atlas.points()
+        log.add(now, "ROOM RECOGNISED, %d marks".format(atlas.size)); oldFound?.invoke(y, by)
+    }
+
+    override fun knowRoom(b: ByteArray, found: (Float, V3) -> Unit) { ex.execute { val o = Atlas(); if (o.load(b) && o.size > 150) { oldFound = found; oldFrom = 0L; oldFix = null; old = o } } }
+    override fun saveRoom(done: (ByteArray?) -> Unit) { try { ex.execute { done(if (old == null && atlas.size > 200) atlas.save() else null) } } catch (_: Exception) {} }
+    override fun forgetRoom() { ex.execute { atlas.forget(); old = null; usable = false; marks = FloatArray(0) }; goodNs = 0L }
+    /** The camera focuses on the hand only while you sit: a focus that moves makes ARCore slide. */
+    override fun sit(on: Boolean) { sitting = on; try { session.configure(session.config.apply { focusMode = if (on) com.google.ar.core.Config.FocusMode.AUTO else roomFocus }) } catch (e: Exception) { Log.w("ArTracker", "focus: ${e.message}") } }
+    private var sitting = false
+    private val roomFocus = com.google.ar.core.Config(session).focusMode
 
     /** Watches how you walk while ARCore knows it. */
     private fun learnWalk(now: Long, p: V3) {
@@ -300,7 +359,7 @@ class ArTracker(ctx: Context, head: HeadTracker, val session: Session) : Tracker
         }
     }
 
-    override fun about() = ", ${if (place.holding) "standing" else "moving"} (${still.says.name.lowercase()} %.2f, claim %.1f, ${still.points} points, %.1f ms), slides stopped ${place.held}, put right ${place.found}, refused ${place.refused}, lost $losses times, room memory ${memory.size} views, recognised ${memory.hits} of ${memory.tries}, used ${place.fixes}, ${head.steps.about()}".format(still.error, still.claim, cost)
+    override fun about() = ", ${if (place.holding) "standing" else "moving"} (${still.says.name.lowercase()} %.2f, claim %.1f, ${still.points} points, %.1f ms), slides stopped ${place.held}, believed ${place.found}, refused ${place.refused}, lost $losses times, room map ${atlas.about()}, recognised ${atlas.hits} of ${atlas.tries}, put right ${place.fixes} times, learnt $learnt, ARCore points up to $cloudMost, ${head.steps.about()}".format(still.error, still.claim, cost)
 
     override fun free() { try { marker?.detach() } catch (_: Exception) {}; ex.shutdown(); android.opengl.GLES30.glDeleteTextures(1, intArrayOf(tex), 0) }
 
@@ -389,6 +448,7 @@ class GyroTracker(private val ctx: Context, owner: LifecycleOwner, head: HeadTra
             eye.at.set(eye.at.lerp(p, (0.35f + d * 25f).coerceAtMost(1f))) // tiny shaking is smoothed, real steps are not
             where = if (s.ok) "camera" else "gyro only"
         }
+        log.tick(now) { "$where ${eye.at}${about()}" }
         eye.update()
     }
 

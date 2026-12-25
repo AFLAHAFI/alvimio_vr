@@ -136,7 +136,8 @@ class Eye {
     val pos = V3()
     /** Where the phone is in the room, from the tracker. */
     val at = V3()
-    private val off = V3()
+    /** From the place of the phone to your place among the windows. */
+    val off = V3()
     /** Sitting: only turning counts, so nothing can move away. When it is switched off, you go on from the same place. */
     var sit = false
     var q = Quat.ID
