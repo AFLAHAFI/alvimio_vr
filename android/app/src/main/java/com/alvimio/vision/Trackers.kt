@@ -77,6 +77,9 @@ abstract class Tracker(protected val head: HeadTracker) {
         return Quat.fromBasis(up cross back, up, back)
     }
 
+    protected val walk = Walk(head.steps)
+    protected fun yaw(q: Quat): Float { val f = q.rot(V3(0f, 0f, -1f)); return kotlin.math.atan2(-f.x, -f.z) }
+
     protected fun box(xy: FloatArray): FloatArray {
         val b = floatArrayOf(1f, 1f, 0f, 0f); var i = 0
         while (i + 1 < xy.size) { b[0] = minOf(b[0], xy[i]); b[1] = minOf(b[1], xy[i + 1]); b[2] = maxOf(b[2], xy[i]); b[3] = maxOf(b[3], xy[i + 1]); i += 2 }
@@ -108,7 +111,14 @@ class ArTracker(ctx: Context, head: HeadTracker, val session: Session) : Tracker
     private val tex = newOes()
     private val sensor = backCamera(ctx)?.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 90
     private var stamp = 0L
-    private var align: Quat? = null
+    private val memory = Memory()
+    private var backPicture = Quat.ID // from the direction on the screen to the direction of the camera picture
+    private var memNs = 0L
+    private var gyroBefore: Quat? = null; private var gyroNs = 0L; private var fast = 0f
+    @Volatile private var answer: Answer? = null
+    private class Answer(val fix: Memory.Fix, val p: V3, val q: Quat, val version: Int)
+    // how you walked in the last second: for the length of your steps, and for the direction when ARCore is lost
+    private var wayP = V3(); private var wayNs = 0L; private var wayV = V3(); private var wayLen = 0f; private var waySteps = 0f
     private val place = Place()
     private val still = Still()
     private var fresh = true
@@ -158,27 +168,38 @@ class ArTracker(ctx: Context, head: HeadTracker, val session: Session) : Tracker
         if (tracked) {
             if (isNew || !known) {
                 val p = made ?: cam.displayOrientedPose
-                if (!known) { place.pos.set(eye.pos); place.begin(eye.q) }
+                if (!known) { place.pos.set(eye.at); place.begin(eye.q) }
+                walk.stop()
                 val a = marker?.takeIf { it.trackingState == TrackingState.TRACKING }?.pose
                 place.frame(now, v(p), q(p), a?.let { v(it) }, a?.let { q(it) }, g, still.says, still.fromNs, still.goodNs, still.error, still.claim, still.way, cover(hands))
                 if (made == null && (marker == null && now - markNs > 1_000_000_000L || marker?.trackingState == TrackingState.STOPPED)) { markNs = now; mark(cam.pose) }
                 known = true; lostNs = 0L
-                eye.pos.set(place.pos)
+                backPicture = (q(cam.displayOrientedPose).inv() * q(cam.pose)).norm()
+                eye.at.set(place.pos)
                 eye.q = place.q
                 cam.getProjectionMatrix(m, 0, Eye.NEAR, Eye.FAR)
                 System.arraycopy(m, 0, eye.proj, 0, 16)
-                if (g != null) align = eye.q * g.inv()
+                if (g != null) place.view(place.shown(), g)
+                learnWalk(now, place.here())
             }
             where = "AR"
         } else {
             // dark room or covered lens: keep the last place and turn with the motion sensors
             if (lostNs == 0L) { if (known) { lostNs = now; losses++ } else lostNs = now + 5_000_000_000L } // at the start it needs a moment
             why = cam.trackingFailureReason
-            if (g != null) eye.q = ((align ?: Quat.ID) * g).norm()
-            place.lost(if (known) eye.q else null)
-            where = "gyro"
+            if (known) {
+                if (now == lostNs) walk.start(if (now - wayNs < 1_000_000_000L && wayV.len > 0.45f) wrapPi(kotlin.math.atan2(-wayV.x, -wayV.z) - yaw(eye.q)) else null)
+                place.lost(now, g?.let { place.lostView(it) }, g, walk.move(now, yaw(eye.q), head.spin))
+                eye.at.set(place.pos); eye.q = place.q; wayNs = 0L
+            } else if (g != null) eye.q = g
+            where = "steps"
         }
         eye.update()
+        answer?.let { a -> answer = null; if (known) place.fix(now, a.fix.pos, a.fix.q, a.p, a.q, a.version) }
+        if (isNew && g != null) { // how fast the picture turns
+            val b = gyroBefore; if (b != null && now > gyroNs) { val d = b.inv() * g; fast = 2 * kotlin.math.sqrt(d.x * d.x + d.y * d.y + d.z * d.z) * 1e9f / (now - gyroNs) }
+            gyroBefore = g; gyroNs = now
+        }
         if (!isNew) return
         // The picture that the hand AI takes also tells whether the phone stands still. Taking more pictures from ARCore than that
         // can stop the camera.
@@ -186,7 +207,7 @@ class ArTracker(ctx: Context, head: HeadTracker, val session: Session) : Tracker
         if (alone || engine.wants(now)) try {
             lookNs = now
             val im = f.acquireCameraImage()
-            val look = tracked && !busy
+            val look = !busy && (tracked || known)
             val p = im.planes
             if (look) {
                 val b = p[0].buffer.duplicate(); b.rewind()
@@ -195,22 +216,59 @@ class ArTracker(ctx: Context, head: HeadTracker, val session: Session) : Tracker
                 val n = cam.imageIntrinsics; val fl = n.focalLength; val pp = n.principalPoint
                 val w = im.width; val h = im.height; val st = p[0].rowStride; val pose = q(made ?: cam.pose); val spot = v(made ?: cam.pose)
                 val boxes = hands.flatMap { roomless(it.xy) }
+                // our own memory of the room: what it looks like from here, and where this is
+                val calm = fast < 0.7f && known && made == null
+                val every = if (!tracked) 140_000_000L else if (place.doubt(now)) 250_000_000L else 1_500_000_000L
+                val ask = calm && now - memNs > every
+                val cp = place.here(); val version = place.version
+                val cq = if (tracked) place.ours(q(cam.pose)) else ((gyroAgo(40_000_000L)?.let { place.lostView(it) } ?: eye.q) * backPicture).norm()
+                val own = tracked && calm && fast < 0.35f && cover(hands) < 0.35f && place.sure(now) && memory.wants(cp, cq)
+                val near = if (tracked) 0.5f else 0.7f
+                var pts = FloatArray(0); var np = 0
+                if (own) try {
+                    f.acquirePointCloud().use { c ->
+                        val b = c.points; b.rewind(); pts = FloatArray(minOf(b.remaining() / 4, 600) * 3)
+                        for (i in 0 until pts.size / 3) { val x = b.get(4 * i); val y = b.get(4 * i + 1); val z = b.get(4 * i + 2); if (b.get(4 * i + 3) < 0.25f) continue; val o = place.ours(V3(x, y, z)); pts[3 * np] = o.x; pts[3 * np + 1] = o.y; pts[3 * np + 2] = o.z; np++ }
+                    }
+                } catch (e: Exception) { np = 0 }
+                if (ask) memNs = now
                 busy = true
                 ex.execute {
                     if (alone) im.close()
                     val from = System.nanoTime()
                     try {
                         val s = maxOf(1, minOf(w / Still.W, h / Still.H)).toFloat(); val x0 = (w - Still.W * s) / 2; val y0 = (h - Still.H * s) / 2
+                        if (ask || np > 11) {
+                            memory.picture(yBuf, w, h, st, fl[0], fl[1], pp[0], pp[1])
+                            val ms = maxOf(1, minOf(w / Memory.W, h / Memory.H)).toFloat(); val mx = (w - Memory.W * ms) / 2; val my = (h - Memory.H * ms) / 2
+                            val hide = boxes.map { floatArrayOf((it[0] * w - mx) / (Memory.W * ms), (it[1] * h - my) / (Memory.H * ms), (it[2] * w - mx) / (Memory.W * ms), (it[3] * h - my) / (Memory.H * ms)) }
+                            if (np > 11) memory.keep(cp, cq, pts, np, hide)
+                            if (ask) memory.find(cp, cq, hide, near)?.let { answer = Answer(it, cp, cq, version) }
+                        }
+                        if (!tracked) return@execute
                         still.picture(yBuf, w, h, st)
                         still.ignore(boxes.map { floatArrayOf((it[0] * w - x0) / (Still.W * s), (it[1] * h - y0) / (Still.H * s), (it[2] * w - x0) / (Still.W * s), (it[3] * h - y0) / (Still.H * s)) })
                         still.look(pose, spot, fl[0] / s, fl[1] / s, (pp[0] - x0) / s, (pp[1] - y0) / s, now) // our own clock: some cameras give useless times
-                    } catch (e: Exception) { Log.w("ArTracker", "still", e) }
-                    cost += ((System.nanoTime() - from) / 1e6f - cost) * 0.05f
-                    busy = false
+                    } catch (e: Exception) { Log.w("ArTracker", "still", e) } finally {
+                        cost += ((System.nanoTime() - from) / 1e6f - cost) * 0.05f
+                        busy = false
+                    }
                 }
             }
             if (!alone) engine.submit(im.width, im.height, p[0].buffer, p[0].rowStride, p[1].buffer, p[2].buffer, p[1].rowStride, p[1].pixelStride, degrees(sensor), now) { im.close() }
         } catch (_: NotYetAvailableException) {} catch (e: Exception) { Log.w("ArTracker", "image: ${e.message}") }
+    }
+
+    /** Watches how you walk while ARCore knows it. */
+    private fun learnWalk(now: Long, p: V3) {
+        if (wayNs == 0L || now - wayNs > 1_000_000_000L) { wayP = p; wayNs = now; wayV = V3(); wayLen = 0f; waySteps = head.steps.way; return }
+        val dt = (now - wayNs) / 1e9f
+        if (dt < 0.4f) return
+        val d = p - wayP; d.y = 0f; wayP = p; wayNs = now; wayV = d * (1f / dt)
+        val s = head.steps.way - waySteps
+        if (wayV.len < 0.25f || place.doubt(now)) { wayLen = 0f; waySteps = head.steps.way; return }
+        wayLen += d.len
+        if (s > 2f) { head.steps.learn(wayLen, s); wayLen = 0f; waySteps = head.steps.way }
     }
 
     // debug: a place that slides away for two seconds and then corrects itself, as seen on a real phone
@@ -233,16 +291,16 @@ class ArTracker(ctx: Context, head: HeadTracker, val session: Session) : Tracker
 
     override val hint: String? get() {
         val l = lostNs
-        if (l == 0L || System.nanoTime() - l < 1_200_000_000L) return null
+        if (l == 0L || System.nanoTime() - l < 2_500_000_000L) return null
         return when (why) {
             TrackingFailureReason.INSUFFICIENT_LIGHT -> "Too dark to keep the windows in place. Turn on a light"
             TrackingFailureReason.EXCESSIVE_MOTION -> "Too fast. Move the phone slowly for a moment"
-            TrackingFailureReason.INSUFFICIENT_FEATURES -> "Nothing to hold on to here. Look at the floor or furniture"
+            TrackingFailureReason.INSUFFICIENT_FEATURES -> "Plain wall: counting your steps. Look at furniture or the floor"
             else -> "Looking for your room. Move the phone slowly"
         }
     }
 
-    override fun about() = ", ${if (place.holding) "standing" else "moving"} (${still.says.name.lowercase()} %.2f, claim %.1f, ${still.points} points, %.1f ms), slides stopped ${place.held}, put right ${place.found}, refused ${place.refused}, lost $losses times".format(still.error, still.claim, cost)
+    override fun about() = ", ${if (place.holding) "standing" else "moving"} (${still.says.name.lowercase()} %.2f, claim %.1f, ${still.points} points, %.1f ms), slides stopped ${place.held}, put right ${place.found}, refused ${place.refused}, lost $losses times, room memory ${memory.size} views, recognised ${memory.hits} of ${memory.tries}, used ${place.fixes}, ${head.steps.about()}".format(still.error, still.claim, cost)
 
     override fun free() { try { marker?.detach() } catch (_: Exception) {}; ex.shutdown(); android.opengl.GLES30.glDeleteTextures(1, intArrayOf(tex), 0) }
 
@@ -327,8 +385,8 @@ class GyroTracker(private val ctx: Context, owner: LifecycleOwner, head: HeadTra
             // the last known place, carried on for the moment between two pictures
             val on = if (s.ok) (((if (live) now else shotNs) - s.tNs) / 1e9f).coerceIn(0f, 0.06f) else 0f
             val p = s.pos + s.speed * on
-            val d = (p - eye.pos).len
-            eye.pos.set(eye.pos.lerp(p, (0.35f + d * 25f).coerceAtMost(1f))) // tiny shaking is smoothed, real steps are not
+            val d = (p - eye.at).len
+            eye.at.set(eye.at.lerp(p, (0.35f + d * 25f).coerceAtMost(1f))) // tiny shaking is smoothed, real steps are not
             where = if (s.ok) "camera" else "gyro only"
         }
         eye.update()
@@ -343,6 +401,7 @@ class GyroTracker(private val ctx: Context, owner: LifecycleOwner, head: HeadTra
     private var shotNs = 0L
     private var cost = 0f
     private var skip = 0
+    private var walking = false
     private val rec = if (BuildConfig.DEBUG && ctx.getFileStreamPath("rec").exists()) java.io.DataOutputStream(ctx.openFileOutput("rec.bin", 0).buffered()) else null
     @Volatile var rest = false
     private val realClock = chars?.get(CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE) == CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE_REALTIME
@@ -367,6 +426,12 @@ class GyroTracker(private val ctx: Context, owner: LifecycleOwner, head: HeadTra
             room.picture(yBuf, im.width, im.height, p.rowStride, turn == 180)
             val f = engine?.latest
             room.ignore(if (f == null || now - f.tNs > 300_000_000L) emptyList() else f.hands.flatMap { roomless(it.xy) })
+            // nothing to see: steps carry you on
+            if (room.ok) { walk.stop(); walking = false } else if (seen != null) {
+                val v = room.q
+                if (!walking) { walking = true; walk.start(null) }
+                room.carry(walk.move(now, yaw(v), head.spin))
+            }
             room.track(tanX, tanX * 0.75f, if (head.hasGyro) g else null, shot)
             rec?.let { r -> // debug: keeps what the tracker saw, to look into it on a computer
                 val bm = android.graphics.Bitmap.createBitmap(room.gray(), RoomTracker.W, RoomTracker.H, android.graphics.Bitmap.Config.ARGB_8888)

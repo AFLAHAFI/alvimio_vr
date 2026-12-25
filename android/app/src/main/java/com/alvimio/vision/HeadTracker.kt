@@ -21,7 +21,12 @@ class HeadTracker(ctx: Context) : SensorEventListener {
         ?: sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
 
     private val gyro: Sensor? = sm.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
+    private val accel: Sensor? = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
     val steady = Steady()
+    val steps = Steps()
+    /** How fast the phone turns around the upright, in rad/s. */
+    @Volatile var spin = 0f; private set
+    private val gv = FloatArray(3)
 
     val available: Boolean get() = sensor != null
 
@@ -67,14 +72,20 @@ class HeadTracker(ctx: Context) : SensorEventListener {
         SensorManager.getRotationMatrixFromVector(out, r)
     }
 
-    fun start() { if (ready) steady.resume = true; gyro?.let { sm.registerListener(this, it, 8333) }; sensor?.let { sm.registerListener(this, it, 8333) } }
+    fun start() { if (ready) steady.resume = true; gyro?.let { sm.registerListener(this, it, 8333) }; accel?.let { sm.registerListener(this, it, 16666) }; sensor?.let { sm.registerListener(this, it, 8333) } }
     fun stop() { sm.unregisterListener(this) }
 
     override fun onAccuracyChanged(s: Sensor?, accuracy: Int) {}
 
     override fun onSensorChanged(e: SensorEvent) {
         val v = e.values
-        if (e.sensor.type == Sensor.TYPE_GYROSCOPE) { steady.gyro(v[0], v[1], v[2], e.timestamp); return }
+        if (e.sensor.type == Sensor.TYPE_GYROSCOPE) {
+            steady.gyro(v[0], v[1], v[2], e.timestamp)
+            val g = sqrt(gv[0] * gv[0] + gv[1] * gv[1] + gv[2] * gv[2])
+            if (g > 5f) spin += ((v[0] * gv[0] + v[1] * gv[1] + v[2] * gv[2]) / g - spin) * 0.1f
+            return
+        }
+        if (e.sensor.type == Sensor.TYPE_ACCELEROMETER) { for (i in 0..2) gv[i] += (v[i] - gv[i]) * 0.1f; steps.feed(v[0], v[1], v[2], e.timestamp); return }
         t[0] = v[0]; t[1] = v[1]; t[2] = v[2]
         t[3] = if (v.size >= 4) v[3] else sqrt(max(0f, 1f - v[0] * v[0] - v[1] * v[1] - v[2] * v[2]))
         val s = steady.turn(Quat(t[0], t[1], t[2], t[3]), e.timestamp); t[0] = s.x; t[1] = s.y; t[2] = s.z; t[3] = s.w

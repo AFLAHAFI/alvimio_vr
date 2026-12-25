@@ -80,7 +80,7 @@ class PhoneLink(private val world: World) {
 }
 
 /** Your phone's apps in a floating window: a home page with all apps, and the app you open. */
-class PhoneWin(world: World, val wide: Boolean) : CanvasWin(world, "phone", "Phone", "📱", if (wide) 0.8f else 0.36f, if (wide) 1440 else 810, if (wide) 810 else 1440), Typing {
+class PhoneWin(world: World, val wide: Boolean) : CanvasWin(world, "phone", "Phone", "@phone", if (wide) 0.8f else 0.36f, if (wide) 1440 else 810, if (wide) 810 else 1440), Typing {
     override val maxW = if (wide) 3f else 1.8f
     override val minW = if (wide) 0.3f else 0.16f
     private val link = PhoneLink(world).also { it.changed = { dirty = true } }
@@ -95,10 +95,11 @@ class PhoneWin(world: World, val wide: Boolean) : CanvasWin(world, "phone", "Pho
 
     override val content: ExtTex? get() = if (showApp && screen.ready) screen else canvas.tex
     override val slop get() = 10f
+    override val glass: Boolean get() = !showApp
 
     init {
-        bars = listOf(BarBtn(0, "◀") { if (showApp) io { it.key(KeyEvent.KEYCODE_BACK) } }, BarBtn(1, "⌂") { showApp = false; dirty = true },
-            BarBtn(2, "⌨") { world.openKeyboard(this) }, BarBtn(8, if (wide) "▯" else "▭") { world.openPhone(!wide) }, closeBtn())
+        bars = listOf(BarBtn("@back") { if (showApp) io { it.key(KeyEvent.KEYCODE_BACK) } }, BarBtn("@home") { showApp = false; dirty = true },
+            BarBtn("@keys") { world.openKeyboard(this) }, BarBtn(if (wide) "@phone" else "@turned") { world.openPhone(!wide) })
         thread(isDaemon = true) { load() }
     }
 
@@ -136,7 +137,7 @@ class PhoneWin(world: World, val wide: Boolean) : CanvasWin(world, "phone", "Pho
     private fun relayout() {
         if (link.state != PhoneLink.State.READY) {
             btns = listOf(Btn(RectF(pxW / 2f - 260, pxH * 0.68f, pxW / 2f + 260, pxH * 0.68f + 120), "", when (link.state) {
-                PhoneLink.State.NO_APP -> "Get Shizuku"; PhoneLink.State.NOT_RUNNING -> "Open Shizuku"; PhoneLink.State.ASK -> "Allow"; else -> "Connecting…" }, 0xFF1E7FA6.toInt()) { link.next() })
+                PhoneLink.State.NO_APP -> "Get Shizuku"; PhoneLink.State.NOT_RUNNING -> "Open Shizuku"; PhoneLink.State.ASK -> "Allow"; else -> "Connecting…" }, Ui.BLUE) { link.next() })
             return
         }
         val n = if (wide) 8 else 4
@@ -145,15 +146,15 @@ class PhoneWin(world: World, val wide: Boolean) : CanvasWin(world, "phone", "Pho
         scroll = scroll.coerceIn(0f, maxScroll)
         btns = apps.mapIndexedNotNull { i, a ->
             val x = (i % n) * cw; val y = 130 + (i / n) * ch - scroll
-            if (y < 60 || y > pxH - 90) null else Btn(RectF(x + 8, y + 6, x + cw - 8, y + ch - 6), "", a.name, 0xFF121A2E.toInt(), false, { false }, a.pic) { start(a) }
+            if (y < 60 || y > pxH - 90) null else Btn(RectF(x + 8, y + 6, x + cw - 8, y + ch - 6), "", a.name, 0x00000000, false, { false }, a.pic) { start(a) }
         }
     }
 
     override fun paint(c: Canvas) {
-        c.drawColor(Ui.BG)
+        Ui.glass(c, pxW.toFloat(), pxH.toFloat())
         val x = pxW / 2f
         if (link.state != PhoneLink.State.READY) {
-            Ui.center(c, "📱", x, pxH * 0.14f, 120f)
+            Icons.draw(c, "phone", x, pxH * 0.14f, 150f)
             Ui.center(c, "Your phone apps in VR", x, pxH * 0.26f, 52f, Ui.INK, pxW - 60f)
             val t = when (link.state) {
                 PhoneLink.State.NO_APP -> listOf("This window needs the free app Shizuku.", "1. Get Shizuku from the Play Store", "2. In it, choose Wireless debugging", "    and follow its steps", "3. Press Start, then come back here")
@@ -167,7 +168,7 @@ class PhoneWin(world: World, val wide: Boolean) : CanvasWin(world, "phone", "Pho
             return
         }
         for (b in btns) paintBtn(c, b)
-        Ui.fill.color = Ui.BG; c.drawRect(0f, 0f, pxW.toFloat(), 118f, Ui.fill)
+        Ui.fill.color = 0xFF323F4B.toInt(); c.drawRect(0f, 0f, pxW.toFloat(), 118f, Ui.fill)
         Ui.left(c, "Apps", 36f, 62f, 58f)
         if (apps.isEmpty()) Ui.center(c, "Loading apps…", x, pxH / 2f, 40f, Ui.MUTED)
         if (maxScroll > 1) { val h = pxH * pxH / (pxH + maxScroll); val y = (pxH - h) * scroll / maxScroll; Ui.rr(c, RectF(pxW - 12f, y + 6, pxW - 4f, y + h - 6), 4f, 0x55FFFFFF) }

@@ -1,9 +1,14 @@
-**New in 2.4.6**
+**New in 2.5**
 
-- Windows and the round menu no longer slide away by themselves. When ARCore loses its place (plain walls, shiny floors, a hand near the camera), the app checks the camera picture and holds everything still.
-- After ARCore finds the room again, windows go back to where you left them. Before, they stayed in the wrong place.
-- The round menu is easier to hit: no gaps between the buttons, and a pinch just outside the circle counts too.
-- When the room is too dark or too plain to follow, the app says so.
+- New look: windows of dark glass with one frame, a strip below with close, put away and more, and a white line to move them.
+- The dock replaces the round menu: open your hand and it comes with the time, battery, your apps and the windows that are open. A fist closes it.
+- App library with all apps, and one page with all settings.
+- Browser with tabs and an address field. Tap it, type, press Enter.
+- Put a window away with the minus. It waits in the dock and goes on running.
+- Windows stand upright, so they no longer look tipped over when you walk around them.
+- When ARCore loses its place, for example at a plain wall, the app counts your steps instead of letting the windows come along.
+- The app remembers what the room looks like. When it sees a known place again, the windows go back to where you left them.
+- Sit mode in the settings: for the chair or the bed. Windows cannot slide away.
 
 **New in 2.4**
 

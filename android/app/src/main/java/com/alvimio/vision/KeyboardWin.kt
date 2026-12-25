@@ -10,7 +10,10 @@ import kotlin.math.hypot
  * pinch on a key, point at it and bend the finger, point and hold, or pinch and slide over the letters of a word.
  * The lit key is always the one that will be typed.
  */
-class KeyboardWin(world: World, private val words: () -> Words?) : CanvasWin(world, "keyboard", "Keyboard", "⌨", 0.68f, 1500, TOP + 4 * ROW + 16) {
+class KeyboardWin(world: World, private val words: () -> Words?) : CanvasWin(world, "keyboard", "Keyboard", "@keys", 0.68f, 1500, TOP + 4 * ROW + 16) {
+    override val upright = false
+    override val canHide = false
+    override val glass = true
     override val poke = true
     override val twoHand = false
     override val saved = false
@@ -21,7 +24,7 @@ class KeyboardWin(world: World, private val words: () -> Words?) : CanvasWin(wor
     override val maxW = 1.4f
 
     private enum class K { CHAR, SHIFT, BACK, SPACE, ENTER, LAYER, LANG, MIC, WORD }
-    private inner class Key(val r: RectF, val s: String, val k: K, val color: Int = 0xFF222C48.toInt()) { var flash = 0f }
+    private inner class Key(val r: RectF, val s: String, val k: K, val color: Int = 0xFF3A4652.toInt()) { var flash = 0f }
 
     private var keys: List<Key> = emptyList()
     private var layer = 0 // 0 letters, 1 numbers, 2 Malayalam, 3 Malayalam shift
@@ -46,7 +49,7 @@ class KeyboardWin(world: World, private val words: () -> Words?) : CanvasWin(wor
     var target: GlWin? = null
         set(v) { if (field !== v) { field = v; line = ""; composing = ""; swiped = ""; suggest() }; title = if (v == null) "Keyboard" else "Typing in: ${v.title}"; barDirty = true }
 
-    init { bars = listOf(BarBtn(0, "◢", 0xFF2A3350.toInt()) { tW = if (tW < 0.8f) 0.92f else 0.68f }, closeBtn()); layout() }
+    init { bars = listOf(BarBtn("@big") { tW = if (tW < 0.8f) 0.92f else 0.68f }); layout() }
 
     private val typist = object : Typing {
         override fun typeText(s: String) { (target as? Typing)?.typeText(s); line = (line + s).takeLast(80) }
@@ -63,7 +66,7 @@ class KeyboardWin(world: World, private val words: () -> Words?) : CanvasWin(wor
             val unit = if (total > 10.01f) 1486f / total else 148.6f
             var x = (1500 - unit * total) / 2
             for ((s, k, w) in items) {
-                val c = when (k) { K.CHAR, K.SPACE -> 0xFF222C48.toInt(); K.ENTER -> 0xFF1E7FA6.toInt(); K.MIC -> 0xFF7A3F9A.toInt(); else -> 0xFF35415F.toInt() }
+                val c = when (k) { K.CHAR, K.SPACE -> 0xFF3A4652.toInt(); K.ENTER -> Ui.BLUE; K.MIC -> 0xFF6A4A8F.toInt(); else -> 0xFF28323C.toInt() }
                 l.add(Key(RectF(x + g, top + i * rh + g, x + unit * w - g, top + (i + 1) * rh - g), s, k, c)); x += unit * w
             }
         }
@@ -71,23 +74,23 @@ class KeyboardWin(world: World, private val words: () -> Words?) : CanvasWin(wor
         when (layer) {
             0 -> {
                 row(0, ch("q w e r t y u i o p")); row(1, ch("a s d f g h j k l"))
-                row(2, listOf(Triple(if (shift == 2) "⇪" else "⇧", K.SHIFT, 1.5f)) + ch("z x c v b n m") + Triple("⌫", K.BACK, 1.5f))
+                row(2, listOf(Triple(if (shift == 2) "@caps" else "@shift", K.SHIFT, 1.5f)) + ch("z x c v b n m") + Triple("@erase", K.BACK, 1.5f))
             }
             1 -> {
                 row(0, ch("1 2 3 4 5 6 7 8 9 0")); row(1, ch("@ # ₹ _ & - + ( ) /"))
-                row(2, ch("* \" ' : ; ! ? = %") + Triple("⌫", K.BACK, 1.4f))
+                row(2, ch("* \" ' : ; ! ? = %") + Triple("@erase", K.BACK, 1.4f))
             }
             2 -> { // Malayalam, Inscript order
                 row(0, ch("ൌ ൈ ാ ീ ൂ ബ ഹ ഗ ദ ജ ഡ")); row(1, ch("ോ േ ് ി ു പ ര ക ത ച ട"))
-                row(2, listOf(Triple("⇧", K.SHIFT, 1.2f)) + ch("െ ം മ ന വ ല സ യ") + Triple("⌫", K.BACK, 1.2f))
+                row(2, listOf(Triple("@shift", K.SHIFT, 1.2f)) + ch("െ ം മ ന വ ല സ യ") + Triple("@erase", K.BACK, 1.2f))
             }
             else -> {
                 row(0, ch("ഔ ഐ ആ ഈ ഊ ഭ ങ ഘ ധ ഝ ഢ")); row(1, ch("ഓ ഏ അ ഇ ഉ ഫ റ ഖ ഥ ഛ ഠ"))
-                row(2, listOf(Triple("⇧", K.SHIFT, 1.2f)) + ch("എ ൊ ൃ ണ ഴ ള ശ ഷ ഞ") + Triple("⌫", K.BACK, 1.2f))
+                row(2, listOf(Triple("@shift", K.SHIFT, 1.2f)) + ch("എ ൊ ൃ ണ ഴ ള ശ ഷ ഞ") + Triple("@erase", K.BACK, 1.2f))
             }
         }
-        row(3, listOf(Triple(if (layer == 1) "ABC" else "123", K.LAYER, 1.3f), Triple(if (layer >= 2) "EN" else "മല", K.LANG, 1.1f), Triple("🎤", K.MIC, 1.1f),
-            Triple(",", K.CHAR, .8f), Triple(if (layer >= 2) "മലയാളം" else "space", K.SPACE, 3.4f), Triple(".", K.CHAR, .8f), Triple("Go ↵", K.ENTER, 1.5f)))
+        row(3, listOf(Triple(if (layer == 1) "ABC" else "123", K.LAYER, 1.3f), Triple(if (layer >= 2) "EN" else "മല", K.LANG, 1.1f), Triple("@mic", K.MIC, 1.1f),
+            Triple(",", K.CHAR, .8f), Triple(if (layer >= 2) "മലയാളം" else "space", K.SPACE, 3.4f), Triple(".", K.CHAR, .8f), Triple("@enter", K.ENTER, 1.5f)))
         for (k in l) if (layer == 0 && k.k == K.CHAR && k.s.length == 1 && k.s[0] in 'a'..'z') { kx[k.s[0] - 'a'] = k.r.centerX(); ky[k.s[0] - 'a'] = k.r.centerY() }
         keys = l
         suggest()
@@ -96,7 +99,7 @@ class KeyboardWin(world: World, private val words: () -> Words?) : CanvasWin(wor
     private fun suggest() {
         if (swiped.isEmpty()) sugg = if (composing.isEmpty()) emptyList() else words()?.complete(composing, 4) ?: emptyList()
         val n = 4; val w = 1500f / n
-        keys = keys.filter { it.k != K.WORD } + sugg.take(n).mapIndexed { i, s -> Key(RectF(i * w + 8, SUG.toFloat(), (i + 1) * w - 8, SUG + 90f), s, K.WORD, 0xFF16324A.toInt()) }
+        keys = keys.filter { it.k != K.WORD } + sugg.take(n).mapIndexed { i, s -> Key(RectF(i * w + 8, SUG.toFloat(), (i + 1) * w - 8, SUG + 90f), s, K.WORD, 0xFF2A3E55.toInt()) }
         dirty = true
     }
 
@@ -228,7 +231,7 @@ class KeyboardWin(world: World, private val words: () -> Words?) : CanvasWin(wor
             for (i in 1 until w.length) for (k in 1..8) { val a = w[i - 1] - 'a'; val b = w[i] - 'a'; drag(0, kx[a] + (kx[b] - kx[a]) * k / 8f, ky[a] + (ky[b] - ky[a]) * k / 8f) }
             release(0, kx[w.last() - 'a'], ky[w.last() - 'a'], false)
         } else for (n in t.split(' ')) { if (n.isEmpty()) continue
-            val k = (if (n.startsWith("#")) keys.filter { it.k == K.WORD }.getOrNull(n.drop(1).toInt()) else keys.firstOrNull { if (n == "enter") it.k == K.ENTER else it.s == n && it.k != K.WORD }) ?: continue
+            val k = (if (n.startsWith("#")) keys.filter { it.k == K.WORD }.getOrNull(n.drop(1).toInt()) else keys.firstOrNull { if (n == "enter") it.k == K.ENTER else if (n == "⌫") it.k == K.BACK else it.s == n && it.k != K.WORD }) ?: continue
             press(0, k.r.centerX(), k.r.centerY()); release(0, k.r.centerX(), k.r.centerY(), false)
         }
     }
@@ -242,18 +245,18 @@ class KeyboardWin(world: World, private val words: () -> Words?) : CanvasWin(wor
     }
 
     override fun paint(c: Canvas) {
-        c.drawColor(0xFF0B1020.toInt())
+        Ui.glass(c, pxW.toFloat(), pxH.toFloat(), 0xF6)
         if (sugg.isEmpty()) Ui.center(c, if (layer == 0) "Pinch on a key  ·  or point and bend your finger  ·  pinch and slide = whole word" else "Pinch on a key, or point and bend your finger", 750f, SUG + 46f, 32f, Ui.MUTED)
-        Ui.rr(c, RectF(8f, 8f, 1492f, SUG - 6f), 18f, 0xFF050914.toInt())
+        Ui.rr(c, RectF(8f, 8f, 1492f, SUG - 6f), 18f, 0x99070A0E.toInt())
         Ui.center(c, if (line.isEmpty()) (if (target == null) "Open a window with a text box" else "Typing in ${target!!.title}") else line.takeLast(44) + "|", 750f, SUG / 2f + 1f, 40f, if (line.isEmpty()) Ui.MUTED else Ui.INK, 1440f)
         for (k in keys) {
             val down = k in downK && !swiping; val hot = k in hovK
-            var col = if (k.k == K.SHIFT && shift > 0 && layer == 0) 0xFF1E7FA6.toInt() else k.color
+            var col = if (k.k == K.SHIFT && shift > 0 && layer == 0) Ui.BLUE else k.color
             if (hot) col = Ui.mix(col, 0xFF38E1FF.toInt(), 0.45f)
             if (down || k.flash > 0f) col = Ui.mix(col, 0xFFFFFFFF.toInt(), if (down) 0.5f else 0.5f * k.flash)
             Ui.rr(c, k.r, 24f, col)
             val up = shift > 0 && k.k == K.CHAR && layer == 0
-            Ui.center(c, if (up) k.s.uppercase() else k.s, k.r.centerX(), k.r.centerY(), when (k.k) { K.CHAR -> 62f; K.WORD -> 46f; K.SPACE -> 36f; else -> 46f }, Ui.INK, k.r.width() - 20)
+            if (Icons.has(k.s)) Icons.draw(c, k.s, k.r.centerX(), k.r.centerY(), 70f) else Ui.center(c, if (up) k.s.uppercase() else k.s, k.r.centerX(), k.r.centerY(), when (k.k) { K.CHAR -> 62f; K.WORD -> 46f; K.SPACE -> 36f; else -> 46f }, Ui.INK, k.r.width() - 20)
         }
         if (swiping && sn > 1) {
             Ui.line.color = 0xCC38E1FF.toInt(); Ui.line.strokeWidth = 14f

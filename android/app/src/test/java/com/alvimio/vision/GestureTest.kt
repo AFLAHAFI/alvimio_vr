@@ -22,7 +22,8 @@ class GestureTest {
     private class Sim : Host {
         override val eye = Eye().apply { aspect = 20f / 9; M4.perspective(proj, 0.62f, 0.279f, Eye.NEAR, Eye.FAR); update() }
         override val wins = ArrayList<Win>()
-        override val modal: Win? = null
+        override val front = ArrayList<Win>()
+        override val only = false
         val ev = ArrayList<String>()
         val studio = Studio({ eye }, {})
         override val air: AirTool get() = studio
@@ -73,7 +74,7 @@ class GestureTest {
     }
 
     @Test fun cornerResizesAndOppositeCornerStays() = sim { w ->
-        val c = eye.project(V3(.4f, -.2375f, -1.3f))!!
+        val c = eye.project(V3(.415f, -w.outBot - .015f, -1.3f))!!
         at[0][0] = c[0]; at[0][1] = c[1]; run(.6f)
         val p = ia.pointers[0]; at[0][0] += c[0] - p.nx; at[0][1] += c[1] - p.ny; run(.6f)
         assertEquals(Zone.RESIZE, p.hit?.zone)

@@ -119,9 +119,9 @@ class MainActivity : ComponentActivity() {
         gl.setOnTouchListener { v, e -> finger(v, e); true }
 
         // small button for use without hands
-        orb = pill(this, "☰", 18f) { world.gl { world.toggleRing() } }.apply { background = glass(this@MainActivity, 22f, 0x800B101C.toInt(), 0x33FFFFFF); setPadding(0, 0, 0, 0) }
+        orb = pill(this, "☰", 18f) { world.gl { world.toggleDock() } }.apply { background = glass(this@MainActivity, 22f, 0x99202932.toInt(), 0x33FFFFFF); setPadding(0, 0, 0, 0) }
         root.addView(orb, FrameLayout.LayoutParams(dp(44), dp(44), Gravity.TOP or Gravity.START).apply { setMargins(dp(12), dp(10), 0, 0) })
-        state = pill(this, "✋ …", 13f) { showReport() }.apply { background = glass(this@MainActivity, 22f, 0x800B101C.toInt(), 0x33FFFFFF) }
+        state = pill(this, "✋ …", 13f) { showReport() }.apply { background = glass(this@MainActivity, 22f, 0x99202932.toInt(), 0x33FFFFFF) }
         root.addView(state, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44), Gravity.TOP or Gravity.START).apply { setMargins(dp(64), dp(10), 0, 0) })
         splash = SplashView(this)
         root.addView(splash, FrameLayout.LayoutParams(fill, fill))
@@ -135,7 +135,7 @@ class MainActivity : ComponentActivity() {
         if (BuildConfig.DEBUG && intent.getBooleanExtra("noar", false)) arOff = true
         if (BuildConfig.DEBUG && intent.getBooleanExtra("light", false)) world.light = true
 
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() { world.gl { world.toggleRing() } } })
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() { world.gl { world.toggleDock() } } })
         if (Build.VERSION.SDK_INT >= 29) (getSystemService(POWER_SERVICE) as PowerManager).addThermalStatusListener(mainExecutor) { s -> world.hot = s >= PowerManager.THERMAL_STATUS_SEVERE }
         if (has(Manifest.permission.CAMERA)) startTracking() else camPerm.launch(Manifest.permission.CAMERA)
         mainHandler.postDelayed({ updater.check(true) }, 9000)
@@ -242,7 +242,7 @@ class MainActivity : ComponentActivity() {
     fun ready(ar: Boolean) {
         splash.finish()
         Log.i(TAG, "ready ar=$ar")
-        toast(if (ar) "🖐 Hold up your open hand to see your apps" else "🖐 Hold up your open hand for apps", 5000)
+        toast("Hold up your open hand to see your apps", 5000)
     }
 
     override fun onResume() {
@@ -286,7 +286,7 @@ class MainActivity : ComponentActivity() {
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> world.gl { world.touch(x, y, true) }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> world.gl { world.touch(x, y, false) }
-            MotionEvent.ACTION_POINTER_DOWN -> world.gl { world.touch(x, y, false); world.toggleRing() }
+            MotionEvent.ACTION_POINTER_DOWN -> world.gl { world.touch(x, y, false); world.toggleDock() }
         }
     }
 

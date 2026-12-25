@@ -132,7 +132,13 @@ object M4 {
 
 /** The viewer: where the phone is, where it looks, and its lens. */
 class Eye {
+    /** Where you are among the windows. */
     val pos = V3()
+    /** Where the phone is in the room, from the tracker. */
+    val at = V3()
+    private val off = V3()
+    /** Sitting: only turning counts, so nothing can move away. When it is switched off, you go on from the same place. */
+    var sit = false
     var q = Quat.ID
     var r = V3(1f, 0f, 0f); var u = V3(0f, 1f, 0f); var f = V3(0f, 0f, -1f)
     val view = FloatArray(16).also { M4.id(it) }
@@ -141,6 +147,7 @@ class Eye {
     var aspect = 16f / 9f
 
     fun update() {
+        if (sit) off.set(pos - at) else pos.set(at + off)
         r = q.rot(V3(1f, 0f, 0f)); u = q.rot(V3(0f, 1f, 0f)); f = q.rot(V3(0f, 0f, -1f))
         M4.view(view, pos, q)
         M4.mul(vp, proj, view)

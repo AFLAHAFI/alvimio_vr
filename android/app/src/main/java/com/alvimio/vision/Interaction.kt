@@ -19,8 +19,10 @@ interface AirTool {
 interface Host {
     val eye: Eye
     val wins: List<Win>
-    /** When set, only this window reacts (the app ring). */
-    val modal: Win?
+    /** Always in front of everything else: the dock and the app library. */
+    val front: List<Win>
+    /** Only [front] reacts. */
+    val only: Boolean
     val air: AirTool
     fun haptic(ms: Long)
     fun click()
@@ -134,7 +136,7 @@ class Interaction(private val h: Host) {
             p.taps = -1
             h.air.hoverAt(p.id, null, h.eye.pos, h.eye.f)
             for (w in h.wins) w.unhover(p.id)
-            h.modal?.unhover(p.id)
+            for (w in h.front) w.unhover(p.id)
             return
         }
         val e = h.eye
@@ -148,7 +150,7 @@ class Interaction(private val h: Host) {
             p.hit = pick(p.ray)
             val hit = p.hit
             for (w in h.wins) if (w !== hit?.win) w.unhover(p.id)
-            h.modal?.let { if (it !== hit?.win) it.unhover(p.id) }
+            for (w in h.front) if (w !== hit?.win) w.unhover(p.id)
             hover(p, hit)
             if (hand != null && p.mode == Mode.IDLE) {
                 dwell(p, dt, hit)
@@ -158,22 +160,23 @@ class Interaction(private val h: Host) {
             p.hot = hit != null
             val at = hit?.t ?: if (h.air.active) reachDepth(p.z) else 1.3f
             p.cursor.set(e.pos + p.ray * at)
-            h.air.hoverAt(p.id, if (h.air.active && hit == null && h.modal == null) p.cursor else null, e.pos, p.ray)
+            h.air.hoverAt(p.id, if (h.air.active && hit == null && !h.only) p.cursor else null, e.pos, p.ray)
         } else {
             p.progress = 0f; p.dwT = 0f; p.palmHold = 0f
             if (hand != null) p.taps = hand.taps
             hold(p, dt)
         }
         // the cursor hides while the open palm is a menu or a push
-        p.cursorOn = !(hand != null && hand.open && p.mode == Mode.IDLE && h.modal == null)
+        p.cursorOn = !(hand != null && hand.open && p.mode == Mode.IDLE && h.front.isEmpty())
     }
 
     private fun pick(d: V3): Hit? {
         val o = h.eye.pos
-        h.modal?.let { return it.hit(o, d) }
         var best: Hit? = null
+        for (w in h.front) { val x = w.hit(o, d) ?: continue; if (best == null || x.t < best.t) best = x }
+        if (best != null || h.only) return best
         for (w in h.wins) {
-            if (w.closing) continue
+            if (w.closing || w.hidden) continue
             val x = w.hit(o, d) ?: continue
             if (best == null || x.t < best.t) best = x
         }
@@ -186,10 +189,8 @@ class Interaction(private val h: Host) {
         val w = hit.win
         if (w.hot == null) { w.hot = hit.zone; w.hotX = hit.sx; w.hotY = hit.sy }
         if (hit.zone == Zone.CONTENT) w.hover(p.id, hit.px, hit.py) else w.unhover(p.id)
-        w.barHover(if (hit.zone == Zone.BAR) w.barButton(barU(hit)) else -1)
+        w.barHover(if (hit.zone == Zone.BAR) w.barButton(hit) else -1)
     }
-
-    private fun barU(x: Hit) = (x.lx / x.win.barW + 0.5f) * 10f
 
     // ------------------------------------------------------------------ pinch
 
@@ -205,7 +206,7 @@ class Interaction(private val h: Host) {
         h.haptic(14)
         if (hit == null) {
             p.win = null
-            if (h.air.active && h.modal == null) {
+            if (h.air.active && !h.only) {
                 p.mode = Mode.AIR
                 h.air.press(p.id, h.eye.pos + p.ray * reachDepth(p.z), h.eye.pos, ray)
             } else p.mode = Mode.DONE
@@ -226,7 +227,7 @@ class Interaction(private val h: Host) {
                 w.press(p.id, p.lastPx, p.lastPy)
             }
             Zone.BAR -> {
-                val i = w.barButton(barU(hit))
+                val i = w.barButton(hit)
                 if (i >= 0) { p.mode = Mode.DONE; h.click(); w.barPress(i) } else startMove(p, w, hit)
             }
             Zone.MOVE -> startMove(p, w, hit)
@@ -281,7 +282,7 @@ class Interaction(private val h: Host) {
                 val c = e.pos + p.ray * (p.d0 * depthGain(p.z, p.z0))
                 val before = w.tPos.copy()
                 w.tPos.set(c - w.tB.off(p.offX, p.offY))
-                w.tB = Basis.facing(w.tPos, e.pos, w.tB)
+                w.tB = w.look(w.tPos, e.pos, w.tB)
                 w.tPos.set(c - w.tB.off(p.offX, p.offY))
                 w.keepInReach(e.pos)
                 if (dt > 1e-4f) p.vel.set(p.vel.lerp((w.tPos - before) * (1f / dt), approach(14f, dt)))
@@ -326,7 +327,7 @@ class Interaction(private val h: Host) {
             Mode.MOVE, Mode.RESIZE -> if (w != null) {
                 // opening the fingers pulls the window along a little: take the place from just before
                 val i = if (hand != null && !lost) p.before(hand.openNs + 40_000_000L) else -1
-                if (i >= 0 && (p.place(i) - w.tPos).len < 0.35f) { w.tPos.set(p.place(i)); w.tW = p.width(i); if (p.mode == Mode.MOVE) w.tB = Basis.facing(w.tPos, h.eye.pos, w.tB) }
+                if (i >= 0 && (p.place(i) - w.tPos).len < 0.35f) { w.tPos.set(p.place(i)); w.tW = p.width(i); if (p.mode == Mode.MOVE) w.tB = w.look(w.tPos, h.eye.pos, w.tB) }
                 w.vel.set(V3()) // it stays exactly where you let go
                 h.haptic(8)
             }
@@ -372,9 +373,8 @@ class Interaction(private val h: Host) {
         w.vel.set(V3()); p.keepN = 0
         p.planeP = w.pos.copy(); p.planeB = w.b
         p.w0 = w.w
-        p.aX = hit.sx * w.w / 2; p.aY = hit.sy * w.h / 2
         // the opposite side stays in place while you pull; aX/aY is that side measured from the centre
-        p.aX = -p.aX; p.aY = -p.aY
+        p.aX = -hit.sx * w.w / 2; p.aY = if (hit.sy > 0) -w.outBot else if (hit.sy < 0) w.outTop else 0f
         p.anchor = w.pos + w.b.off(p.aX, p.aY)
         val den = p.ray dot w.b.n
         val t = if (abs(den) > 1e-4f) ((w.pos - h.eye.pos) dot w.b.n) / den else hit.t
@@ -415,7 +415,7 @@ class Interaction(private val h: Host) {
         val e = h.eye
         val c = e.pos + e.ray((a.nx + b.nx) / 2, (a.ny + b.ny) / 2) * (twoD * depthGain((a.z + b.z) / 2, twoZ))
         w.tPos.set(c - w.tB.off(twoOff.x * w.tW, twoOff.y * w.tW))
-        w.tB = Basis.facing(w.tPos, e.pos, w.tB)
+        w.tB = w.look(w.tPos, e.pos, w.tB)
         w.tPos.set(c - w.tB.off(twoOff.x * w.tW, twoOff.y * w.tW))
         w.keepInReach(e.pos)
         a.cursor.set(e.pos + a.ray * twoD); b.cursor.set(e.pos + b.ray * twoD)
@@ -432,7 +432,7 @@ class Interaction(private val h: Host) {
 
     private fun dwell(p: Pointer, dt: Float, hit: Hit?) {
         val w = hit?.win
-        val bar = if (hit != null && hit.zone == Zone.BAR && w != null) w.barButton(barU(hit)) else -1
+        val bar = if (hit != null && hit.zone == Zone.BAR && w != null) w.barButton(hit) else -1
         val content = hit != null && hit.zone == Zone.CONTENT && w != null && w.clickable(hit.px, hit.py)
         if (!p.pointing || hit == null || w == null || (!content && bar < 0)) {
             p.dwT = 0f; p.progress = 0f
@@ -489,7 +489,7 @@ class Interaction(private val h: Host) {
         val cx = (a.x[0] + a.x[9]) / 2; val cy = (a.y[0] + a.y[9]) / 2
         val ray = e.ray(cx, cy)
         val at = e.pos + ray * a.z
-        if (h.modal != null) { h.palmFollow(at, p.id); p.palmT = 0f; p.palmHold = 0f; p.palmUsed = true; return }
+        if (h.only || h.front.isNotEmpty()) { h.palmFollow(at, p.id); p.palmT = 0f; p.palmHold = 0f; p.palmUsed = true; return }
 
         val w = pick(ray)?.win
         if (pushOn && w != null && w.movable) {

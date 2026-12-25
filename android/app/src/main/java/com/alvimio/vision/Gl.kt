@@ -193,10 +193,10 @@ void main(){ vec3 n=vec3(p*uS,1.0); raw=vec2(dot(uA0,n),dot(uA1,n)); uv=(uT*vec4
 precision mediump float; uniform samplerExternalOES t; uniform float uDim; in highp vec2 uv; in highp vec2 raw; out vec4 o;
 void main(){ float e=step(0.0,raw.x)*step(raw.x,1.0)*step(0.0,raw.y)*step(raw.y,1.0); o=vec4(texture(t,uv).rgb*uDim*e,1.0); }"""
 
-    /** A window picture with round corners. uSize is in metres. */
+    /** A window picture. The round corners belong to the whole window: uSize is all of it, uPart this part, uOff where it is, in metres. */
     const val WIN_V = """#version 300 es
-layout(location=0) in vec2 p; uniform mat4 uMVP; uniform mat4 uT; uniform vec2 uSize; out vec2 uv; out vec2 l;
-void main(){ l=p*0.5*uSize; uv=(uT*vec4(p*0.5+0.5,0.0,1.0)).xy; gl_Position=uMVP*vec4(p*0.5,0.0,1.0); }"""
+layout(location=0) in vec2 p; uniform mat4 uMVP; uniform mat4 uT; uniform vec2 uPart; uniform vec2 uOff; out vec2 uv; out vec2 l;
+void main(){ l=p*0.5*uPart+uOff; uv=(uT*vec4(p*0.5+0.5,0.0,1.0)).xy; gl_Position=uMVP*vec4(p*0.5,0.0,1.0); }"""
     const val WIN_F = """#version 300 es
 #extension GL_OES_EGL_image_external_essl3 : require
 precision mediump float; uniform samplerExternalOES t; uniform highp vec2 uSize; uniform highp float uR; uniform float uA; uniform float uMix; uniform vec4 uC; uniform float uOwn; uniform float uAA;
@@ -219,8 +219,8 @@ void main(){ float d=box(l,uSize*0.5,uR); float w=fwidth(d);
  if(uHot.z>0.5){ float dd=abs(d-off); float th=uM*0.075; vec2 a=l/(uSize*0.5);
   float zone= uHot.x==0.0&&uHot.y==0.0 ? smoothstep(0.62,0.8,abs(a.x))*smoothstep(0.62,0.8,abs(a.y)) : uHot.y==0.0 ? step(0.0,a.x*uHot.x)*(1.0-smoothstep(0.35,0.45,abs(a.y))) : smoothstep(0.55,0.7,a.x*uHot.x)*smoothstep(0.5,0.65,a.y*uHot.y);
   arc=(1.0-smoothstep(th,th+w,dd))*zone; }
- vec2 gp=l-vec2(0.0,-uSize.y*0.5-uM*0.42); float grip=(1.0-smoothstep(0.0,w*1.5,box(gp,vec2(uSize.x*0.13,uM*0.06),uM*0.06)))*uGrip;
- float a=max(max(line*0.55,g*0.6),max(arc,grip*0.75)); vec3 c=mix(uC.rgb,vec3(1.0),max(arc,grip)*0.5); if(a<0.004) discard; o=vec4(c,a*uC.a); }"""
+ vec2 gp=l-vec2(0.0,-uSize.y*0.5-uM*0.42); float grip=(1.0-smoothstep(0.0,w*1.5,box(gp,vec2(clamp(uSize.x*0.1,uM*0.5,uM*1.4),uM*0.07),uM*0.07)))*uGrip;
+ float a=max(max(line*0.4,g*0.5),max(arc,grip*0.95)); vec3 c=mix(uC.rgb,vec3(1.0),max(arc*0.6,grip)); if(a<0.004) discard; o=vec4(c,a*uC.a); }"""
 
     /**
      * Your real hand in front of the windows. The colours come from the same picture that the hand AI saw, so the edge always fits.

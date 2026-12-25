@@ -40,7 +40,7 @@ class PlaceTest {
                 val g = (Quat.axis(V3(.3f, 1f, .1f), .0006f * t + .001f * sin(t * 5)) * q).norm()
                 s.look(g, ar(t, p), 80 / tx, 60 / ty, 80f, 60f, ns)
             }
-            if (!seen(t)) { k.lost(q); continue }
+            if (!seen(t)) { k.lost(ns, q, q, V3()); continue }
             k.frame(ns, ar(t, p), q, V3(), Quat.ID, q, s.says, s.fromNs, s.goodNs, s.error, s.claim, s.way, if (hand) .15f else 0f)
             if (f == 0) k.mark(V3(), Quat.ID)
             if (t > from) { e = (k.pos - p).len; most = max(most, e); n++; if (k.holding) held++ }
@@ -96,4 +96,38 @@ class PlaceTest {
         val o = run(8f, { V3() }, shake, { t, p -> p + V3(.5f, 0f, .4f) * (t - 2f).coerceIn(0f, 2f) * (if (t > 6f) 0f else 1f) }, drop = { t -> (t * 30).roundToInt() % 4 != 0 || t % 1.7f > 1f })
         assertTrue("off by ${o.most} ${o.end}", o.most < .06f && o.end < .02f)
     }
+
+    /** Walks 3 m away and back while ARCore sees nothing for some of the time. ARCore's world is moved by [slip] afterwards and does not say so. */
+    private fun lostWalk(slip: V3, turnBy: Float, marker: Boolean, steps: Float, memory: Boolean): Out {
+        val k = Place(); var most = 0f; var e = 0f; var last = V3(); var cut = false
+        val at = { t: Float -> V3(0f, 0f, -3f * (up(t, 1f, 4f) - up(t, 6f, 9f))) }
+        val dir = { t: Float -> Quat.axis(V3(0f, 1f, 0f), 3f * (up(t, 4.2f, 5.6f)) + .02f * sin(t)) }
+        for (f in 0 until 390) {
+            val t = f / 30f; val ns = (f + 1) * 33_333_333L; val p = at(t); val q = dir(t)
+            val g = Quat.axis(V3(0f, 1f, 0f), .0004f * t) * q
+            if (t in 2f..3.6f || t in 7f..8f) { cut = true; k.lost(ns, k.lostView(g), g, (p - last) * steps) }
+            else {
+                val s = if (cut) slip else V3(); val r = Quat.axis(V3(0f, 1f, 0f), if (cut) turnBy else 0f)
+                k.frame(ns, r.rot(p) + s, r * q, if (marker || !cut) V3() else null, if (marker || !cut) Quat.ID else null, g, if (t < 1f || t > 9.2f) Still.Says.STILL else Still.Says.MOVES, 0L, ns, .1f, 0f, 0f, 0f)
+                if (f == 0) k.mark(V3(), Quat.ID)
+                k.view(k.q, g)
+            }
+            // a known place is recognised now and then
+            if (memory && t > 3.2f && f % 12 == 0) { val h = k.here(); val a = k.shown(); k.fix(ns, p + V3(.01f * sin(t * 9), 0f, .01f * cos(t * 7)), q, h, a, k.version) }
+            last = p
+            if (t > 9.5f) { e = (k.pos - p).len + abs(wrapPi(yawOf(k.q) - yawOf(q))); most = max(most, e) }
+        }
+        return Out(most, e, 0f)
+    }
+    private fun yawOf(q: Quat): Float { val f = q.rot(V3(0f, 0f, -1f)); return atan2(-f.x, -f.z) }
+
+    @Test fun lostOnAWalkStepsHelp() {
+        val without = lostWalk(V3(0f, 0f, 1.6f), .2f, false, 0f, false); val with = lostWalk(V3(0f, 0f, 1.6f), .2f, false, .85f, false)
+        println("  no steps ${without.most}, steps ${with.most}")
+        assertTrue("steps ${with.most}", with.most < .5f)
+    }
+    @Test fun knownPlacePutsItRight() {
+        for (m in listOf(false, true)) for (s in listOf(0f, .8f)) { val o = lostWalk(V3(.4f, 0f, 1.6f), .3f, m, s, true); assertTrue("marker $m steps $s: ${o.most} ${o.end}", o.most < .08f) }
+    }
+    @Test fun rightArcoreIsTrusted() { val o = lostWalk(V3(), 0f, true, .7f, false); assertTrue("${o.most}", o.most < .03f) }
 }

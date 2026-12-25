@@ -95,6 +95,9 @@ class RoomTracker {
         }
     }
 
+    /** Counted steps move the place while the picture says nothing. */
+    fun carry(by: V3) { if (ok || first) return; pos.set(pos + by); rest.set(rest + by); maybe.set(maybe + by) }
+
     /** Debug: the picture as it is used. */
     fun gray() = IntArray(W * H) { val v = img[0][it].toInt().coerceIn(0, 255); -0x1000000 or v * 0x10101 }
 

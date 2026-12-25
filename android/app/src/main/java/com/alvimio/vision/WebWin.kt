@@ -3,7 +3,9 @@ package com.alvimio.vision
 import android.annotation.SuppressLint
 import android.app.Presentation
 import android.content.Context
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.RectF
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.os.Bundle
@@ -31,17 +33,20 @@ import androidx.webkit.WebViewAssetLoader
 import org.json.JSONObject
 
 /**
- * A web page as a floating window. The page lives on its own small invisible display,
+ * Web pages as a floating window, with tabs and an address field. The pages live on their own small invisible display,
  * and that display draws straight into a GPU texture.
  */
 class WebWin(world: World, id: String, title: String, icon: String, private val homeUrl: String, startUrl: String? = null, width: Float = 0.8f)
-    : GlWin(world, id, title, icon, width, if (world.small) 960 else 1280, if (world.small) 570 else 760), Typing {
+    : GlWin(world, id, title, icon, width, if (world.small) 960 else 1280, if (world.small) 540 else 720), Typing {
 
+    /** Browsers have tabs and an address field; YouTube and the laptop are one page. */
+    val tabbed = id.startsWith("browser")
+    private val u = pxW / 1280f
+    override val topPx = ((if (tabbed) TABS + TOOLS else TOOLS) * u).toInt()
     override val content = ExtTex(pxW, pxH, world.main)
     override val holdToGrab = true
     private var vd: VirtualDisplay? = null
     private var pres: Page? = null
-    private var web: WebView? = null
     private var frame: FrameLayout? = null
     private var full: View? = null
     private var fullCb: WebChromeClient.CustomViewCallback? = null
@@ -49,15 +54,135 @@ class WebWin(world: World, id: String, title: String, icon: String, private val 
     @Volatile private var dx = 0f
     @Volatile private var dy = 0f
     @Volatile private var dragQueued = false
-    @Volatile var url: String = startUrl ?: homeUrl
-        private set
     private var dead = false
 
-    init {
-        bars = listOf(
-            BarBtn(0, "◀") { ui { back() } }, BarBtn(1, "⟳") { ui { web?.reload() } }, BarBtn(2, "🏠") { ui { web?.loadUrl(homeUrl) } },
-            BarBtn(3, "⌨") { world.openKeyboard(this) }, BarBtn(7, "A−") { ui { zoom(-15) } }, BarBtn(8, "A+") { ui { zoom(15) } }, closeBtn())
-        world.main.post { create() }
+    // main thread
+    private class Tab(var web: WebView?, var title: String, var url: String)
+    private val tabs = ArrayList<Tab>()
+    private var cur = 0
+    private val web: WebView? get() = tabs.getOrNull(cur)?.web
+    private val start = startUrl ?: homeUrl
+
+    // GL thread: what the tool bar shows
+    private class Shown(val titles: List<String>, val cur: Int, val url: String, val back: Boolean, val loading: Boolean)
+    private var shown = Shown(listOf(title), 0, start, false, true)
+    private var loading = true
+    /** The address that is being typed, or null. */
+    private var typed: String? = null
+    private var blink = 0f
+    @Volatile var url: String = start
+        private set
+    /** The open page first, then the other tabs. */
+    @Volatile var urls: List<String> = listOf(start)
+        private set
+    @Volatile var pages = 1
+        private set
+
+    init { tools(); world.main.post { create() } }
+
+    /** Tells the tool bar what changed. Main thread. */
+    private fun tell() {
+        val t = tabs.getOrNull(cur) ?: return
+        url = t.url; pages = tabs.size; urls = listOf(t.url) + tabs.filter { it !== t }.map { it.url }
+        val s = Shown(tabs.map { it.title }, cur, t.url, full != null || t.web?.canGoBack() == true, loading)
+        world.gl { shown = s; tools(); if (tabbed) title = s.titles[s.cur].ifEmpty { "Browser" } else if (s.titles[0].isNotEmpty()) title = s.titles[0]; barDirty = true }
+    }
+
+    private lateinit var field: Btn
+    private fun tools() {
+        val l = ArrayList<Btn>()
+        fun b(x0: Float, y0: Float, x1: Float, y1: Float, icon: String, f: () -> Unit) = Btn(RectF(x0 * u, y0 * u, x1 * u, y1 * u), icon, act = f).also { l.add(it) }
+        val y = if (tabbed) TABS else 0f
+        if (tabbed) {
+            val n = shown.titles.size; val w = tabW(n)
+            for (i in 0 until n) {
+                val x = 14 + i * w
+                b(x, 8f, x + w - (if (n > 1) 58 else 4), TABS, "tab$i") { pick(i) }
+                if (n > 1) b(x + w - 56, 8f, x + w - 6, TABS, "@close") { ui { drop(i) } }
+            }
+            b(14 + n * w + 6, 8f, 14 + n * w + 70, TABS, "@plus") { add(null) }
+        }
+        b(12f, y + 8, 84f, y + 80, "@back") { ui { back() } }
+        b(88f, y + 8, 160f, y + 80, "@reload") { ui { web?.reload() } }
+        b(164f, y + 8, 236f, y + 80, "@home") { typed = null; topDirty = true; ui { web?.loadUrl(homeUrl) } }
+        field = b(250f, y + 10, 1016f, y + 78, "field") { if (tabbed) { typed = ""; blink = 0f; topDirty = true; world.openKeyboard(this) } }
+        b(1032f, y + 8, 1104f, y + 80, "@textdown") { ui { zoom(-15) } }
+        b(1112f, y + 8, 1184f, y + 80, "@textup") { ui { zoom(15) } }
+        b(1194f, y + 8, 1268f, y + 80, "@keys") { world.openKeyboard(this) }
+        tops = l; topDirty = true
+    }
+    private fun tabW(n: Int) = minOf(330f, 1170f / n)
+
+    override fun paintTop(c: Canvas) {
+        c.drawColor(0xFF28323D.toInt())
+        c.save(); c.scale(u, u)
+        fun r(b: Btn) = RectF(b.r.left / u, b.r.top / u, b.r.right / u, b.r.bottom / u)
+        val y = if (tabbed) TABS else 0f
+        Ui.fill.color = 0xFF35424F.toInt(); c.drawRect(0f, y, 1280f, y + TOOLS, Ui.fill)
+        if (tabbed) {
+            val n = shown.titles.size; val w = tabW(n)
+            for (i in 0 until n) {
+                val x = 14 + i * w; val on = i == shown.cur
+                if (on) { Ui.fill.color = 0xFF35424F.toInt(); c.drawRoundRect(x, 8f, x + w - 4, TABS + 20, 18f, 18f, Ui.fill) }
+                Icons.draw(c, "globe", x + 34, 42f, 30f, if (on) Ui.INK else Ui.MUTED)
+                val room = w - (if (n > 1) 124 else 72)
+                var s = shown.titles[i].ifEmpty { "New tab" }; Ui.text.textSize = 28f
+                if (Ui.text.measureText(s) > room) { s = s.take(Ui.text.breakText(s, true, room - 22, null)) + "…" }
+                Ui.left(c, s, x + 60, 42f, 28f, if (on) Ui.INK else Ui.MUTED)
+            }
+            Ui.fill.color = 0xFF35424F.toInt(); c.drawRect(0f, y, 1280f, y + 24, Ui.fill)
+        }
+        for (b in tops) {
+            val q = r(b); val hot = topHot(b)
+            if (b === field) {
+                Ui.rr(c, q, 34f, if (typed != null) 0xFF11171D.toInt() else if (hot && tabbed) 0xFF2B3742.toInt() else 0xFF232D37.toInt())
+                if (typed != null) { Ui.line.color = 0xFF6FA8FF.toInt(); Ui.line.strokeWidth = 3f; c.drawRoundRect(q, 34f, 34f, Ui.line) }
+                val home = shown.url.contains("appassets")
+                if (tabbed) Icons.draw(c, "search", q.left + 40, q.centerY(), 38f, Ui.MUTED)
+                val t = typed
+                var s = if (t != null) t else if (!tabbed) title else if (home) "Search or enter website" else shown.url.removePrefix("https://").removePrefix("http://").removePrefix("www.").trimEnd('/')
+                Ui.text.textSize = 32f; val room = q.width() - 110
+                if (Ui.text.measureText(s) > room) { if (t != null) { while (Ui.text.measureText(s) > room) s = s.drop(1) } else s = s.take(Ui.text.breakText(s, true, room - 26, null)) + "…" }
+                if (tabbed) { Ui.left(c, s, q.left + 72, q.centerY(), 32f, if (t != null) Ui.INK else Ui.MUTED); if (t != null && blink % 1f < 0.55f) { Ui.fill.color = 0xFF6FA8FF.toInt(); val x = q.left + 76 + Ui.text.measureText(s); c.drawRect(x, q.top + 15, x + 3, q.bottom - 15, Ui.fill) } }
+                else Ui.center(c, s, q.centerX(), q.centerY(), 32f, Ui.INK, room)
+            } else if (b.icon.startsWith("@")) {
+                if (hot) Ui.rr(c, q, minOf(q.width(), q.height()) * 0.45f, 0x40FFFFFF)
+                val grey = b.icon == "@back" && !shown.back
+                Icons.draw(c, b.icon, q.centerX(), q.centerY(), if (q.height() < 70) 34f else 46f, if (grey) 0xFF6B7885.toInt() else Ui.INK)
+            } else if (hot && b.icon != "tab${shown.cur}") Ui.rr(c, q, 16f, 0x22FFFFFF)
+        }
+        c.restore()
+    }
+
+    override fun refresh(dt: Float) {
+        if (typed != null) { val a = blink % 1f < 0.55f; blink += dt; if (a != (blink % 1f < 0.55f)) topDirty = true }
+        super.refresh(dt)
+    }
+
+    // ---- tabs. Main thread
+
+    private fun pick(i: Int) { typed = null; ui { if (i in tabs.indices && i != cur) { cur = i; front() } } }
+
+    private fun front() {
+        leaveFull()
+        tabs.forEachIndexed { i, t -> t.web?.let { if (i == cur) { it.visibility = View.VISIBLE; it.onResume(); it.requestFocus() } else { it.visibility = View.GONE; it.onPause() } } }
+        loading = false; tell()
+    }
+
+    /** GL thread. */
+    fun add(u: String?, behind: Boolean = false) {
+        typed = null
+        if (!world.roomForPage()) { ui { web?.loadUrl(u ?: homeUrl) }; if (u == null) world.toast(if (world.tier == Tier.LITE) "Lite mode: one page at a time" else "No more pages in this mode. Close one first.", 3500); return }
+        pages++
+        ui { val f = frame ?: return@ui; val w = make(f); tabs.add(Tab(w, "", u ?: homeUrl)); if (!behind) cur = tabs.size - 1; front(); w.loadUrl(u ?: homeUrl) }
+    }
+
+    private fun drop(i: Int) {
+        val t = tabs.getOrNull(i) ?: return
+        if (tabs.size == 1) return
+        tabs.removeAt(i); if (cur > i || cur >= tabs.size) cur--
+        t.web?.let { frame?.removeView(it); it.stopLoading(); it.destroy() }
+        front()
     }
 
     private fun ui(f: () -> Unit) = world.main.post { if (!dead) f() }
@@ -85,19 +210,27 @@ class WebWin(world: World, id: String, title: String, icon: String, private val 
             val p = Page(act, d.display); pres = p
             // built with the page's own context, so text and layout use this display's size and not the phone's
             val fl = FrameLayout(p.context); frame = fl
-            val w = WebView(p.context); web = w
             fl.setBackgroundColor(Ui.BG)
             val wait = TextView(p.context).apply { text = "Loading…"; textSize = 20f; setTextColor(Ui.MUTED); gravity = Gravity.CENTER }
             fl.addView(wait, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-            fl.addView(w, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-            setUp(w)
+            val w = make(fl); tabs.add(Tab(w, "", start))
             p.v = fl
             p.show()
             p.window?.decorView?.dispatchWindowFocusChanged(true)
             w.requestFocus()
-            w.loadUrl(url)
+            w.loadUrl(start)
         } catch (e: Exception) { Log.e("WebWin", "create $id", e); world.toast("Could not open $title: ${e.message}") }
     }
+
+    private fun make(fl: FrameLayout): WebView {
+        val w = WebView(fl.context)
+        fl.addView(w, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        setUp(w)
+        return w
+    }
+
+    private fun tab(v: WebView?) = tabs.firstOrNull { it.web === v }
+    private fun went(v: WebView, u: String?) { val t = tab(v) ?: return; if (u != null) t.url = u; tell() }
 
     @SuppressLint("SetJavaScriptEnabled")
     private fun setUp(w: WebView) {
@@ -119,19 +252,24 @@ class WebWin(world: World, id: String, title: String, icon: String, private val 
             override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean { val s = r.url.scheme; return !(s == "http" || s == "https") }
             // white like every browser: plain pages have dark text and set no background of their own
             override fun onPageCommitVisible(v: WebView, u: String?) { v.setBackgroundColor(Color.WHITE) }
-            override fun onPageStarted(v: WebView, u: String?, i: android.graphics.Bitmap?) { if (u != null) url = u }
+            override fun onPageStarted(v: WebView, u: String?, i: android.graphics.Bitmap?) { if (tab(v)?.web === web) loading = true; went(v, u) }
             override fun onPageFinished(v: WebView, u: String?) {
                 v.evaluateJavascript(SELECT_JS, null)
                 val t = v.title
-                if (!t.isNullOrBlank() && u?.contains("appassets") != true) world.gl { this@WebWin.title = t.take(40); barDirty = true }
+                tab(v)?.title = if (u?.contains("appassets") == true) (if (tabbed) "" else title) else (t ?: "").take(60)
+                if (tab(v)?.web === web) loading = false
+                went(v, u)
             }
-            override fun doUpdateVisitedHistory(v: WebView, u: String?, reload: Boolean) { if (u != null) url = u }
+            override fun doUpdateVisitedHistory(v: WebView, u: String?, reload: Boolean) { went(v, u) }
             override fun onRenderProcessGone(v: WebView, d: RenderProcessGoneDetail): Boolean {
-                world.gl { world.toast("The page used too much memory and was closed"); world.close(this@WebWin) }
+                val t = tab(v); val i = tabs.indexOf(t)
+                if (tabs.size > 1 && i >= 0) { drop(i); world.toast("A page used too much memory and was closed") }
+                else world.gl { world.toast("The page used too much memory and was closed"); world.close(this@WebWin) }
                 return true
             }
         }
         w.webChromeClient = object : WebChromeClient() {
+            override fun onReceivedTitle(v: WebView, t: String?) { if (v.url?.contains("appassets") != true && !t.isNullOrBlank()) { tab(v)?.title = t.take(60); tell() } }
             override fun onShowCustomView(v: View, cb: CustomViewCallback) {
                 if (full != null) { cb.onCustomViewHidden(); return }
                 full = v; fullCb = cb
@@ -147,7 +285,7 @@ class WebWin(world: World, id: String, title: String, icon: String, private val 
     }
 
     private fun leaveFull() { full?.let { frame?.removeView(it) }; full = null; fullCb?.onCustomViewHidden(); fullCb = null }
-    private fun back() { if (full != null) leaveFull() else if (web?.canGoBack() == true) web?.goBack() }
+    private fun back() { if (full != null) leaveFull() else if (web?.canGoBack() == true) web?.goBack(); tell() }
     private fun zoom(d: Int) { web?.settings?.let { it.textZoom = (it.textZoom + d).coerceIn(55, 220) } }
     fun load(u: String) { ui { web?.loadUrl(u) } }
 
@@ -161,7 +299,7 @@ class WebWin(world: World, id: String, title: String, icon: String, private val 
     }
 
     private var owner = -1
-    override fun press(pid: Int, px: Float, py: Float) { if (owner >= 0) return; owner = pid; ui { downT = SystemClock.uptimeMillis(); send(MotionEvent.ACTION_DOWN, px, py) } }
+    override fun press(pid: Int, px: Float, py: Float) { if (owner >= 0) return; owner = pid; if (typed != null) { typed = null; topDirty = true }; ui { downT = SystemClock.uptimeMillis(); send(MotionEvent.ACTION_DOWN, px, py) } }
     override fun drag(pid: Int, px: Float, py: Float) {
         if (pid != owner) return
         dx = px; dy = py
@@ -178,23 +316,33 @@ class WebWin(world: World, id: String, title: String, icon: String, private val 
 
     // ---- typing
 
-    override fun typeText(s: String) = Unit.also { ui { web?.evaluateJavascript("$FIND_JS;__avT(${JSONObject.quote(s)})", null) } }
-    override fun backspace(n: Int) = Unit.also { ui { web?.evaluateJavascript("$FIND_JS;__avD($n)", null) } }
-    override fun enter() = Unit.also { ui { web?.evaluateJavascript("$FIND_JS;__avN()", null) } }
+    override fun typeText(s: String) { val t = typed; if (t != null) { typed = t + s; blink = 0f; topDirty = true } else ui { web?.evaluateJavascript("$FIND_JS;__avT(${JSONObject.quote(s)})", null) } }
+    override fun backspace(n: Int) { val t = typed; if (t != null) { typed = t.dropLast(n); blink = 0f; topDirty = true } else ui { web?.evaluateJavascript("$FIND_JS;__avD($n)", null) } }
+    override fun enter() {
+        val t = typed ?: return ui { web?.evaluateJavascript("$FIND_JS;__avN()", null) }.let {}
+        typed = null; topDirty = true
+        val q = t.trim(); if (q.isEmpty()) return
+        load(if (Regex("^(https?://)?[\\w-]+(\\.[\\w-]+)+(:\\d+)?(/\\S*)?$").matches(q)) (if (q.startsWith("http")) q else "https://$q") else "https://www.google.com/search?q=" + java.net.URLEncoder.encode(q, "UTF-8"))
+    }
+    /** Debug: taps the address field. */
+    fun tapField() = field.act()
 
-    fun pause(p: Boolean) { ui { if (p) web?.onPause() else web?.onResume() } }
+    fun pause(p: Boolean) { ui { if (p) tabs.forEach { it.web?.onPause() } else web?.onResume() } }
 
     override fun free() {
         super.free()
         world.main.post {
             dead = true
-            try { leaveFull(); pres?.dismiss(); frame?.removeAllViews(); web?.stopLoading(); web?.destroy(); vd?.release() } catch (e: Exception) { Log.w("WebWin", "free", e) }
-            web = null; pres = null; vd = null
+            try { leaveFull(); pres?.dismiss(); frame?.removeAllViews(); tabs.forEach { it.web?.stopLoading(); it.web?.destroy() }; vd?.release() } catch (e: Exception) { Log.w("WebWin", "free", e) }
+            tabs.clear(); pres = null; vd = null
             world.gl { content.free() }
         }
     }
 
     companion object {
+        private const val TABS = 72f
+        private const val TOOLS = 88f
+
         /** Finds the text box in use, also inside frames, and types into it like a keyboard would. */
         private const val FIND_JS = """if(!window.__avA){window.__avA=function(){var a=document.activeElement;try{while(a){if(a.tagName==='IFRAME'&&a.contentDocument&&a.contentDocument.activeElement)a=a.contentDocument.activeElement;else if(a.shadowRoot&&a.shadowRoot.activeElement)a=a.shadowRoot.activeElement;else break}}catch(e){}return a};
 window.__avE=function(a){if(!a)return false;if(a.isContentEditable||a.tagName==='TEXTAREA')return true;return a.tagName==='INPUT'&&!/^(button|checkbox|radio|range|submit|color|file|image|reset|hidden)$/i.test(a.type)};

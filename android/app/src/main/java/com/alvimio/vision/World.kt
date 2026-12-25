@@ -31,9 +31,11 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
     override val eye = Eye()
     private val all = ArrayList<GlWin>()
     override val wins: List<Win> get() = all
-    private var ring: RingWin? = null
-    /** While the balloon game runs, only its own window reacts. */
-    override val modal: Win? get() = ring ?: if (game.running) all.firstOrNull { it is GameWin && !it.closing } else null
+    private var dock: DockWin? = null
+    private var lib: LibWin? = null
+    override val front = ArrayList<GlWin>()
+    /** The app library is open, or the balloon game runs: other windows do not react. */
+    override val only: Boolean get() = lib != null || game.running
     val game = Balloons()
     val studio = Studio({ eye }, { toast(it) })
     override val air: AirTool get() = studio
@@ -48,7 +50,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
     /** Debug: as little work as possible, so that ARCore gets enough time in the slow test emulator. */
     var light = false
     val ready: Boolean get() = placed
-    fun corner(sx: Int, sy: Int): FloatArray? { val w = all.firstOrNull { it is WebWin } ?: return null; return eye.project(w.pos + w.b.off(sx * w.w / 2, sy * w.h / 2)) }
+    fun corner(sx: Int, sy: Int): FloatArray? { val w = all.firstOrNull { it is WebWin } ?: return null; return eye.project(w.pos + w.b.off(sx * (w.w / 2 + 0.02f), if (sy > 0) w.outTop + 0.02f else -w.outBot - 0.02f)) }
     fun testPhoto(b: Bitmap, f: (HandEngine.Result) -> Unit) = engine.testPhoto(b, f)
 
     @Volatile private var tracker: Tracker? = null
@@ -65,6 +67,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
     private var room = prefs.getInt("room", 0) // 0 real, 1 dim, 2 space
     private var roomA = 0f
     private var dimA = 1f
+    private var libA = 1f // the windows step back while the library is open
     private var spaceFrom = V3()
     @Volatile var box = false
         private set
@@ -122,7 +125,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         meshes.clear(); fbo = 0
         hud = CanvasTex(1200, 110, main, gpu = false)
         if (started) { // Android threw the old graphics away: build the windows again
-            val keep = layout(); all.clear(); ring = null; tracker = null; placed = false
+            val keep = layout(); all.clear(); dock = null; lib = null; front.clear(); tracker = null; placed = false
             prefs.edit().putString("layout", keep).apply()
             main.post { act.restartTracking() }
         }
@@ -223,7 +226,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         if (!placed && t != null && t.haveImage) {
             // start when the picture is there and the direction has settled
             if ((eye.f - calmF).len > 0.035f) { calmF = eye.f; calmNs = now }
-            val sure = t.where != "gyro" || now - bornNs > 6_000_000_000L
+            val sure = t.where != "steps" || now - bornNs > 6_000_000_000L
             if ((sure && now - calmNs > 450_000_000L) || now - bornNs > 9_000_000_000L) begin()
         }
 
@@ -245,13 +248,18 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
     }
 
     private fun step(dt: Float, now: Long) {
-        ring?.let { r ->
-            // the menu stays where it opened; only when you walk far to or from it, it keeps a readable distance
-            val d = r.tPos - eye.pos; val l = d.len
-            val good = l.coerceIn(ringD * 0.7f, ringD * 1.4f)
-            if (l > 0.05f && good != l) { r.tPos.set(eye.pos + d * (good / l)); r.pos.set(eye.pos + (r.pos - eye.pos).norm() * good); r.tB = Basis.facing(r.tPos, eye.pos, r.tB) }
+        front.clear(); lib?.let { front.add(it) }; dock?.let { front.add(it) }
+        if (game.running && front.isEmpty()) all.firstOrNull { it is GameWin && !it.closing }?.let { front.add(it) }
+        for (r in listOfNotNull<GlWin>(dock, lib)) {
+            // they stay where they opened; only when you walk far to or from them, they keep a readable distance
+            val d = r.tPos - eye.pos; val l = d.len; val far = if (r is DockWin) dockD else libD
+            val good = l.coerceIn(far * 0.7f, far * 1.4f)
+            if (l > 0.05f && good != l) { r.tPos.set(eye.pos + d * (good / l)); r.pos.set(eye.pos + (r.pos - eye.pos).norm() * good); r.tB = r.look(r.tPos, eye.pos, r.tB) }
             r.step(dt, eye.pos); r.refresh(dt)
-            if (now > ringUntil && inter.pointers.none { it.on && it.hit != null }) closeRing()
+        }
+        if (dock != null) {
+            val used = inter.pointers.any { it.on && it.hit?.win.let { w -> w != null && (w === dock || w === lib) } }
+            if (used) dockUntil = max(dockUntil, now + (if (lib != null) 25_000_000_000L else 8_000_000_000L)) else if (now > dockUntil) closeDock()
         }
         play(dt)
         var i = 0
@@ -265,13 +273,14 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         val walked = V3(eye.pos.x - spaceFrom.x, 0f, eye.pos.z - spaceFrom.z).len
         val safe = 1f - ((walked - 0.7f) / 0.5f).coerceIn(0f, 1f)
         roomA += ((if (room == 2) safe else 0f) - roomA) * k
-        dimA += ((if (room == 1) 0.32f else 1f) - dimA) * k
+        dimA += ((if (room == 1) 0.32f else 1f) * (if (lib != null) 0.5f else 1f) - dimA) * k
+        libA += ((if (lib != null) 0f else 1f) - libA) * approach(12f, dt)
         val info = studio.info
         val hint = if (placed && info == null) tracker?.hint else null
         if (hint != null && (now > hudUntil || hint == hudText)) { if (hint != hudText || now > hudUntil) say(hint, 900) else hudUntil = now + 900_000_000L }
         if (info != null && info != hudText) say(info, 700) else if (info != null) hudUntil = now + 700_000_000L
         hudA += ((if (now < hudUntil) 1f else 0f) - hudA) * approach(10f, dt)
-        if (hudDirty) { hudDirty = false; hud?.draw { c -> Ui.rr(c, RectF(0f, 0f, 1200f, 110f), 55f, 0xE60B1020.toInt()); Ui.center(c, hudText, 600f, 55f, 46f, Ui.INK, 1130f) } }
+        if (hudDirty) { hudDirty = false; hud?.draw { c -> Ui.rr(c, RectF(0f, 0f, 1200f, 110f), 55f, 0xE6141A20.toInt()); Ui.center(c, hudText, 600f, 55f, 46f, Ui.INK, 1130f) } }
         hud?.tex?.update()
         if (dirtyLayoutAt != 0L && now > dirtyLayoutAt) { dirtyLayoutAt = 0L; persist() }
     }
@@ -301,7 +310,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
     /** The score moves up out of the way, or back in front of you. */
     fun gameBoard(w: GlWin, up: Boolean) {
         w.tW = if (up) 0.36f else 0.62f
-        val high = w.tW * w.pxH / w.pxW * 0.75f / 1.4f // half of it, with its bar, as seen from here
+        val high = w.tW * w.pxH / w.pxW * 0.62f / 1.4f // half of it, as seen from here
         w.place(face(eye.yaw, if (up) atan2(0.97f / eye.proj[5] - high, 1f) else 0.04f, if (up) 1.4f else 1.3f), eye.pos)
     }
 
@@ -353,14 +362,14 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         shapes(reach, false)
 
         // 3. windows, far ones first
-        val order = all.filter { it.appear > 0.01f && (!game.running || it is GameWin) }.sortedByDescending { (it.pos - eye.pos).len }
+        val order = all.filter { it.appear > 0.01f && (!game.running || it is GameWin) && libA > 0.02f }.sortedByDescending { (it.pos - eye.pos).len }
         for (o in order) window(o)
 
         // 4. your real hand in front of the windows; the menu stays on top so no icon hides behind your fingers
         realHand(t, sx, sy)
         shapes(reach, true)
         if (capN > 0) hand(t, sx, sy)
-        ring?.let { GLES30.glDisable(GLES30.GL_DEPTH_TEST); window(it) }
+        if (dock != null || lib != null) { GLES30.glDisable(GLES30.GL_DEPTH_TEST); lib?.let { window(it) }; dock?.let { window(it) } }
 
         // 5. cursors and message
         GLES30.glDisable(GLES30.GL_DEPTH_TEST)
@@ -383,11 +392,11 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         GLES30.glVertexAttribPointer(0, 2, GLES30.GL_FLOAT, false, 0, 0)
     }
 
-    /** Draws a picture with the matrix in [mdl]. */
-    private fun pic(x: ExtTex, w: Float, h: Float, r: Float, a: Float, own: Boolean, mix: Float = 0f, col: Int = 0, ca: Float = 1f) {
+    /** Draws a picture of the size [w] x [h] with the matrix in [mdl]. It can be a part of a window of the size [bw] x [bh], [oy] above its middle. */
+    private fun pic(x: ExtTex, w: Float, h: Float, r: Float, a: Float, own: Boolean, mix: Float = 0f, col: Int = 0, ca: Float = 1f, bw: Float = w, bh: Float = h, oy: Float = 0f) {
         bindQuad()
         M4.mul(mvp, vp, mdl)
-        pWin.use(); x.bind(); pWin.i("t", 0); pWin.m4("uMVP", mvp); pWin.m4("uT", x.m); pWin.f("uSize", w, h); pWin.f("uR", r); pWin.f("uA", a)
+        pWin.use(); x.bind(); pWin.i("t", 0); pWin.m4("uMVP", mvp); pWin.m4("uT", x.m); pWin.f("uSize", bw, bh); pWin.f("uPart", w, h); pWin.f("uOff", 0f, oy); pWin.f("uR", r); pWin.f("uA", a)
         pWin.f("uMix", mix); pWin.color("uC", col, ca); pWin.f("uOwn", if (own) 1f else 0f); pWin.f("uAA", if (mix < 0.99f) 1f else 0f)
         GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
     }
@@ -396,32 +405,39 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         val a = o.appear.coerceIn(0f, 1f)
         val s = 0.85f + 0.15f * a
         val w = o.w * s; val h = o.h * s
+        val th = o.topH * s; val bh = o.barH * s
+        val full = h + th + bh; val mid = (th - bh) / 2 // everything together, and its middle
         val behind = (eye.pos - o.pos) dot o.b.n < 0f
         // fade when you walk through it
         val near = ((eye.pos - o.pos).len.let { abs((eye.pos - o.pos) dot o.b.n) + max(0f, it - max(w, h)) } / 0.22f).coerceIn(0.15f, 1f)
-        val al = a * near
+        val al = a * near * (if (o === dock || o === lib) 1f else libA)
         if (!o.ownAlpha) {
             val m = 0.085f * max(0.6f, min(w, 1.2f))
-            M4.model(mdl, o.b, o.pos); M4.mul(mvp, vp, mdl)
+            M4.model(mdl, o.b, o.pos + o.b.off(0f, mid)); M4.mul(mvp, vp, mdl)
             bindQuad(); GLES30.glDepthMask(false)
-            pFrame.use(); pFrame.m4("uMVP", mvp); pFrame.f("uSize", w, h); pFrame.f("uR", o.round); pFrame.f("uM", m)
+            pFrame.use(); pFrame.m4("uMVP", mvp); pFrame.f("uSize", w, full); pFrame.f("uR", o.round); pFrame.f("uM", m)
             val act = o.held || o.hot == Zone.RESIZE || o.hot == Zone.MOVE
             pFrame.color("uC", if (act || o.glow > 0f) ACCENT else 0xFFB9C8E6.toInt(), al)
-            pFrame.f("uGlow", max(if (o.held) 0.9f else 0.18f, o.glow))
+            pFrame.f("uGlow", max(if (o.held) 0.9f else 0.14f, o.glow))
             pFrame.f("uHot", o.hotX.toFloat(), o.hotY.toFloat(), if (o.hot == Zone.RESIZE) 1f else 0f)
-            pFrame.f("uGrip", if (o.movable) (if (o.hot == Zone.MOVE) 1f else 0.55f) else 0f)
+            pFrame.f("uGrip", if (o.movable) (if (o.hot == Zone.MOVE || o.held) 1f else 0.7f) else 0f)
             GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
         }
         GLES30.glDepthMask(true)
+        val dark = 0xFF1A2129.toInt(); val turned = if (behind) 0.94f else 0f
         M4.model(mdl, o.b, o.pos, w, h)
-        val c = o.content
-        if (c != null && c.ready) pic(c, w, h, if (o.ownAlpha) 0f else o.round, al, o.ownAlpha, if (behind) 0.94f else 0f, 0xFF121A2E.toInt())
-        else pic(hud!!.tex, w, h, o.round, al, false, 1f, 0xFF0B1020.toInt())
+        val c = o.content; val r = if (o.ownAlpha) 0f else o.round
+        if (c != null && c.ready) pic(c, w, h, r, al, o.ownAlpha || o.glass, turned, dark, 1f, w, if (o.ownAlpha) h else full, if (o.ownAlpha) 0f else -mid)
+        else if (!o.ownAlpha) pic(hud!!.tex, w, h, r, al, false, 1f, dark, 1f, w, full, -mid)
+        val t = o.topPic
+        if (th > 0f && t != null && t.ready) {
+            M4.model(mdl, o.b, o.pos + o.b.off(0f, h / 2 + th / 2), w, th)
+            pic(t, w, th, r, al, false, turned, dark, 1f, w, full, h / 2 + th / 2 - mid)
+        }
         val b = o.barPic
         if (o.hasBar && b != null && b.ready) {
-            val bw = o.barW * s; val bh = o.barH * s
-            M4.model(mdl, o.b, o.pos + o.b.off(0f, h / 2 + o.gap + bh / 2), bw, bh)
-            pic(b, bw, bh, bh * 0.45f, al * 0.96f, false, if (behind) 0.94f else 0f, 0xFF121A2E.toInt())
+            M4.model(mdl, o.b, o.pos - o.b.off(0f, h / 2 + bh / 2), w, bh)
+            pic(b, w, bh, r, al, true, turned, dark, 1f, w, full, -h / 2 - bh / 2 - mid)
         }
     }
 
@@ -574,7 +590,6 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         if (dt < 1_500_000_000L) return
         fps = (fpsN * 1e9 / dt).toInt()
         fpsN = 0; fpsT = now
-        ring?.dirty = true
         main.post { act.status(hands.count, fps) }
         engine.calm = tier == Tier.LITE
         if (hands.count > 0) handNs = now
@@ -607,7 +622,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
     private fun setTier(t: Tier) {
         if (t == tier) return
         tier = t; fast = true
-        all.filter { it is WebWin && !it.closing }.drop(t.pages).forEach { close(it) }
+        var n = 0; for (w in all.filter { it is WebWin && !it.closing }) { n += (w as WebWin).pages; if (n > t.pages) close(w) }
         main.post { act.tierChanged() }
     }
 
@@ -630,7 +645,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         "Mode: ${if (auto) "Auto, " else ""}${tier.label}",
         "Speed: $fps of ${if (periodNs < 20_000_000L) 60 else 30} fps",
         "Picture: ${W}×$H of ${full[0]}×${full[1]}" + (if (hot) ", phone is HOT" else ""),
-        "Tracking: ${tracker?.where ?: "none"}" + (tracker?.about() ?: ""),
+        "Tracking: ${tracker?.where ?: "none"}" + (if (eye.sit) ", SIT MODE" else "") + (tracker?.about() ?: ""),
         "Camera light: screen ${tracker?.takeIf { it.haveImage }?.let { gpuLight(it).toInt() } ?: "no picture"}, hands ${engine.luma.toInt()}",
         "Hands: ${engine.mode}, ${engine.ms.toInt()} ms, seen in ${engine.found} of ${engine.looked}",
         "Hand picture: ${engine.cutMs.toInt()} ms",
@@ -644,6 +659,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
 
     private fun begin() {
         placed = true
+        eye.sit = prefs.getBoolean("sit", false) && openFirst.isEmpty()
         home = eye.pos.copy(); homeYaw = eye.yaw
         spaceFrom = eye.pos.copy()
         studio.load(prefs.getString("studio", "") ?: "")
@@ -652,11 +668,13 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         if (light) open(HelpWin(this)) else if (all.isEmpty()) openWeb("browser")
         for (o in openFirst.split(',')) when (o) { // debug only
             "keyboard" -> openKeyboard(); "studio" -> openStudio(); "phone" -> openPhone(false); "help" -> open(HelpWin(this)); "youtube" -> openWeb("youtube"); "cast" -> openWeb("cast")
-            "space" -> room = 2; "dim" -> room = 1; "real" -> room = 0; "box" -> { box = true; main.post { act.boxChanged(true) } }; "arrange" -> arrange(); "photo" -> photo(); "ring" -> toggleRing()
-            "type" -> { // taps the search box, which must open the keyboard by itself, then types in every way
+            "space" -> room = 2; "dim" -> room = 1; "real" -> room = 0; "box" -> { box = true; main.post { act.boxChanged(true) } }; "arrange" -> arrange(); "photo" -> photo(); "ring" -> toggleDock(); "library" -> library(0); "settings" -> library(1); "sit" -> setSit(true)
+            "tabs" -> main.postDelayed({ gl { (all.first { it is WebWin } as WebWin).add("https://en.m.wikipedia.org") } }, 2500)
+            "min" -> main.postDelayed({ gl { hide(all.first { it is WebWin }) } }, 2500)
+            "type" -> { // taps the address field, which must open the keyboard by itself, then types in every way
                 fun at(ms: Long, f: () -> Unit) = main.postDelayed({ gl(f) }, ms)
                 fun kb(t: String) = (all.firstOrNull { it is KeyboardWin } as KeyboardWin?)?.play(t) ?: Log.i("AVDEMO", "NO KEYBOARD for $t")
-                at(3000) { all.first { it is WebWin }.run { press(2, 500f, 72f); release(2, 500f, 72f, false) } }
+                at(3000) { (all.first { it is WebWin } as WebWin).tapField() }
                 at(5000) { kb("k e r") }; at(5600) { kb("#0") }; at(6500) { kb("~video") }; at(7500) { kb("space 123") }; at(7900) { kb("7 8 ⌫ ABC") }; at(16000) { kb("enter") }
             }
             "phonego" -> { // opens Settings on the phone display, taps its search box and types
@@ -684,7 +702,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
     private fun fit(w: GlWin, dist: Float): Float {
         val see = 2 * dist / eye.proj[5]; val wide = 2 * dist / eye.proj[0]
         val hk = w.pxH.toFloat() / w.pxW
-        val bar = 0.097f * max(1f, hk * 0.8f) // bar and gap, per metre of width
+        val bar = Win.BAR * max(1f, hk * 0.8f) + w.topPx.toFloat() / w.pxW // strip and tools, per metre of width
         return min(see * 0.84f / (hk + bar), wide * 0.72f).coerceIn(w.minW, w.maxW)
     }
 
@@ -695,33 +713,33 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
     private fun open(w: GlWin, far: Float = 1.25f): GlWin {
         var dist = far
         val want = w.tW
-        for (o in all) if (!o.closing && o !== w && abs(wrapPi(yawOf(o) - eye.yaw)) < half(o) + 0.3f) dist = min(dist, (o.tPos - eye.pos).len - 0.12f)
+        for (o in all) if (!o.closing && !o.hidden && o !== w && abs(wrapPi(yawOf(o) - eye.yaw)) < half(o) + 0.3f) dist = min(dist, (o.tPos - eye.pos).len - 0.12f)
         dist = max(dist, 0.75f)
         w.tW = min(want, fit(w, dist))
         val look = asin(eye.f.y.coerceIn(-1f, 1f)).coerceIn(-0.25f, 0.25f) * 0.7f
-        w.place(face(eye.yaw, look, dist) - V3(0f, (w.barH + w.gap) / 2 * (w.tW / w.w), 0f), eye.pos, true)
+        w.place(face(eye.yaw, look, dist) - V3(0f, (w.topH - w.barH) / 2 * (w.tW / w.w), 0f), eye.pos, true)
         all.add(w)
         saveSoon()
         return w
     }
 
     private fun show(w: GlWin) { // bring an open window in front of you
-        w.closing = false
+        w.closing = false; w.hidden = false
         w.place(face(eye.yaw, 0.02f, max(0.6f, min(1.4f, (w.pos - eye.pos).len))), eye.pos); w.glow = 1f
     }
 
     fun openWeb(kind: String, url: String? = null): GlWin? {
         if (kind != "browser") all.firstOrNull { it.id == kind && !it.closing }?.let { show(it); return it }
         val pages = all.filter { it is WebWin && !it.closing }
-        if (pages.size >= tier.pages) { // the oldest page makes room
+        if (!roomForPage()) { // the oldest page makes room
             if (!placed || home0) return null
-            close(pages.first()); if (tier == Tier.LITE) toast("Lite mode shows one page at a time")
+            close(pages.minByOrNull { if (it.hidden) 0 else 1 } ?: return null); if (tier == Tier.LITE) toast("Lite mode shows one page at a time")
         }
         val n = generateSequence(1) { it + 1 }.first { i -> all.none { it.id == "browser$i" } }
         val w = when (kind) {
-            "youtube" -> WebWin(this, "youtube", "YouTube", "▶", "https://m.youtube.com", url)
-            "cast" -> WebWin(this, "cast", "Laptop Cast", "💻", ASSETS + "cast/receiver.html", null, 0.95f)
-            else -> WebWin(this, "browser$n", "Browser", "🌐", ASSETS + "home.html", url)
+            "youtube" -> WebWin(this, "youtube", "YouTube", "@play", "https://m.youtube.com", url)
+            "cast" -> WebWin(this, "cast", "Laptop Cast", "@laptop", ASSETS + "cast/receiver.html", null, 0.95f)
+            else -> WebWin(this, "browser$n", "Browser", "@globe", ASSETS + "home.html", url)
         }
         return open(w)
     }
@@ -734,7 +752,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
     }
 
     fun openKeyboard(target: GlWin? = null) {
-        val t = target ?: focused ?: all.lastOrNull { it is Typing && !it.closing }
+        val t = target ?: focused ?: all.lastOrNull { it is Typing && !it.closing && !it.hidden }
         var k = all.firstOrNull { it is KeyboardWin && !it.closing } as KeyboardWin?
         if (k == null) {
             k = KeyboardWin(this) { words }
@@ -767,7 +785,22 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         saveSoon()
     }
 
+    fun roomForPage() = all.filter { it is WebWin && !it.closing }.sumOf { (it as WebWin).pages } < tier.pages
+
+    // ---- the dock's view of the windows
+    fun openWindows(): List<GlWin> = all.filter { !it.closing && it !is KeyboardWin && it !is GameWin && it !is StudioWin }
+    /** Puts a window away into the dock. */
+    fun hide(w: GlWin) { w.hidden = true; if (focused === w) focused = null; all.forEach { if (it is KeyboardWin && it.target === w) close(it) }; toast("In the dock now. Open your hand to get it back.", 3000) }
+    /** Brings a window right in front of you. */
+    fun bring(w: GlWin) = show(w)
+    /** A tap on a running app: get it back, bring it here, or put it away when it is already in front of you. */
+    fun toggle(w: GlWin) {
+        val seen = eye.project(w.tPos).let { it != null && abs(it[0]) < 0.8f && abs(it[1]) < 0.8f && it[2] < 3f }
+        if (w.hidden) { w.hidden = false; w.glow = 1f; if (!seen) show(w) } else if (seen) hide(w) else show(w)
+    }
+
     private fun arrange() {
+        for (w in all) w.hidden = false
         val l = all.filter { !it.closing && it !is KeyboardWin && it !is StudioWin && it !is GameWin }.sortedBy { val d = it.pos - eye.pos; -wrapPi(atan2(-d.x, -d.z) - eye.yaw) }
         if (l.isEmpty()) return
         val d = 1.3f
@@ -797,7 +830,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
         return all.filter { it.saved && !it.closing && (it is WebWin || it is PhoneWin) }.joinToString("\n") { w ->
             val p = q.rot(w.tPos - home)
             val k = when (w) { is WebWin -> w.id.trimEnd { it.isDigit() }; is PhoneWin -> if (w.wide) "phonewide" else "phone"; else -> "" }
-            "$k %.3f %.3f %.3f %.3f %s".format(java.util.Locale.US, p.x, p.y, p.z, w.tW, if (w is WebWin && k == "browser") w.url else "-")
+            "$k %.3f %.3f %.3f %.3f %s".format(java.util.Locale.US, p.x, p.y, p.z, w.tW, if (w is WebWin && k == "browser") w.urls.joinToString(" ") { it.replace(" ", "%20") } else "-")
         }
     }
 
@@ -816,6 +849,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
             w.tW = a[4].toFloat().coerceIn(w.minW, w.maxW)
             w.place(home + q.rot(V3(a[1].toFloat(), a[2].toFloat(), a[3].toFloat())), eye.pos, true)
             all.add(w)
+            if (w is WebWin) a.drop(6).forEach { u -> w.add(u, true) }
         } catch (e: Exception) { Log.w("World", "layout: $l", e) }
         home0 = false
     }
@@ -830,50 +864,67 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
     override fun haptic(ms: Long) = act.vibrate(ms)
     override fun click() = act.click()
 
-    private var ringPid = -1
-    /** Far enough that the whole ring is in view. */
-    private val ringD: Float get() = max(0.6f, 0.205f * eye.proj[5] / (if (box) BOX else 1f))
-    private var ringUntil = 0L
+    /** Far enough that the whole dock and library are in view. */
+    private val dockD: Float get() = max(0.85f, 0.42f * eye.proj[0] / (if (box) 2f / BOX else 1f) * (if (box) 1f else 0.86f))
+    private val libD: Float get() = max(1.0f, 0.315f * eye.proj[5] / (if (box) 1f / BOX else 1f))
+    private var dockUntil = 0L
 
-    private fun ringAt(p: V3): V3 {
-        // keep the whole ring inside the view
-        val s = eye.project(p) ?: floatArrayOf(0f, 0f, 1f)
-        val rx = 0.17f / ringD * eye.proj[0]; val ry = 0.17f / ringD * eye.proj[5]
-        val x = s[0].coerceIn(-max(0f, 1 - rx), max(0f, 1 - rx)); val y = s[1].coerceIn(-max(0f, 1 - ry), max(0f, 1 - ry))
-        return eye.pos + eye.ray(x, y) * ringD
-    }
-
-    override fun palmMenu(at: V3, pid: Int) { openRing(ringAt(at)); ringPid = pid }
-    override fun palmFollow(at: V3, pid: Int) {
-        if (ring == null || pid != ringPid) return
-        ringUntil = System.nanoTime() + 5_000_000_000L
-    }
-    override fun fist() { if (ring != null) { closeRing(); haptic(20) } }
+    override fun palmMenu(at: V3, pid: Int) { openDock() }
+    override fun palmFollow(at: V3, pid: Int) { if (dock != null) dockUntil = max(dockUntil, System.nanoTime() + 6_000_000_000L) }
+    override fun fist() { if (dock != null || lib != null) { closeDock(); haptic(20) } }
     override fun victory() { photo() }
 
-    fun toggleRing() { if (ring != null) closeRing() else { openRing(eye.pos + eye.f * ringD); ringPid = -1 } }
-    private fun closeRing() { val r = ring ?: return; ring = null; r.free() }
+    fun toggleDock() { if (dock != null) closeDock() else openDock() }
+    fun closeDock() { dock?.free(); dock = null; library(-1); front.clear() }
 
-    private fun openRing(p: V3) {
-        closeRing()
-        lateinit var r: RingWin
-        fun b(i: String, n: String, c: Long, on: () -> Boolean = { false }, stay: Boolean = false, f: () -> Unit) = Btn(RectF(), i, n, c.toInt(), true, on) { if (!stay) closeRing(); f() }
-        val one = listOf(
-            b("🌐", "Browser", 0xFF3D7CFF) { openWeb("browser") }, b("▶", "YouTube", 0xFFE5262B) { openWeb("youtube") }, b("💻", "Laptop", 0xFF1198B5) { openWeb("cast") },
-            b("📱", "Phone", 0xFF2F9E62) { openPhone(false) }, b("🧊", "3D Studio", 0xFF8B5CFF) { openStudio() }, b("⌨", "Keyboard", 0xFF5C6680) { openKeyboard() },
-            b("🎈", "Balloons", 0xFFD93A56) { openGame() }, b("🎯", "Recenter", 0xFFC43F87) { recenter() },
-            b("🌌", listOf("Real room", "Dim room", "Space")[room], 0xFF3A3F8F) { setRoom((room + 1) % 3) }, b("⋯", "More", 0xFF3A4152, stay = true) { r.show(1) })
-        val two = listOf(
-            b("🥽", "VR box", 0xFF8B5CFF, { box }) { box = !box; toast(if (box) "VR box view on. Put the phone in the headset." else "VR box view off"); main.post { act.boxChanged(box) } },
-            b("📸", "Photo", 0xFFC43F87) { photo() }, b("▦", "Arrange", 0xFFB5642A) { arrange() }, b("✋", "Hand glow", 0xFF1198B5, { lines }) { lines = !lines; prefs.edit().putBoolean("lines", lines).apply() },
-            b("⚡", "Mode: " + (if (auto) "Auto" else tier.label), 0xFF2F9E62) { nextMode() },
-            b("📋", "Report", 0xFF3D7CFF) { main.post { act.showReport() } },
-            b("⬇", "Update", 0xFFB5862A) { main.post { act.updateApp() } }, b("👋", "Help", 0xFF5C6680) { if (all.none { it is HelpWin && !it.closing }) open(HelpWin(this), 1.1f) },
-            b("🧹", "Close all", 0xFF8A2F45) { all.toList().forEach { close(it) } }, b("⏻", "Exit", 0xFFB3202A) { main.post { act.finish() } }, b("←", "Back", 0xFF3A4152, stay = true) { r.show(0) })
-        r = RingWin(this, listOf(RingWin.circle(one) { closeRing() }, RingWin.circle(two) { closeRing() }))
-        r.place(p, eye.pos, true)
-        ring = r
-        ringUntil = System.nanoTime() + 6_000_000_000L
+    private fun app(n: String, i: String, c: Long, ids: (GlWin) -> Boolean = { false }, f: () -> Unit) = AppItem(n, i, c.toInt(), ids, f)
+    private fun site(n: String, i: String, c: Long, u: String) = app(n, i, c) { openWeb("browser", u) }
+    private val apps: List<AppItem> by lazy { listOf(
+        app("Browser", "@globe", 0xFF3B6BFF, { it is WebWin && it.tabbed }) { openWeb("browser") }, app("YouTube", "@play", 0xFFE0343A, { it.id == "youtube" }) { openWeb("youtube") },
+        app("Laptop", "@laptop", 0xFF1597AE, { it.id == "cast" }) { openWeb("cast") }, app("Phone", "@phone", 0xFF2E9E63, { it is PhoneWin }) { openPhone(false) },
+        app("3D Studio", "@cube", 0xFF7C55E8) { openStudio() }, app("Balloons", "@balloon", 0xFFE0567C) { openGame() }, app("Keyboard", "@keys", 0xFF5E6E82) { openKeyboard() },
+        site("WhatsApp", "@chat", 0xFF23A65A, "https://web.whatsapp.com"), site("Instagram", "@picture", 0xFFC8468E, "https://www.instagram.com"),
+        site("Maps", "@pin", 0xFF2C9C7A, "https://www.google.com/maps"), site("Gmail", "@mail", 0xFFD0603A, "https://mail.google.com"), site("Wikipedia", "@book", 0xFF6C7A8A, "https://ml.wikipedia.org"),
+        site("3D models", "@box", 0xFF2389C9, "https://sketchfab.com/feed"), app("Help", "@help", 0xFFB58A2A, { it is HelpWin }) { if (all.none { it is HelpWin && !it.closing }) open(HelpWin(this), 1.1f) }) }
+
+    private fun openDock() {
+        closeDock()
+        val d = DockWin(this, apps) { lib?.page ?: -1 }
+        d.w = 0.82f * dockD / 0.85f * (if (box) 0.8f else 1f); d.tW = d.w
+        // at the lower edge of what you see
+        val low = atan2((if (box) 0.55f else 0.72f) / eye.proj[5], 1f)
+        d.place(face(eye.yaw, (asin(eye.f.y.coerceIn(-1f, 1f)) - low).coerceIn(-1.2f, 0.9f), dockD), eye.pos, true)
+        dock = d; front.add(d)
+        dockUntil = System.nanoTime() + 9_000_000_000L
+    }
+
+    /** Opens the page [p] of the library: 0 apps, 1 settings. -1 closes it. */
+    fun library(p: Int) {
+        val o = lib
+        if (p < 0 || o != null && o.page == p) { o?.let { front.remove(it); it.free() }; lib = null; return }
+        if (dock == null) openDock()
+        o?.free()
+        fun on(i: String, n: () -> String, st: () -> Boolean = { false }, wide: Boolean = false, stay: Boolean = true, f: () -> Unit) = LibWin.Set(i, n, st, wide, stay, f)
+        val sets = listOf(
+            on("@camera", { "Real room" }, { room == 0 }, true) { setRoom(0) }, on("@moon", { "Dim room" }, { room == 1 }, true) { setRoom(1) }, on("@star", { "Space" }, { room == 2 }, true) { setRoom(2) },
+            on("@seat", { "Sit mode" }, { eye.sit }) { setSit(!eye.sit) }, on("@vr", { "VR box" }, { box }, stay = false) { box = !box; toast(if (box) "VR box view on. Put the phone in the headset." else "VR box view off"); main.post { act.boxChanged(box) } },
+            on("@hand", { "Hand glow" }, { lines }) { lines = !lines; prefs.edit().putBoolean("lines", lines).apply() }, on("@bolt", { "Mode: " + (if (auto) "Auto" else tier.label) }) { nextMode() },
+            on("@picture", { "Take photo" }, stay = false) { photo() },
+            on("@aim", { "Recenter" }, stay = false) { recenter() }, on("@arrange", { "Arrange" }, stay = false) { arrange() }, on("@close", { "Close all" }, stay = false) { all.toList().forEach { close(it) } },
+            on("@help", { "Help" }, stay = false) { apps.last().act() }, on("@doc", { "Report" }, stay = false) { main.post { act.showReport() } },
+            on("@down", { "Update" }, stay = false) { main.post { act.updateApp() } }, on("@power", { "Exit" }, stay = false) { main.post { act.finish() } })
+        val l = LibWin(this, apps, sets, p)
+        l.w = 0.68f * libD * (if (box) 1.1f else 1f); l.tW = l.w
+        val d = dock!!.tPos - eye.pos
+        l.place(face(atan2(-d.x, -d.z), asin((d.y / d.len).coerceIn(-1f, 1f)) + 0.275f * (if (box) 1.08f else 1f), libD), eye.pos, true)
+        lib = l; front.clear(); front.add(l); dock?.let { front.add(it) }
+        dockUntil = System.nanoTime() + 25_000_000_000L
+    }
+
+    /** Sitting: only turning your head counts, so the windows cannot slide away. */
+    private fun setSit(on: Boolean) {
+        eye.sit = on; prefs.edit().putBoolean("sit", on).apply()
+        toast(if (on) "Sit mode: windows stay put. Turn it off to walk around." else "Sit mode off: you can walk around the windows", 4500)
     }
 
     private fun setRoom(r: Int) { room = r; spaceFrom = eye.pos.copy(); prefs.edit().putInt("room", r).apply(); if (r == 2) toast("Space. Your real room comes back if you walk away.", 4000) }
@@ -930,7 +981,7 @@ class World(val act: MainActivity, private val gl: GLSurfaceView, val main: Hand
     fun shutdown() { engine.close() }
 
     /** For the debug demo and tests. */
-    fun describe(): String = "ptr=${inter.pointers.joinToString { "${it.mode}${if (it.on) "+" else "-"}" }} " + all.joinToString(" | ") { "${it.id} pos=${it.pos} w=%.2f".format(it.w) } + " objs=${studio.objs.size} ring=${ring != null} fixes=${act.head.steady.fixes} $fps fps ${W}x$H"
+    fun describe(): String = "ptr=${inter.pointers.joinToString { "${it.mode}${if (it.on) "+" else "-"}" }} " + all.joinToString(" | ") { "${it.id} pos=${it.pos} w=%.2f".format(it.w) } + " objs=${studio.objs.size} ring=${dock != null} lib=${lib?.page ?: -1} sit=${eye.sit} fixes=${act.head.steady.fixes} $fps fps ${W}x$H"
 
     companion object {
         const val ASSETS = "https://appassets.androidplatform.net/assets/"

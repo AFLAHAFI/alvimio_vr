@@ -1,27 +1,33 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Start</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>New tab</title>
 <style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;color:#eef7ff;font-family:system-ui,sans-serif;background:radial-gradient(900px 500px at 20% 0,#123a55,transparent 60%),radial-gradient(800px 500px at 90% 100%,#2b1a5c,transparent 60%),#070b16;padding:34px 40px}
-form{display:flex;gap:14px;margin:0 0 30px}
-input{flex:1;height:76px;border-radius:38px;border:2px solid #33446a;background:#0c1426;color:#fff;font-size:27px;padding:0 32px;outline:none}input:focus{border-color:#38e1ff}
-button{height:76px;padding:0 38px;border:0;border-radius:38px;background:#38e1ff;color:#04222c;font-size:25px;font-weight:700}
-.g{display:grid;grid-template-columns:repeat(5,1fr);gap:18px}
-a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;height:154px;border-radius:26px;background:#131d35;color:#eef7ff;text-decoration:none;font-size:20px;font-weight:600}
-a b{width:66px;height:66px;border-radius:50%;display:grid;place-items:center;font-size:31px;color:#fff}
-a:active{background:#22335c}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:#1e262f}
+body{margin:0;min-height:100vh;color:#f4f7fa;font-family:system-ui,sans-serif;background:linear-gradient(160deg,#36444f 0,#25303a 45%,#1b232b 100%);padding:22px 0 26px}
+h2{margin:0 26px 14px;font-size:21px;font-weight:650}
+a{color:inherit;text-decoration:none}
+.p{display:flex;gap:4px;padding:0 14px;margin-bottom:22px;overflow-x:auto;scrollbar-width:none}
+.p a{flex:0 0 81px;text-align:center;font-size:12.5px;color:#c6d0da;border-radius:16px;padding:8px 0}
+.p i{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 8px;border-radius:15px;font-style:normal;box-shadow:inset 0 1px 0 #ffffff38}
+.p svg{width:31px;height:31px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+a:active{background:#ffffff1c}
+.w{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding:0 24px}
+.w a{border-radius:18px;background:#ffffff12;overflow:hidden;padding-bottom:13px}
+.w div{height:124px;display:grid;place-items:center;margin-bottom:11px}
+.w b{display:block;padding:0 15px;font-size:16px}
+.w span{display:block;padding:3px 15px 0;font-size:12.5px;color:#a3b0bd}
 </style></head><body>
-<form action="https://www.google.com/search"><input name="q" placeholder="Search or tap to type" autocomplete="off"><button>Search</button></form>
-<div class="g">
-<a href="https://www.google.com"><b style="background:#3d7cff">G</b>Google</a>
-<a href="https://m.youtube.com"><b style="background:#e5262b">▶</b>YouTube</a>
-<a href="https://www.instagram.com"><b style="background:#c43f87">◎</b>Instagram</a>
-<a href="https://web.whatsapp.com"><b style="background:#2f9e62">✆</b>WhatsApp Web</a>
-<a href="https://github.com/AFLAHAFI"><b style="background:#3a4152">⌥</b>GitHub</a>
-<a href="https://ml.wikipedia.org"><b style="background:#5c6680">വി</b>വിക്കിപീഡിയ</a>
-<a href="https://www.google.com/maps"><b style="background:#1f8f55">⌖</b>Maps</a>
-<a href="https://mail.google.com"><b style="background:#b5642a">✉</b>Gmail</a>
-<a href="https://sketchfab.com/feed"><b style="background:#1198b5">◈</b>3D models</a>
-<a href="https://claude.ai"><b style="background:#c96442">✳</b>Claude</a>
+<h2>Popular</h2>
+<div class="p" id="p"></div>
+<h2>From the web</h2>
+<div class="w">
+<a href="https://sketchfab.com/3d-models/popular"><div style="background:linear-gradient(135deg,#1d6fa8,#3a2f86)"><svg width="86" height="86" viewBox="0 0 86 86"><path d="M43 10 74 27v33L43 77 12 60V27z" fill="#8fd3ff"/><path d="M43 44 74 27v33L43 77z" fill="#3d8fd0"/><path d="M43 44 12 27v33l31 17z" fill="#61b1ea"/></svg></div><b>3D models</b><span>Look at them from all sides</span></a>
+<a href="https://lichess.org"><div style="background:linear-gradient(135deg,#0f7a6c,#123d63)"><svg width="86" height="86" viewBox="0 0 86 86"><path d="M13 13h15v15h-15z" fill="#f0e2c4"/><path d="M13 28h15v15h-15z" fill="#5f8f6a"/><path d="M13 43h15v15h-15z" fill="#f0e2c4"/><path d="M13 58h15v15h-15z" fill="#5f8f6a"/><path d="M28 13h15v15h-15z" fill="#5f8f6a"/><path d="M28 28h15v15h-15z" fill="#f0e2c4"/><path d="M28 43h15v15h-15z" fill="#5f8f6a"/><path d="M28 58h15v15h-15z" fill="#f0e2c4"/><path d="M43 13h15v15h-15z" fill="#f0e2c4"/><path d="M43 28h15v15h-15z" fill="#5f8f6a"/><path d="M43 43h15v15h-15z" fill="#f0e2c4"/><path d="M43 58h15v15h-15z" fill="#5f8f6a"/><path d="M58 13h15v15h-15z" fill="#5f8f6a"/><path d="M58 28h15v15h-15z" fill="#f0e2c4"/><path d="M58 43h15v15h-15z" fill="#5f8f6a"/><path d="M58 58h15v15h-15z" fill="#f0e2c4"/><circle cx="35.500" cy="50.500" r="6" fill="#20262c"/><circle cx="50.500" cy="35.500" r="6" fill="#fff" stroke="#20262c" stroke-width="1.500"/></svg></div><b>Chess</b><span>Free, against people or the computer</span></a>
+<a href="https://phet.colorado.edu/en/simulations/browse"><div style="background:linear-gradient(135deg,#b3562c,#6a2a5c)"><svg width="86" height="86" viewBox="0 0 86 86"><g fill="none" stroke="#ffd59a" stroke-width="4"><ellipse cx="43" cy="43" rx="34" ry="13"/><ellipse cx="43" cy="43" rx="34" ry="13" transform="rotate(60 43 43)"/><ellipse cx="43" cy="43" rx="34" ry="13" transform="rotate(120 43 43)"/></g><circle cx="43" cy="43" r="7" fill="#fff"/></svg></div><b>Science lab</b><span>Try experiments by hand</span></a>
 </div>
-<script>document.querySelector('form').addEventListener('submit',function(e){var v=this.q.value.trim();if(/^(https?:\/\/)?[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(v)){e.preventDefault();location.href=/^https?:/.test(v)?v:'https://'+v}});</script>
+<script>
+var I={s:"M10.5 4.5a6 6 0 1 0 .01 0zM15 15l5 5",p:"M8.5 5.5v13l10.5-6.5z",c:"M12 4C7 4 3.5 7.3 3.5 11.5c0 1.900.7 3.600 2 4.900l-1 4.100 4.400-1.900c1 .3 2 .4 3.100.4 5 0 8.500-3.300 8.500-7.500S17 4 12 4z",i:"M5 4.500h14v15H5zM5 15.500l4.500-4.500 4 4M12 13.500l2.500-2.500 4.500 4.500M15 7.800h.1",m:"M12 3c-3.700 0-6.200 2.700-6.200 6.100C5.800 13.400 12 21 12 21s6.200-7.600 6.200-11.900C18.200 5.700 15.700 3 12 3zM12 7a2.300 2.300 0 1 0 .01 0z",e:"M3.500 6h17v12.500h-17zM3.500 6.500 12 13l8.500-6.500",b:"M12 6.500C9.500 4.800 6.500 4.500 3.500 5v13c3-.5 6-.2 8.500 1.500 2.500-1.700 5.500-2 8.500-1.500V5c-3-.5-6-.2-8.500 1.500zM12 6.500v13",g:"M8 7l-5 5 5 5M16 7l5 5-5 5M14 4.500l-4 15",a:"M12 3v18M3 12h18M5.600 5.600l12.800 12.800M18.400 5.600 5.600 18.400",n:"M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7 9h7M7 12.500h7M7 16h4",t:"M4 5h16v11H4zM9 20h6M12 16v4",k:"M9 18V6l10-2v12M9 18a2.500 2.500 0 1 1-2.500-2.500A2.500 2.500 0 0 1 9 18zM19 16a2.500 2.500 0 1 1-2.500-2.500A2.500 2.500 0 0 1 19 16z"};
+var L=[["Google","s","#3b6bff","https://www.google.com"],["YouTube","p","#e0343a","https://m.youtube.com"],["WhatsApp","c","#23a65a","https://web.whatsapp.com"],["Instagram","i","#c8468e","https://www.instagram.com"],["Maps","m","#2c9c7a","https://www.google.com/maps"],["Gmail","e","#d0603a","https://mail.google.com"],["വിക്കിപീഡിയ","b","#6c7a8a","https://ml.wikipedia.org"],["GitHub","g","#475464","https://github.com/AFLAHAFI"],["Claude","a","#c96442","https://claude.ai"],["News","n","#7c55e8","https://news.google.com/home?hl=ml&gl=IN&ceid=IN:ml"],["Music","k","#d9476d","https://music.youtube.com"]];
+document.getElementById("p").innerHTML=L.map(function(x){return '<a href="'+x[3]+'"><i style="background:linear-gradient(135deg,color-mix(in srgb,'+x[2]+',#fff 22%),'+x[2]+');background-color:'+x[2]+'"><svg viewBox="0 0 24 24"><path d="'+I[x[1]]+'"/></svg></i>'+x[0]+'</a>'}).join('');
+</script>
 </body></html>

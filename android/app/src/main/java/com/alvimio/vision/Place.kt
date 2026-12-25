@@ -10,6 +10,7 @@ import kotlin.math.max
  *  - While the picture says that the phone stands still, the place does not change at all.
  *  - ARCore finds its way again after it was lost: then it is right, and the windows go back to where they belong.
  *  - A leap with a hand in front of the camera while you stand still is a mistake of ARCore and does not count.
+ *  - While ARCore is lost, counted steps ([Steps]) carry the place on, and [Memory] puts it right when a known place is seen.
  *
  * No Android classes here: it is tested on a computer.
  */
@@ -35,6 +36,17 @@ class Place {
 
     private var lastP: V3? = null; private var lastYaw = 0f; private var lastTurn = 0f; private var lastNs = 0L
     private var wasLost = false
+    // while ARCore is lost
+    private var lostP = V3(); private var lostTurn = 0f; private var lostNs = 0L; private var walked = 0f; private var leftP = V3()
+    private var turnable = false
+    private var fixNs = 0L        // when a known place was last recognised
+    private var backNs = 0L       // when ARCore came back
+    private var clock = 0L
+    /** Grows whenever our world is put right: answers that were asked before do not count any more. */
+    var version = 0; private set
+    var fixes = 0; private set
+    private class Off(val t: Long, val p: V3, val yaw: Float)
+    private val offs = ArrayDeque<Off>()
     private var blind = false // the place was only guessed after ARCore was lost
     // standing
     private var stillNs = 0L
@@ -61,8 +73,68 @@ class Place {
     /** The marker in the room was made, at [p], [q] in ARCore's world. */
     fun mark(p: V3, q: Quat) { markP = raw(p); markQ = Quat.axis(UP, aYaw) * q }
 
-    /** No place known now (dark, a covered lens). [g]: direction of the motion sensors in our world. */
-    fun lost(g: Quat?) { if (g != null) q = g; if (joined) wasLost = true; stillNs = 0L; holding = false }
+    /**
+     * No place known now (dark, a plain wall, a covered lens). [d]: direction carried on by the motion sensors, in our world.
+     * [gyro]: what the motion sensors say. [by]: how far counted steps have moved you since the last call.
+     */
+    fun lost(tNs: Long, d: Quat?, gyro: Quat?, by: V3) {
+        val dt = if (clock == 0L) 0.016f else ((tNs - clock) / 1e9f).coerceIn(0.001f, 0.1f); clock = tNs
+        if (joined && !wasLost) { wasLost = true; lostP = pos.copy(); leftP = lostP.copy(); gapP = V3(); gapYaw = 0f; walked = 0f; lostNs = tNs; offs.clear(); version++ }
+        stillNs = 0L; holding = false
+        lostP = lostP + by; walked += by.len
+        val k = approach(1f / gapS, dt); gapP = gapP * (1f - k); gapYaw *= 1f - k
+        if (joined) pos.set(lostP + gapP)
+        if (d != null) {
+            q = (Quat.axis(UP, gapYaw) * d).norm()
+            turnable = gyro != null
+            if (gyro != null) lostTurn = yaw(d * gyro.inv())
+        }
+    }
+
+    /** The place without the smoothing, to look for known places from. */
+    fun here(): V3 = if (wasLost) lostP.copy() else turn(cYaw, lastP ?: V3()) + cPos
+    /** Turns a direction of ARCore's world into ours. */
+    fun ours(d: Quat) = (Quat.axis(UP, wrapPi(aYaw + cYaw)) * d).norm()
+    /** The same for a place. */
+    fun ours(p: V3) = turn(cYaw, raw(p)) + cPos
+    // our direction against the motion sensors, kept from the last good picture
+    private var align = Quat.ID
+    /** Good picture: we look at [d] while the motion sensors say [g]. */
+    fun view(d: Quat, g: Quat) { align = (d * g.inv()).norm() }
+    /** Direction when only the motion sensors tell it. */
+    fun lostView(g: Quat) = (align * g).norm()
+    /** The present direction without the smoothing. */
+    fun shown() = (Quat.axis(UP, -gapYaw) * q).norm()
+
+    /** Are we sure enough of the place to remember the room from here? */
+    fun sure(tNs: Long) = joined && !wasLost && !blind && offs.none { it.p.len > 0.07f || abs(it.yaw) > 0.035f } && (backNs == 0L || fixNs > backNs || tNs - backNs > 12_000_000_000L)
+    /** ARCore came back a short while ago, or its place is only a guess: look for known places often. */
+    fun doubt(tNs: Long) = wasLost || blind || (backNs != 0L && fixNs < backNs && tNs - backNs < 20_000_000_000L) || offs.any { it.p.len > 0.07f }
+
+    /**
+     * A known place was recognised: really we were at [p] looking at [d], when we thought to be at [p0], looking at [d0].
+     * [asked]: the [version] at that time.
+     */
+    fun fix(tNs: Long, p: V3, d: Quat, p0: V3, d0: Quat, asked: Int) {
+        if (asked != version || !joined) return
+        val e = p - p0; val ey = wrapPi(yaw(d) - yaw(d0))
+        if (abs(ey) > 0.6f) return
+        if (wasLost) { // nothing better is known: take it
+            val to = turn(ey, lostP - p0) + p0 + e
+            gapP = gapP + (lostP - to); gapYaw = wrapPi(gapYaw - ey); gapS = if (e.len > 0.5f) 0.35f else 0.2f
+            lostP = to; align = (Quat.axis(UP, ey) * align).norm(); fixNs = tNs; fixes++; version++
+            return
+        }
+        offs.addLast(Off(tNs, e, ey)); while (offs.size > 4 || tNs - offs.first().t > 4_000_000_000L) offs.removeFirst()
+        if (e.len < 0.07f && abs(ey) < 0.035f) { fixNs = tNs; blind = false; return }
+        // ARCore is mostly right: only several answers that agree are stronger
+        val same = offs.filter { (it.p - e).len < 0.03f + 0.12f * e.len.coerceAtMost(1f) && abs(it.yaw - ey) < 0.03f }
+        if (same.size < 3 || tNs - same.first().t < 300_000_000L) return
+        var m = V3(); var my = 0f; for (o in same) { m = m + o.p; my += o.yaw }; m = m * (1f / same.size); my /= same.size
+        val rp = lastP ?: return; val now = turn(cYaw, rp) + cPos
+        val y = wrapPi(cYaw + my); change(y, turn(my, now - p0) + p0 + m - turn(y, rp), rp, 0.3f)
+        holding = false; stillNs = 0L; offs.clear(); fixNs = tNs; blind = false; fixes++; version++
+    }
 
     /**
      * A new picture. [p], [d]: ARCore's place and direction. [anchorP], [anchorQ]: the marker now, or null when ARCore does not see it.
@@ -74,7 +146,7 @@ class Place {
         val dt = if (lastNs == 0L) 0.033f else ((tNs - lastNs) / 1e9f).coerceIn(0.001f, 0.2f)
         // after a hitch of the phone a long way is no leap
         val gap = if (lastNs == 0L) dt else ((tNs - lastNs) / 1e9f).coerceIn(dt, 0.6f)
-        lastNs = tNs
+        lastNs = tNs; clock = tNs
         // 1. follow ARCore's corrections of its map
         val m = markP
         if (m != null && anchorP != null && anchorQ != null) { aYaw = yaw(markQ * anchorQ.inv()); aPos = m - turn(aYaw, anchorP) }
@@ -82,7 +154,7 @@ class Place {
         // how the direction differs from the motion sensors: this changes only when ARCore turns its world
         val tn = if (gyro == null) 0f else yaw(d * gyro.inv()).let { wrapPi(it + aYaw) }
         val before = lastP
-        val outBefore = pos.copy(); val was = turn(cYaw, before ?: rp) + cPos
+        val outBefore = pos.copy(); val was = if (wasLost) lostP.copy() else turn(cYaw, before ?: rp) + cPos
         // 2. did ARCore leap?
         if (before != null) {
             val step = rp - before
@@ -93,11 +165,16 @@ class Place {
             if (leap || wasLost || (blind && seen)) {
                 val off0 = (was - before).len + abs(cYaw) // how much we held against ARCore before
                 // the place that keeps everything where it is now
-                val kYaw = wrapPi(cYaw - twist); val kPos = was - turn(kYaw, rp)
+                val kYaw = if (wasLost && turnable && gyro != null) wrapPi(lostTurn - tn) else wrapPi(cYaw - twist); val kPos = was - turn(kYaw, rp)
                 val off1 = (turn(kYaw, rp) + kPos - rp).len + abs(kYaw)
                 val standing = holding || still == Still.Says.STILL
-                val trust = if (wasLost || blind) seen else if (standing && hand > 0.12f && off1 > off0) false else off0 < 0.05f || off1 < off0 * 0.8f || step.len > off0 * 0.5f
-                blind = (wasLost || blind) && !seen
+                // ARCore back in the wrong place: a known place that was recognised says otherwise, or it did not notice that you walked
+                val far = (rp - was).len; val known = fixNs != 0L && fixNs > lostNs && tNs - fixNs < 6_000_000_000L
+                val fooled = if (known) far > 0.2f else wasLost && walked > 0.7f && (rp - leftP).len < 0.35f * walked
+                val trust = if (wasLost || blind) seen && !fooled else if (standing && hand > 0.12f && off1 > off0) false else off0 < 0.05f || off1 < off0 * 0.8f || step.len > off0 * 0.5f
+                if (wasLost) { backNs = tNs; offs.clear() }
+                blind = (wasLost || blind) && !seen && !known
+                version++
                 if (trust) { change(0f, V3(), rp, 0.12f, kYaw, was); found++ } else { change(kYaw, kPos, rp, 0.12f, kYaw, was); refused++ }
                 wasLost = false; stillNs = 0L; holding = false; hn = 0; turnNow = tn
             }
