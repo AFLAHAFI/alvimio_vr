@@ -277,7 +277,7 @@ precision mediump float; uniform float uA; in float b; out vec4 o; void main(){ 
     /** Glowing dots on what the app remembers of the room. */
     const val DOT_V = """#version 300 es
 layout(location=0) in vec3 p; uniform mat4 uVP; uniform vec3 uO; uniform float uPx; out float b;
-void main(){ gl_Position=uVP*vec4(p+uO,1.0); float s=uPx*13.0/max(gl_Position.w,0.6); gl_PointSize=clamp(s,uPx*2.2,uPx*13.0); b=clamp(1.25-gl_Position.w*0.12,0.35,1.0); }"""
+void main(){ gl_Position=uVP*vec4(p+uO,1.0); float s=uPx*26.0/max(gl_Position.w,0.6); gl_PointSize=clamp(s,uPx*5.0,uPx*24.0); b=clamp(1.25-gl_Position.w*0.12,0.35,1.0); }"""
     const val DOT_F = """#version 300 es
 precision mediump float; uniform float uA; in float b; out vec4 o; void main(){ float d=length(gl_PointCoord-0.5)*2.0; float k=(1.0-smoothstep(0.25,0.5,d))+(1.0-smoothstep(0.2,1.0,d))*0.45; o=vec4(mix(vec3(0.25,0.85,1.0),vec3(1.0),1.0-smoothstep(0.0,0.35,d)),min(1.0,k)*uA*b); }"""
     const val SKY_V = """#version 300 es
