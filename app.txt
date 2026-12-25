@@ -1,0 +1,522 @@
+12-25 10:04:21.191 I/GCoreUlr( 1154): WorldUpdater received intent Intent { act=com.google.android.location.reporting.ACTION_UPDATE_WORLD cmp=com.google.android.gms/com.google.android.location.reporting.service.DispatchingService (has extras) } with receiverAction android.location.PROVIDERS_CHANGED
+12-25 10:04:21.215 I/GCoreUlr( 1154): WorldUpdater:android.location.PROVIDERS_CHANGED: Ensuring that reporting is stopped because of reasons: (no Google accounts)
+12-25 10:04:21.878 I/GCoreUlr( 1154): WorldUpdater received intent Intent { act=com.google.android.location.reporting.ACTION_UPDATE_WORLD cmp=com.google.android.gms/com.google.android.location.reporting.service.DispatchingService (has extras) } with receiverAction android.location.PROVIDERS_CHANGED
+12-25 10:04:21.889 I/GCoreUlr( 1154): WorldUpdater:android.location.PROVIDERS_CHANGED: Ensuring that reporting is stopped because of reasons: (no Google accounts)
+12-25 10:04:23.419 I/GCoreUlr( 1154): WorldUpdater received intent Intent { act=com.google.android.location.reporting.ACTION_UPDATE_WORLD cmp=com.google.android.gms/com.google.android.location.reporting.service.DispatchingService (has extras) } with receiverAction com.google.android.location.internal.server.ACTION_RESTARTED
+12-25 10:04:23.750 I/GCoreUlr( 1154): WorldUpdater:com.google.android.location.internal.server.ACTION_RESTARTED: Ensuring that reporting is stopped because of reasons: (no Google accounts)
+12-25 10:04:30.386 W/HandEngine( 4438): GPU not available
+12-25 10:04:30.386 W/HandEngine( 4438): java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-25 10:04:30.386 W/HandEngine( 4438): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-25 10:04:30.386 W/HandEngine( 4438): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-25 10:04:30.386 W/HandEngine( 4438): 	at java.lang.System.loadLibrary(System.java:1661)
+12-25 10:04:30.386 W/HandEngine( 4438): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-25 10:04:30.386 W/HandEngine( 4438): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-25 10:04:30.386 W/HandEngine( 4438): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:90)
+12-25 10:04:30.386 W/HandEngine( 4438): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:99)
+12-25 10:04:30.386 W/HandEngine( 4438): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:85)
+12-25 10:04:30.386 W/HandEngine( 4438): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-25 10:04:30.386 W/HandEngine( 4438): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-25 10:04:30.386 W/HandEngine( 4438): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-25 10:04:30.386 W/HandEngine( 4438): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-25 10:04:30.386 W/HandEngine( 4438): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-25 10:04:30.386 W/HandEngine( 4438): 	at android.os.Looper.loop(Looper.java:288)
+12-25 10:04:30.386 W/HandEngine( 4438): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-25 10:04:30.387 W/HandEngine( 4438): CPU not available
+12-25 10:04:30.387 W/HandEngine( 4438): java.lang.NoClassDefFoundError: com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker
+12-25 10:04:30.387 W/HandEngine( 4438): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:90)
+12-25 10:04:30.387 W/HandEngine( 4438): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:99)
+12-25 10:04:30.387 W/HandEngine( 4438): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:85)
+12-25 10:04:30.387 W/HandEngine( 4438): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-25 10:04:30.387 W/HandEngine( 4438): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-25 10:04:30.387 W/HandEngine( 4438): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-25 10:04:30.387 W/HandEngine( 4438): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-25 10:04:30.387 W/HandEngine( 4438): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-25 10:04:30.387 W/HandEngine( 4438): 	at android.os.Looper.loop(Looper.java:288)
+12-25 10:04:30.387 W/HandEngine( 4438): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-25 10:04:30.387 W/HandEngine( 4438): Caused by: java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-25 10:04:30.387 W/HandEngine( 4438): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-25 10:04:30.387 W/HandEngine( 4438): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-25 10:04:30.387 W/HandEngine( 4438): 	at java.lang.System.loadLibrary(System.java:1661)
+12-25 10:04:30.387 W/HandEngine( 4438): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-25 10:04:30.387 W/HandEngine( 4438): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-25 10:04:30.387 W/HandEngine( 4438): 	... 10 more
+12-25 10:04:31.165 I/GCoreUlr( 1154): WorldUpdater received intent Intent { act=com.google.android.location.reporting.ACTION_UPDATE_WORLD cmp=com.google.android.gms/com.google.android.location.reporting.service.DispatchingService (has extras) } with receiverAction com.google.gservices.intent.action.GSERVICES_CHANGED
+12-25 10:04:31.237 I/GCoreUlr( 1154): WorldUpdater:com.google.gservices.intent.action.GSERVICES_CHANGED: Ensuring that reporting is stopped because of reasons: (no Google accounts)
+12-25 10:04:32.953 I/Vision  ( 1394): Supported ABIS: [x86_64]
+12-25 10:04:32.961 E/Vision  ( 1394): Couldn't read checkbot setting: android.provider.Settings$SettingNotFoundException: multi_cb
+12-25 10:04:40.920 I/GCoreUlr( 1154): WorldUpdater received intent Intent { act=com.google.android.location.reporting.ACTION_UPDATE_WORLD cmp=com.google.android.gms/com.google.android.location.reporting.service.DispatchingService (has extras) } with receiverAction com.google.gservices.intent.action.GSERVICES_CHANGED
+12-25 10:04:40.947 I/AVDEMO  ( 4438): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-0.49 pitch=-0.00 ap=0.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(0.586, -0.025, -1.104) w=0.80 objs=0 ring=false lib=-1 sit=false fixes=1 7 fps 800x360
+12-25 10:04:41.007 I/GCoreUlr( 1154): WorldUpdater:com.google.gservices.intent.action.GSERVICES_CHANGED: Ensuring that reporting is stopped because of reasons: (no Google accounts)
+12-25 10:04:42.487 I/AVDEMO  ( 4438): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-0.49 pitch=-0.00 ap=0.48 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(0.586, -0.025, -1.104) w=0.80 objs=0 ring=false lib=-1 sit=false fixes=1 1 fps 800x360
+12-25 10:04:42.538 I/Vision  ( 4438): ready ar=false
+12-25 10:04:43.636 I/AVDEMO  ( 4438): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-0.49 pitch=-0.00 ap=0.93 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(0.586, -0.025, -1.104) w=0.80 objs=0 ring=false lib=-1 sit=false fixes=1 1 fps 800x360
+12-25 10:04:47.482 I/AVDEMO  ( 4438): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-0.49 pitch=-0.00 ap=0.98 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(0.586, -0.025, -1.104) w=0.80 objs=0 ring=false lib=-1 sit=false fixes=1 0 fps 800x360
+12-25 10:04:48.895 I/AVDEMO  ( 4438): TICK gyro only, standing, 0 spots, lost 0 times, 0 ms at=(0.000, 0.000, 0.000) yaw=-0.49 pitch=0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(0.586, -0.025, -1.104) w=0.80 objs=0 ring=false lib=-1 sit=false fixes=1 0 fps 800x360
+12-25 10:04:49.984 I/AVDEMO  ( 4438): TICK gyro only, standing, 0 spots, lost 0 times, 0 ms at=(0.000, 0.000, 0.000) yaw=-0.48 pitch=0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(0.586, -0.025, -1.104) w=0.80 objs=0 ring=false lib=-1 sit=false fixes=1 3 fps 800x360
+12-25 10:04:51.043 I/AVDEMO  ( 4438): TICK camera, standing, 30 spots, lost 0 times, 10 ms at=(0.000, 0.000, 0.000) yaw=-0.48 pitch=-0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(0.583, -0.025, -1.106) w=0.80 objs=0 ring=false lib=-1 sit=false fixes=1 13 fps 800x360
+12-25 10:04:52.082 I/AVDEMO  ( 4438): TICK camera, standing, 19 spots, lost 0 times, 10 ms at=(0.000, 0.000, 0.000) yaw=-0.48 pitch=-0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(0.583, -0.025, -1.106) w=0.80 objs=0 ring=false lib=-1 sit=false fixes=1 11 fps 800x360
+12-25 10:04:53.209 I/AVDEMO  ( 4438): TICK camera, standing, 23 spots, lost 0 times, 10 ms at=(0.000, 0.000, 0.000) yaw=-0.49 pitch=0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(0.583, -0.025, -1.106) w=0.80 objs=0 ring=false lib=-1 sit=false fixes=1 11 fps 800x360
+12-25 10:04:54.231 I/AVDEMO  ( 4438): TICK camera, standing, 19 spots, lost 0 times, 16 ms at=(0.000, 0.000, 0.000) yaw=-0.49 pitch=0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(0.583, -0.025, -1.106) w=0.80 objs=0 ring=false lib=-1 sit=false fixes=1 9 fps 800x360
+12-25 10:04:55.735 I/GCoreUlr( 1154): WorldUpdater received intent Intent { act=com.google.android.location.reporting.ACTION_UPDATE_WORLD cmp=com.google.android.gms/com.google.android.location.reporting.service.DispatchingService (has extras) } with receiverAction init
+12-25 10:04:55.941 I/GCoreUlr( 1154): WorldUpdater:init: Ensuring that reporting is stopped because of reasons: (no Google accounts)
+12-25 10:04:58.002 W/HandEngine( 5612): GPU not available
+12-25 10:04:58.002 W/HandEngine( 5612): java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-25 10:04:58.002 W/HandEngine( 5612): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-25 10:04:58.002 W/HandEngine( 5612): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-25 10:04:58.002 W/HandEngine( 5612): 	at java.lang.System.loadLibrary(System.java:1661)
+12-25 10:04:58.002 W/HandEngine( 5612): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-25 10:04:58.002 W/HandEngine( 5612): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-25 10:04:58.002 W/HandEngine( 5612): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:90)
+12-25 10:04:58.002 W/HandEngine( 5612): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:99)
+12-25 10:04:58.002 W/HandEngine( 5612): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:85)
+12-25 10:04:58.002 W/HandEngine( 5612): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-25 10:04:58.002 W/HandEngine( 5612): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-25 10:04:58.002 W/HandEngine( 5612): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-25 10:04:58.002 W/HandEngine( 5612): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-25 10:04:58.002 W/HandEngine( 5612): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-25 10:04:58.002 W/HandEngine( 5612): 	at android.os.Looper.loop(Looper.java:288)
+12-25 10:04:58.002 W/HandEngine( 5612): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-25 10:04:58.004 W/HandEngine( 5612): CPU not available
+12-25 10:04:58.004 W/HandEngine( 5612): java.lang.NoClassDefFoundError: com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker
+12-25 10:04:58.004 W/HandEngine( 5612): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:90)
+12-25 10:04:58.004 W/HandEngine( 5612): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:99)
+12-25 10:04:58.004 W/HandEngine( 5612): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:85)
+12-25 10:04:58.004 W/HandEngine( 5612): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-25 10:04:58.004 W/HandEngine( 5612): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-25 10:04:58.004 W/HandEngine( 5612): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-25 10:04:58.004 W/HandEngine( 5612): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-25 10:04:58.004 W/HandEngine( 5612): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-25 10:04:58.004 W/HandEngine( 5612): 	at android.os.Looper.loop(Looper.java:288)
+12-25 10:04:58.004 W/HandEngine( 5612): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-25 10:04:58.004 W/HandEngine( 5612): Caused by: java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-25 10:04:58.004 W/HandEngine( 5612): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-25 10:04:58.004 W/HandEngine( 5612): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-25 10:04:58.004 W/HandEngine( 5612): 	at java.lang.System.loadLibrary(System.java:1661)
+12-25 10:04:58.004 W/HandEngine( 5612): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-25 10:04:58.004 W/HandEngine( 5612): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-25 10:04:58.004 W/HandEngine( 5612): 	... 10 more
+12-25 10:04:58.468 I/Vision  ( 5612): cameras 640x480 640x480 [30, 30], 1280x720 640x480 [30, 30], 1920x1080 640x480 [30, 30]
+12-25 10:05:06.199 I/AVDEMO  ( 5612): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.57 pitch=-0.00 ap=0.00/0.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=0 8 fps 800x360
+12-25 10:05:07.090 I/Vision  ( 5612): ready ar=false
+12-25 10:05:08.095 I/AVDEMO  ( 5612): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.57 pitch=-0.00 ap=0.48/0.48 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=0 3 fps 800x360
+12-25 10:05:10.991 I/AVDEMO  ( 5612): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.57 pitch=-0.00 ap=0.93/0.93 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=0 1 fps 800x360
+12-25 10:05:12.028 I/AVDEMO  ( 5612): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.56 pitch=-0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=0 1 fps 800x360
+12-25 10:05:13.054 I/AVDEMO  ( 5612): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.56 pitch=-0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=0 8 fps 800x360
+12-25 10:05:14.109 I/AVDEMO  ( 5612): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.56 pitch=0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=0 7 fps 800x360
+12-25 10:05:15.272 I/AVDEMO  ( 5612): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.56 pitch=-0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=0 7 fps 800x360
+12-25 10:05:16.559 I/AVDEMO  ( 5612): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.56 pitch=-0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=0 7 fps 800x360
+12-25 10:05:17.414 I/AVDEMO  ( 5612): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.56 pitch=0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=0 6 fps 800x360
+12-25 10:05:17.594 I/AndroidRuntime( 4564): VM exiting with result code 0, cleanup skipped.
+12-25 10:05:18.166 I/AndroidRuntime( 5937): VM exiting with result code 0, cleanup skipped.
+12-25 10:05:18.554 I/AVDEMO  ( 5612): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.56 pitch=-0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=0 6 fps 800x360
+12-25 10:05:19.689 I/AVDEMO  ( 5612): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.56 pitch=-0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=0 7 fps 800x360
+12-25 10:05:20.833 I/AVDEMO  ( 5612): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.56 pitch=0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=0 6 fps 800x360
+12-25 10:05:21.442 I/AndroidRuntime( 6001): VM exiting with result code 0, cleanup skipped.
+12-25 10:05:21.723 I/AndroidRuntime( 6020): VM exiting with result code 0, cleanup skipped.
+12-25 10:05:21.816 I/AVDEMO  ( 5612): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.56 pitch=-0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=0 6 fps 800x360
+12-25 10:05:21.986 I/AndroidRuntime( 6039): VM exiting with result code 0, cleanup skipped.
+12-25 10:05:22.848 I/AndroidRuntime( 6058): VM exiting with result code 0, cleanup skipped.
+12-25 10:05:23.013 I/AVDEMO  ( 5612): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.56 pitch=-0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=0 5 fps 800x360
+12-25 10:05:23.410 I/AndroidRuntime( 6078): VM exiting with result code 0, cleanup skipped.
+12-25 10:05:23.699 I/AndroidRuntime( 6106): VM exiting with result code 0, cleanup skipped.
+12-25 10:05:24.222 I/AVDEMO  ( 5612): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.56 pitch=0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=1 5 fps 800x360
+12-25 10:05:25.322 I/AVDEMO  ( 5612): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.56 pitch=-0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=1 5 fps 800x360
+12-25 10:05:26.302 I/AVDEMO  ( 5612): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.56 pitch=-0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=1 4 fps 800x360
+12-25 10:05:26.844 I/AndroidRuntime( 6197): VM exiting with result code 0, cleanup skipped.
+12-25 10:05:27.524 I/AVDEMO  ( 5612): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.56 pitch=0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=1 5 fps 800x360
+12-25 10:05:27.527 I/GCoreUlr( 1154): WorldUpdater received intent Intent { act=com.google.android.location.reporting.ACTION_UPDATE_WORLD cmp=com.google.android.gms/com.google.android.location.reporting.service.DispatchingService (has extras) } with receiverAction init
+12-25 10:05:27.554 I/GCoreUlr( 1154): WorldUpdater:init: Ensuring that reporting is stopped because of reasons: (no Google accounts)
+12-25 10:05:27.582 I/AndroidRuntime( 6217): VM exiting with result code 0, cleanup skipped.
+12-25 10:05:27.907 I/AndroidRuntime( 6243): VM exiting with result code 0, cleanup skipped.
+12-25 10:05:28.212 I/AndroidRuntime( 6266): VM exiting with result code 0, cleanup skipped.
+12-25 10:05:28.479 I/AVDEMO  ( 5612): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.56 pitch=0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=1 7 fps 800x360
+12-25 10:05:28.826 I/AndroidRuntime( 6299): VM exiting with result code 0, cleanup skipped.
+12-25 10:05:29.112 I/AndroidRuntime( 6319): VM exiting with result code 0, cleanup skipped.
+12-25 10:05:29.285 I/AndroidRuntime( 6338): VM exiting with result code 0, cleanup skipped.
+12-25 10:05:29.466 I/AndroidRuntime( 6357): VM exiting with result code 0, cleanup skipped.
+12-25 10:05:29.540 I/AVDEMO  ( 5612): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.56 pitch=-0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=1 7 fps 800x360
+12-25 10:05:29.782 I/AndroidRuntime( 6376): VM exiting with result code 0, cleanup skipped.
+12-25 10:05:30.388 I/AndroidRuntime( 6395): VM exiting with result code 0, cleanup skipped.
+12-25 10:05:30.607 I/AVDEMO  ( 5612): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.56 pitch=0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=1 8 fps 800x360
+12-25 10:05:31.649 I/AVDEMO  ( 5612): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.56 pitch=0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=1 7 fps 800x360
+12-25 10:05:32.781 I/AVDEMO  ( 5612): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.56 pitch=-0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=1 7 fps 800x360
+12-25 10:05:33.827 I/AVDEMO  ( 5612): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.56 pitch=-0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=1 9 fps 800x360
+12-25 10:05:35.052 I/AVDEMO  ( 5612): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.56 pitch=0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=1 6 fps 800x360
+12-25 10:05:36.082 I/AVDEMO  ( 5612): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.55 pitch=-0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=1 6 fps 800x360
+12-25 10:05:37.186 I/AVDEMO  ( 5612): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.55 pitch=-0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=1 7 fps 800x360
+12-25 10:05:38.247 I/AVDEMO  ( 5612): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.55 pitch=0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=1 7 fps 800x360
+12-25 10:05:39.332 I/AVDEMO  ( 5612): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.55 pitch=0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=1 7 fps 800x360
+12-25 10:05:40.419 I/AVDEMO  ( 5612): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.55 pitch=0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=1 8 fps 800x360
+12-25 10:05:41.462 I/AVDEMO  ( 5612): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.55 pitch=0.01 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=1 7 fps 800x360
+12-25 10:05:42.544 I/AVDEMO  ( 5612): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.55 pitch=0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=1 7 fps 800x360
+12-25 10:05:42.842 I/GmsDebugLogger( 1394): [30] [VisionOcrDynamite.integ:231602402100000],[VisionBarcode.optional:231818100800],[MapsCoreDynamite.integ:264320701100800],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800],[MlkitBarcodeUi.optional:231818100000]
+12-25 10:05:43.572 I/AVDEMO  ( 5612): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.55 pitch=-0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=1 7 fps 800x360
+12-25 10:05:44.055 I/GmsDebugLogger( 1394): [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+12-25 10:05:44.112 W/Vision  ( 1394): Request for optional module download of ocr failed. Request again.
+12-25 10:05:44.116 W/Vision  ( 1394): Would have logged:
+12-25 10:05:44.116 W/Vision  ( 1394): # dsae@37884fe7
+12-25 10:05:44.116 I/Vision  ( 1394): Schedule retrying download ocr at 135004 with backoff 10 seconds
+12-25 10:05:44.269 I/GmsDebugLogger( 1394): [30] [VisionBarcode.optional:231818100800],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitBarcodeUi.optional:231818100000]
+12-25 10:05:44.618 I/GmsDebugLogger( 1394): [30] [VisionBarcode.optional:231818100800],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitBarcodeUi.optional:231818100000]
+12-25 10:05:44.800 I/AVDEMO  ( 5612): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.55 pitch=-0.01 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=1 5 fps 800x360
+12-25 10:05:45.863 I/AVDEMO  ( 5612): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.55 pitch=-0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=1 6 fps 800x360
+12-25 10:05:46.903 I/AVDEMO  ( 5612): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.55 pitch=-0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=1 6 fps 800x360
+12-25 10:05:47.941 I/AVDEMO  ( 5612): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.55 pitch=0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=1 8 fps 800x360
+12-25 10:05:49.057 I/AVDEMO  ( 5612): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.55 pitch=0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=1 8 fps 800x360
+12-25 10:05:49.187 I/AndroidRuntime( 6721): VM exiting with result code 0, cleanup skipped.
+12-25 10:05:49.410 I/AndroidRuntime( 6743): VM exiting with result code 0, cleanup skipped.
+12-25 10:05:49.821 I/AndroidRuntime( 6766): VM exiting with result code 0, cleanup skipped.
+12-25 10:05:50.121 I/AVDEMO  ( 5612): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.55 pitch=-0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=1 8 fps 800x360
+12-25 10:05:51.197 I/AVDEMO  ( 5612): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.55 pitch=-0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=1 7 fps 800x360
+12-25 10:05:52.231 I/AVDEMO  ( 5612): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.55 pitch=0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=1 7 fps 800x360
+12-25 10:05:53.346 I/AVDEMO  ( 5612): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.54 pitch=-0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=1 7 fps 800x360
+12-25 10:05:54.574 I/AndroidRuntime( 6823): VM exiting with result code 0, cleanup skipped.
+12-25 10:05:54.716 I/AndroidRuntime( 6842): VM exiting with result code 0, cleanup skipped.
+12-25 10:05:54.859 I/AndroidRuntime( 6861): VM exiting with result code 0, cleanup skipped.
+12-25 10:05:55.013 I/AndroidRuntime( 6886): VM exiting with result code 0, cleanup skipped.
+12-25 10:05:55.471 W/HandEngine( 6885): GPU not available
+12-25 10:05:55.471 W/HandEngine( 6885): java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-25 10:05:55.471 W/HandEngine( 6885): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-25 10:05:55.471 W/HandEngine( 6885): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-25 10:05:55.471 W/HandEngine( 6885): 	at java.lang.System.loadLibrary(System.java:1661)
+12-25 10:05:55.471 W/HandEngine( 6885): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-25 10:05:55.471 W/HandEngine( 6885): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-25 10:05:55.471 W/HandEngine( 6885): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:90)
+12-25 10:05:55.471 W/HandEngine( 6885): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:99)
+12-25 10:05:55.471 W/HandEngine( 6885): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:85)
+12-25 10:05:55.471 W/HandEngine( 6885): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-25 10:05:55.471 W/HandEngine( 6885): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-25 10:05:55.471 W/HandEngine( 6885): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-25 10:05:55.471 W/HandEngine( 6885): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-25 10:05:55.471 W/HandEngine( 6885): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-25 10:05:55.471 W/HandEngine( 6885): 	at android.os.Looper.loop(Looper.java:288)
+12-25 10:05:55.471 W/HandEngine( 6885): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-25 10:05:55.471 W/HandEngine( 6885): CPU not available
+12-25 10:05:55.471 W/HandEngine( 6885): java.lang.NoClassDefFoundError: com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker
+12-25 10:05:55.471 W/HandEngine( 6885): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:90)
+12-25 10:05:55.471 W/HandEngine( 6885): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:99)
+12-25 10:05:55.471 W/HandEngine( 6885): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:85)
+12-25 10:05:55.471 W/HandEngine( 6885): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-25 10:05:55.471 W/HandEngine( 6885): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-25 10:05:55.471 W/HandEngine( 6885): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-25 10:05:55.471 W/HandEngine( 6885): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-25 10:05:55.471 W/HandEngine( 6885): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-25 10:05:55.471 W/HandEngine( 6885): 	at android.os.Looper.loop(Looper.java:288)
+12-25 10:05:55.471 W/HandEngine( 6885): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-25 10:05:55.471 W/HandEngine( 6885): Caused by: java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-25 10:05:55.471 W/HandEngine( 6885): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-25 10:05:55.471 W/HandEngine( 6885): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-25 10:05:55.471 W/HandEngine( 6885): 	at java.lang.System.loadLibrary(System.java:1661)
+12-25 10:05:55.471 W/HandEngine( 6885): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-25 10:05:55.471 W/HandEngine( 6885): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-25 10:05:55.471 W/HandEngine( 6885): 	... 10 more
+12-25 10:05:55.939 I/Vision  ( 6885): cameras 640x480 640x480 [30, 30], 1280x720 640x480 [30, 30], 1920x1080 640x480 [30, 30]
+12-25 10:06:02.515 I/AndroidRuntime( 7014): VM exiting with result code 0, cleanup skipped.
+12-25 10:06:02.809 I/AndroidRuntime( 7033): VM exiting with result code 0, cleanup skipped.
+12-25 10:06:03.166 I/AndroidRuntime( 7052): VM exiting with result code 0, cleanup skipped.
+12-25 10:06:03.464 I/AndroidRuntime( 7071): VM exiting with result code 0, cleanup skipped.
+12-25 10:06:03.770 I/AVDEMO  ( 6885): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.57 pitch=-0.00 ap=0.00/0.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=0 6 fps 800x360
+12-25 10:06:03.882 I/AndroidRuntime( 7091): VM exiting with result code 0, cleanup skipped.
+12-25 10:06:05.555 I/AVDEMO  ( 6885): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.57 pitch=-0.00 ap=0.48/0.48 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=0 2 fps 800x360
+12-25 10:06:05.612 I/Vision  ( 6885): ready ar=false
+12-25 10:06:06.567 I/AVDEMO  ( 6885): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.57 pitch=0.00 ap=0.86/0.86 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=0 2 fps 800x360
+12-25 10:06:09.351 I/AVDEMO  ( 6885): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.56 pitch=-0.00 ap=0.93/0.93 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=0 0 fps 800x360
+12-25 10:06:09.987 I/GmsDebugLogger( 1394): [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+12-25 10:06:09.993 W/Vision  ( 1394): Request for optional module download of ocr failed. Request again.
+12-25 10:06:09.993 W/Vision  ( 1394): Would have logged:
+12-25 10:06:09.993 W/Vision  ( 1394): # dsae@37884fe7
+12-25 10:06:09.993 I/Vision  ( 1394): Schedule retrying download ocr at 160881 with backoff 10 seconds
+12-25 10:06:10.033 I/AndroidRuntime( 7269): VM exiting with result code 0, cleanup skipped.
+12-25 10:06:10.241 I/AndroidRuntime( 7289): VM exiting with result code 0, cleanup skipped.
+12-25 10:06:10.332 I/AndroidRuntime( 7308): VM exiting with result code 0, cleanup skipped.
+12-25 10:06:10.365 I/AVDEMO  ( 6885): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.56 pitch=-0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=1 0 fps 800x360
+12-25 10:06:11.437 I/AVDEMO  ( 6885): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.56 pitch=-0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=1 6 fps 800x360
+12-25 10:06:12.577 I/AVDEMO  ( 6885): TICK steps, moving (unsure 0.00, claim 1.0, 0 points, 0.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=-1.56 pitch=0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.025, -0.005) w=0.80 | help pos=(1.130, 0.023, -0.005) w=0.72 objs=0 ring=false lib=-1 sit=false fixes=1 7 fps 800x360
+12-25 10:06:14.825 I/Vision  ( 7427): Supported ABIS: [x86_64]
+12-25 10:06:15.047 I/GmsDebugLogger( 7427): [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+12-25 10:06:15.062 W/Vision  ( 7427): Request for optional module download of ocr failed. Request again.
+12-25 10:06:15.062 W/Vision  ( 7427): Would have logged:
+12-25 10:06:15.062 W/Vision  ( 7427): # dsae@37884fe7
+12-25 10:06:15.063 I/Vision  ( 7427): Schedule retrying download ocr at 165950 with backoff 20 seconds
+12-25 10:06:15.461 I/GCoreUlr( 7371): WorldUpdater received intent Intent { act=com.google.android.location.reporting.ACTION_UPDATE_WORLD cmp=com.google.android.gms/com.google.android.location.reporting.service.DispatchingService (has extras) } with receiverAction android.location.PROVIDERS_CHANGED
+12-25 10:06:15.463 I/GCoreUlr( 7371): WorldUpdater:android.location.PROVIDERS_CHANGED: Ensuring that reporting is stopped because of reasons: (no Google accounts)
+12-25 10:06:15.521 I/GCoreUlr( 7371): WorldUpdater received intent Intent { act=com.google.android.location.reporting.ACTION_UPDATE_WORLD cmp=com.google.android.gms/com.google.android.location.reporting.service.DispatchingService (has extras) } with receiverAction android.location.PROVIDERS_CHANGED
+12-25 10:06:15.537 I/GCoreUlr( 7371): WorldUpdater:android.location.PROVIDERS_CHANGED: Ensuring that reporting is stopped because of reasons: (no Google accounts)
+12-25 10:06:15.581 I/GCoreUlr( 7371): WorldUpdater received intent Intent { act=com.google.android.location.reporting.ACTION_UPDATE_WORLD cmp=com.google.android.gms/com.google.android.location.reporting.service.DispatchingService (has extras) } with receiverAction android.location.PROVIDERS_CHANGED
+12-25 10:06:15.583 I/GCoreUlr( 7371): WorldUpdater:android.location.PROVIDERS_CHANGED: Ensuring that reporting is stopped because of reasons: (no Google accounts)
+12-25 10:06:15.622 I/GCoreUlr( 7371): WorldUpdater received intent Intent { act=com.google.android.location.reporting.ACTION_UPDATE_WORLD cmp=com.google.android.gms/com.google.android.location.reporting.service.DispatchingService (has extras) } with receiverAction android.location.PROVIDERS_CHANGED
+12-25 10:06:15.636 I/GCoreUlr( 7371): WorldUpdater:android.location.PROVIDERS_CHANGED: Ensuring that reporting is stopped because of reasons: (no Google accounts)
+12-25 10:06:15.874 W/Vision  ( 7427): Error loading optional module com.google.android.gms.vision.ocr: ahbb: No acceptable module com.google.android.gms.vision.ocr found. Local version is 0 and remote version is 0.
+12-25 10:06:15.877 W/Vision  ( 7427): Error loading optional module com.google.android.gms.vision.ocr: ahbb: No acceptable module com.google.android.gms.vision.ocr found. Local version is 0 and remote version is 0.
+12-25 10:06:16.291 W/Vision  ( 7427): Error loading optional module com.google.android.gms.vision.ocr: ahbb: No acceptable module com.google.android.gms.vision.ocr found. Local version is 0 and remote version is 0.
+12-25 10:06:16.294 W/Vision  ( 7427): Error loading optional module com.google.android.gms.vision.ocr: ahbb: No acceptable module com.google.android.gms.vision.ocr found. Local version is 0 and remote version is 0.
+12-25 10:06:17.311 W/HandEngine( 7675): GPU not available
+12-25 10:06:17.311 W/HandEngine( 7675): java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-25 10:06:17.311 W/HandEngine( 7675): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-25 10:06:17.311 W/HandEngine( 7675): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-25 10:06:17.311 W/HandEngine( 7675): 	at java.lang.System.loadLibrary(System.java:1661)
+12-25 10:06:17.311 W/HandEngine( 7675): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-25 10:06:17.311 W/HandEngine( 7675): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-25 10:06:17.311 W/HandEngine( 7675): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:90)
+12-25 10:06:17.311 W/HandEngine( 7675): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:99)
+12-25 10:06:17.311 W/HandEngine( 7675): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:85)
+12-25 10:06:17.311 W/HandEngine( 7675): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-25 10:06:17.311 W/HandEngine( 7675): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-25 10:06:17.311 W/HandEngine( 7675): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-25 10:06:17.311 W/HandEngine( 7675): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-25 10:06:17.311 W/HandEngine( 7675): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-25 10:06:17.311 W/HandEngine( 7675): 	at android.os.Looper.loop(Looper.java:288)
+12-25 10:06:17.311 W/HandEngine( 7675): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-25 10:06:17.311 W/HandEngine( 7675): CPU not available
+12-25 10:06:17.311 W/HandEngine( 7675): java.lang.NoClassDefFoundError: com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker
+12-25 10:06:17.311 W/HandEngine( 7675): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:90)
+12-25 10:06:17.311 W/HandEngine( 7675): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:99)
+12-25 10:06:17.311 W/HandEngine( 7675): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:85)
+12-25 10:06:17.311 W/HandEngine( 7675): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-25 10:06:17.311 W/HandEngine( 7675): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-25 10:06:17.311 W/HandEngine( 7675): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-25 10:06:17.311 W/HandEngine( 7675): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-25 10:06:17.311 W/HandEngine( 7675): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-25 10:06:17.311 W/HandEngine( 7675): 	at android.os.Looper.loop(Looper.java:288)
+12-25 10:06:17.311 W/HandEngine( 7675): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-25 10:06:17.311 W/HandEngine( 7675): Caused by: java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-25 10:06:17.311 W/HandEngine( 7675): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-25 10:06:17.311 W/HandEngine( 7675): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-25 10:06:17.311 W/HandEngine( 7675): 	at java.lang.System.loadLibrary(System.java:1661)
+12-25 10:06:17.311 W/HandEngine( 7675): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-25 10:06:17.311 W/HandEngine( 7675): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-25 10:06:17.311 W/HandEngine( 7675): 	... 10 more
+12-25 10:06:17.743 I/GmsDebugLogger( 7427): [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+12-25 10:06:17.754 I/Vision  ( 7675): cameras 640x480 640x480 [30, 30], 1280x720 640x480 [30, 30], 1920x1080 640x480 [30, 30]
+12-25 10:06:17.774 W/Vision  ( 7427): Request for optional module download of ocr failed. Request again.
+12-25 10:06:17.774 W/Vision  ( 7427): Would have logged:
+12-25 10:06:17.774 W/Vision  ( 7427): # dsae@37884fe7
+12-25 10:06:17.774 I/Vision  ( 7427): Schedule retrying download ocr at 168662 with backoff 10 seconds
+12-25 10:06:17.780 I/GCoreUlr( 7371): WorldUpdater received intent Intent { act=com.google.android.location.reporting.ACTION_UPDATE_WORLD cmp=com.google.android.gms/com.google.android.location.reporting.service.DispatchingService (has extras) } with receiverAction com.google.android.location.internal.server.ACTION_RESTARTED
+12-25 10:06:17.797 I/GCoreUlr( 7371): WorldUpdater:com.google.android.location.internal.server.ACTION_RESTARTED: Ensuring that reporting is stopped because of reasons: (no Google accounts)
+12-25 10:06:20.290 I/AVDEMO  ( 7675): TICK AR, moving (unsure 0.00, claim 1.0, 0 points, 5.1 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=0.00 pitch=0.00 ap=0.00/0.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(-0.001, -0.025, -1.250) w=0.80 | help pos=(-0.001, 0.023, -1.130) w=0.69 objs=0 ring=false lib=-1 sit=false fixes=0 0 fps 800x360
+12-25 10:06:21.381 I/Vision  ( 7675): ready ar=true
+12-25 10:06:22.928 I/AVDEMO  ( 7675): TICK AR, moving (still 0.33, claim 1.0, 2087 points, 10.9 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=0.00 pitch=0.00 ap=0.48/0.48 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(-0.001, -0.025, -1.250) w=0.80 | help pos=(-0.001, 0.023, -1.130) w=0.69 objs=0 ring=false lib=-1 sit=false fixes=0 0 fps 800x360
+12-25 10:06:24.300 I/AVDEMO  ( 7675): TICK AR, moving (still 0.33, claim 1.0, 2087 points, 10.9 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=0.00 pitch=0.00 ap=0.86/0.86 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(-0.001, -0.025, -1.250) w=0.80 | help pos=(-0.001, 0.023, -1.130) w=0.69 objs=0 ring=false lib=-1 sit=false fixes=0 0 fps 800x360
+12-25 10:06:26.720 I/AVDEMO  ( 7675): TICK AR, moving (still 0.33, claim 1.0, 2087 points, 10.9 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=0.00 pitch=0.00 ap=0.96/0.96 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(-0.001, -0.025, -1.250) w=0.80 | help pos=(-0.001, 0.023, -1.130) w=0.69 objs=0 ring=false lib=-1 sit=false fixes=0 0 fps 800x360
+12-25 10:06:27.883 I/AVDEMO  ( 7675): TICK AR, moving (still 0.33, claim 1.0, 2087 points, 10.9 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=0.00 pitch=0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(-0.001, -0.025, -1.250) w=0.80 | help pos=(-0.001, 0.023, -1.130) w=0.69 objs=0 ring=false lib=-1 sit=false fixes=0 0 fps 800x360
+12-25 10:06:27.905 I/GmsDebugLogger( 7427): [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+12-25 10:06:27.908 W/Vision  ( 7427): Request for optional module download of ocr failed. Request again.
+12-25 10:06:27.909 W/Vision  ( 7427): Would have logged:
+12-25 10:06:27.909 W/Vision  ( 7427): # dsae@37884fe7
+12-25 10:06:27.909 I/Vision  ( 7427): Schedule retrying download ocr at 178797 with backoff 20 seconds
+12-25 10:06:28.833 I/AVDEMO  ( 7675): TICK AR, moving (still 0.33, claim 1.0, 2087 points, 10.9 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=0.00 pitch=0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(-0.001, -0.025, -1.250) w=0.80 | help pos=(-0.001, 0.023, -1.130) w=0.69 objs=0 ring=false lib=-1 sit=false fixes=0 7 fps 800x360
+12-25 10:06:29.896 I/AVDEMO  ( 7675): TICK AR, moving (still 0.33, claim 1.0, 2087 points, 10.9 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=0.00 pitch=0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(-0.001, -0.025, -1.250) w=0.80 | help pos=(-0.001, 0.023, -1.130) w=0.69 objs=0 ring=false lib=-1 sit=false fixes=0 11 fps 800x360
+12-25 10:06:30.900 I/AVDEMO  ( 7675): TICK AR, moving (still 0.33, claim 1.0, 2087 points, 10.9 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=0.00 pitch=0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(-0.001, -0.025, -1.250) w=0.80 | help pos=(-0.001, 0.023, -1.130) w=0.69 objs=0 ring=false lib=-1 sit=false fixes=1 11 fps 800x360
+12-25 10:06:31.116 I/GmsDebugLogger( 7427): [30] [VisionBarcode.optional:231818100800],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitBarcodeUi.optional:231818100000]
+12-25 10:06:31.482 I/GmsDebugLogger( 7427): [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+12-25 10:06:31.487 W/Vision  ( 7427): Request for optional module download of ocr failed. Request again.
+12-25 10:06:31.488 W/Vision  ( 7427): Would have logged:
+12-25 10:06:31.488 W/Vision  ( 7427): # dsae@44f943d5
+12-25 10:06:31.488 I/Vision  ( 7427): Schedule retrying download ocr at 182375 with backoff 10 seconds
+12-25 10:06:31.960 I/AVDEMO  ( 7675): TICK AR, moving (still 0.33, claim 1.0, 2087 points, 10.9 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=0.00 pitch=0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(-0.001, -0.025, -1.250) w=0.80 | help pos=(-0.001, 0.023, -1.130) w=0.69 objs=0 ring=false lib=-1 sit=false fixes=1 13 fps 800x360
+12-25 10:06:32.438 I/GCoreUlr( 7371): WorldUpdater received intent Intent { act=com.google.android.location.reporting.ACTION_UPDATE_WORLD cmp=com.google.android.gms/com.google.android.location.reporting.service.DispatchingService (has extras) } with receiverAction init
+12-25 10:06:32.448 I/GCoreUlr( 7371): WorldUpdater:init: Ensuring that reporting is stopped because of reasons: (no Google accounts)
+12-25 10:06:32.974 I/AVDEMO  ( 7675): TICK AR, moving (still 0.33, claim 1.0, 2087 points, 10.9 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=0.00 pitch=0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(-0.001, -0.025, -1.250) w=0.80 | help pos=(-0.001, 0.023, -1.130) w=0.69 objs=0 ring=false lib=-1 sit=false fixes=1 12 fps 800x360
+12-25 10:06:34.012 I/AVDEMO  ( 7675): TICK AR, moving (still 0.33, claim 1.0, 2087 points, 10.9 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=0.00 pitch=0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(-0.001, -0.025, -1.250) w=0.80 | help pos=(-0.001, 0.023, -1.130) w=0.69 objs=0 ring=false lib=-1 sit=false fixes=1 12 fps 800x360
+12-25 10:06:35.777 W/HandEngine( 8087): GPU not available
+12-25 10:06:35.777 W/HandEngine( 8087): java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-25 10:06:35.777 W/HandEngine( 8087): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-25 10:06:35.777 W/HandEngine( 8087): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-25 10:06:35.777 W/HandEngine( 8087): 	at java.lang.System.loadLibrary(System.java:1661)
+12-25 10:06:35.777 W/HandEngine( 8087): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-25 10:06:35.777 W/HandEngine( 8087): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-25 10:06:35.777 W/HandEngine( 8087): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:90)
+12-25 10:06:35.777 W/HandEngine( 8087): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:99)
+12-25 10:06:35.777 W/HandEngine( 8087): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:85)
+12-25 10:06:35.777 W/HandEngine( 8087): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-25 10:06:35.777 W/HandEngine( 8087): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-25 10:06:35.777 W/HandEngine( 8087): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-25 10:06:35.777 W/HandEngine( 8087): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-25 10:06:35.777 W/HandEngine( 8087): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-25 10:06:35.777 W/HandEngine( 8087): 	at android.os.Looper.loop(Looper.java:288)
+12-25 10:06:35.777 W/HandEngine( 8087): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-25 10:06:35.778 W/HandEngine( 8087): CPU not available
+12-25 10:06:35.778 W/HandEngine( 8087): java.lang.NoClassDefFoundError: com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker
+12-25 10:06:35.778 W/HandEngine( 8087): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:90)
+12-25 10:06:35.778 W/HandEngine( 8087): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:99)
+12-25 10:06:35.778 W/HandEngine( 8087): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:85)
+12-25 10:06:35.778 W/HandEngine( 8087): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-25 10:06:35.778 W/HandEngine( 8087): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-25 10:06:35.778 W/HandEngine( 8087): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-25 10:06:35.778 W/HandEngine( 8087): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-25 10:06:35.778 W/HandEngine( 8087): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-25 10:06:35.778 W/HandEngine( 8087): 	at android.os.Looper.loop(Looper.java:288)
+12-25 10:06:35.778 W/HandEngine( 8087): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-25 10:06:35.778 W/HandEngine( 8087): Caused by: java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-25 10:06:35.778 W/HandEngine( 8087): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-25 10:06:35.778 W/HandEngine( 8087): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-25 10:06:35.778 W/HandEngine( 8087): 	at java.lang.System.loadLibrary(System.java:1661)
+12-25 10:06:35.778 W/HandEngine( 8087): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-25 10:06:35.778 W/HandEngine( 8087): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-25 10:06:35.778 W/HandEngine( 8087): 	... 10 more
+12-25 10:06:36.148 I/Vision  ( 8087): cameras 640x480 640x480 [30, 30], 1280x720 640x480 [30, 30], 1920x1080 640x480 [30, 30]
+12-25 10:06:38.537 I/AVDEMO  ( 8087): TICK AR, moving (unsure 0.00, claim 1.0, 0 points, 0.5 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=0.00 pitch=-0.00 ap=0.00/0.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(-0.001, -0.025, -1.250) w=0.80 | help pos=(-0.001, 0.022, -1.130) w=0.69 objs=0 ring=false lib=-1 sit=false fixes=0 0 fps 800x360
+12-25 10:06:39.414 I/Vision  ( 8087): ready ar=true
+12-25 10:06:40.253 I/AVDEMO  ( 8087): TICK AR, standing (still 0.30, claim 1.0, 2097 points, 1.8 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.129, 0.000, -0.161) yaw=0.00 pitch=0.00 ap=0.48/0.48 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(-0.001, -0.025, -1.250) w=0.80 | help pos=(-0.001, 0.022, -1.130) w=0.69 objs=0 ring=false lib=-1 sit=false fixes=0 1 fps 800x360
+12-25 10:06:41.600 I/GmsDebugLogger( 7427): [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+12-25 10:06:41.610 W/Vision  ( 7427): Request for optional module download of ocr failed. Request again.
+12-25 10:06:41.611 W/Vision  ( 7427): Would have logged:
+12-25 10:06:41.611 W/Vision  ( 7427): # dsae@37884fe7
+12-25 10:06:41.611 I/Vision  ( 7427): Schedule retrying download ocr at 192499 with backoff 20 seconds
+12-25 10:06:44.270 I/AVDEMO  ( 8087): TICK AR, standing (still 0.24, claim 2.4, 2092 points, 5.4 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.129, 0.000, -0.161) yaw=0.00 pitch=0.00 ap=0.73/0.73 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(-0.001, -0.025, -1.250) w=0.80 | help pos=(-0.001, 0.022, -1.130) w=0.69 objs=0 ring=false lib=-1 sit=false fixes=0 0 fps 800x360
+12-25 10:06:45.394 I/AVDEMO  ( 8087): TICK AR, standing (still 0.09, claim 1.0, 2092 points, 7.4 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.129, 0.000, -0.161) yaw=0.00 pitch=-0.00 ap=0.99/0.99 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(-0.001, -0.025, -1.250) w=0.80 | help pos=(-0.001, 0.022, -1.130) w=0.69 objs=0 ring=false lib=-1 sit=false fixes=0 0 fps 800x360
+12-25 10:06:46.473 I/AVDEMO  ( 8087): TICK AR, standing (still 0.09, claim 1.0, 2092 points, 7.4 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.129, 0.000, -0.161) yaw=0.00 pitch=-0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(-0.001, -0.025, -1.250) w=0.80 | help pos=(-0.001, 0.022, -1.130) w=0.69 objs=0 ring=false lib=-1 sit=false fixes=0 5 fps 800x360
+12-25 10:06:47.458 I/AVDEMO  ( 8087): TICK AR, standing (still 0.09, claim 1.0, 2092 points, 7.4 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.129, 0.000, -0.161) yaw=0.00 pitch=-0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(-0.001, -0.025, -1.250) w=0.80 | help pos=(-0.001, 0.022, -1.130) w=0.69 objs=0 ring=false lib=-1 sit=false fixes=0 4 fps 800x360
+12-25 10:06:48.477 I/AVDEMO  ( 8087): TICK AR, standing (still 0.09, claim 1.0, 2092 points, 7.4 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.129, 0.000, -0.161) yaw=0.00 pitch=-0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(-0.001, -0.025, -1.250) w=0.80 | help pos=(-0.001, 0.022, -1.130) w=0.69 objs=0 ring=false lib=-1 sit=false fixes=0 4 fps 800x360
+12-25 10:06:49.269 I/AndroidRuntime( 8203): VM exiting with result code 0, cleanup skipped.
+12-25 10:06:50.950 W/HandEngine( 8327): GPU not available
+12-25 10:06:50.950 W/HandEngine( 8327): java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-25 10:06:50.950 W/HandEngine( 8327): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-25 10:06:50.950 W/HandEngine( 8327): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-25 10:06:50.950 W/HandEngine( 8327): 	at java.lang.System.loadLibrary(System.java:1661)
+12-25 10:06:50.950 W/HandEngine( 8327): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-25 10:06:50.950 W/HandEngine( 8327): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-25 10:06:50.950 W/HandEngine( 8327): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:90)
+12-25 10:06:50.950 W/HandEngine( 8327): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:99)
+12-25 10:06:50.950 W/HandEngine( 8327): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:85)
+12-25 10:06:50.950 W/HandEngine( 8327): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-25 10:06:50.950 W/HandEngine( 8327): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-25 10:06:50.950 W/HandEngine( 8327): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-25 10:06:50.950 W/HandEngine( 8327): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-25 10:06:50.950 W/HandEngine( 8327): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-25 10:06:50.950 W/HandEngine( 8327): 	at android.os.Looper.loop(Looper.java:288)
+12-25 10:06:50.950 W/HandEngine( 8327): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-25 10:06:50.950 W/HandEngine( 8327): CPU not available
+12-25 10:06:50.950 W/HandEngine( 8327): java.lang.NoClassDefFoundError: com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker
+12-25 10:06:50.950 W/HandEngine( 8327): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:90)
+12-25 10:06:50.950 W/HandEngine( 8327): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:99)
+12-25 10:06:50.950 W/HandEngine( 8327): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:85)
+12-25 10:06:50.950 W/HandEngine( 8327): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-25 10:06:50.950 W/HandEngine( 8327): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-25 10:06:50.950 W/HandEngine( 8327): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-25 10:06:50.950 W/HandEngine( 8327): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-25 10:06:50.950 W/HandEngine( 8327): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-25 10:06:50.950 W/HandEngine( 8327): 	at android.os.Looper.loop(Looper.java:288)
+12-25 10:06:50.950 W/HandEngine( 8327): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-25 10:06:50.950 W/HandEngine( 8327): Caused by: java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-25 10:06:50.950 W/HandEngine( 8327): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-25 10:06:50.950 W/HandEngine( 8327): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-25 10:06:50.950 W/HandEngine( 8327): 	at java.lang.System.loadLibrary(System.java:1661)
+12-25 10:06:50.950 W/HandEngine( 8327): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-25 10:06:50.950 W/HandEngine( 8327): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-25 10:06:50.950 W/HandEngine( 8327): 	... 10 more
+12-25 10:06:51.439 I/Vision  ( 8327): cameras 640x480 640x480 [30, 30], 1280x720 640x480 [30, 30], 1920x1080 640x480 [30, 30]
+12-25 10:06:54.424 I/AVDEMO  ( 8327): TICK AR, moving (unsure 0.00, claim 1.0, 0 points, 0.4 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.000, 0.000, 0.000) yaw=0.00 pitch=0.00 ap=0.00/0.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(-0.000, -0.025, -1.250) w=0.80 | help pos=(-0.000, 0.023, -1.130) w=0.69 objs=0 ring=false lib=-1 sit=false fixes=0 0 fps 800x360
+12-25 10:06:54.770 I/GCoreUlr( 7371): WorldUpdater received intent Intent { act=com.google.android.location.reporting.ACTION_UPDATE_WORLD cmp=com.google.android.gms/com.google.android.location.reporting.service.DispatchingService (has extras) } with receiverAction com.google.gservices.intent.action.GSERVICES_CHANGED
+12-25 10:06:54.774 I/GCoreUlr( 7371): WorldUpdater:com.google.gservices.intent.action.GSERVICES_CHANGED: Ensuring that reporting is stopped because of reasons: (no Google accounts)
+12-25 10:06:55.324 I/Vision  ( 8327): ready ar=true
+12-25 10:06:56.017 I/AVDEMO  ( 8327): TICK AR, standing (still 0.29, claim 1.0, 2121 points, 10.1 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.005, 0.000, -0.006) yaw=0.00 pitch=-0.00 ap=0.48/0.48 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(-0.000, -0.025, -1.250) w=0.80 | help pos=(-0.000, 0.023, -1.130) w=0.69 objs=0 ring=false lib=-1 sit=false fixes=0 1 fps 800x360
+12-25 10:06:57.140 I/AVDEMO  ( 8327): TICK AR, standing (still 0.34, claim 1.0, 2098 points, 24.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.005, 0.000, -0.006) yaw=0.00 pitch=-0.00 ap=0.73/0.73 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(-0.000, -0.025, -1.250) w=0.80 | help pos=(-0.000, 0.023, -1.130) w=0.69 objs=0 ring=false lib=-1 sit=false fixes=0 1 fps 800x360
+12-25 10:06:59.594 I/AVDEMO  ( 8327): TICK AR, standing (still 0.24, claim 2.0, 2111 points, 24.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.005, 0.000, -0.006) yaw=0.00 pitch=-0.00 ap=0.93/0.93 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(-0.000, -0.025, -1.250) w=0.80 | help pos=(-0.000, 0.023, -1.130) w=0.69 objs=0 ring=false lib=-1 sit=false fixes=0 0 fps 800x360
+12-25 10:07:00.623 I/AVDEMO  ( 8327): TICK AR, standing (still 0.24, claim 2.0, 2111 points, 24.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.005, 0.000, -0.006) yaw=0.00 pitch=-0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(-0.000, -0.025, -1.250) w=0.80 | help pos=(-0.000, 0.023, -1.130) w=0.69 objs=0 ring=false lib=-1 sit=false fixes=0 0 fps 800x360
+12-25 10:07:01.680 I/AVDEMO  ( 8327): TICK AR, standing (still 0.24, claim 2.0, 2111 points, 24.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.005, 0.000, -0.006) yaw=0.00 pitch=-0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(-0.000, -0.025, -1.250) w=0.80 | help pos=(-0.000, 0.023, -1.130) w=0.69 objs=0 ring=false lib=-1 sit=false fixes=0 6 fps 800x360
+12-25 10:07:02.697 I/AVDEMO  ( 8327): TICK AR, standing (still 0.24, claim 2.0, 2111 points, 24.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.005, 0.000, -0.006) yaw=0.00 pitch=-0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(-0.000, -0.025, -1.250) w=0.80 | help pos=(-0.000, 0.023, -1.130) w=0.69 objs=0 ring=false lib=-1 sit=false fixes=0 7 fps 800x360
+12-25 10:07:03.515 I/GmsDebugLogger( 7427): [30] [VisionOcrDynamite.integ:231602402100000],[VisionBarcode.optional:231818100800],[MapsCoreDynamite.integ:264320701100800],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800],[MlkitBarcodeUi.optional:231818100000]
+12-25 10:07:03.733 I/AndroidRuntime( 8531): VM exiting with result code 0, cleanup skipped.
+12-25 10:07:03.734 I/AVDEMO  ( 8327): TICK AR, standing (still 0.24, claim 2.0, 2111 points, 24.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.005, 0.000, -0.006) yaw=0.00 pitch=-0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(-0.000, -0.025, -1.250) w=0.80 | help pos=(-0.000, 0.023, -1.130) w=0.69 objs=0 ring=false lib=-1 sit=false fixes=0 7 fps 800x360
+12-25 10:07:03.907 I/AndroidRuntime( 8550): VM exiting with result code 0, cleanup skipped.
+12-25 10:07:04.023 I/AndroidRuntime( 8575): VM exiting with result code 0, cleanup skipped.
+12-25 10:07:04.766 I/AVDEMO  ( 8327): TICK AR, standing (still 0.24, claim 2.0, 2111 points, 24.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.005, 0.000, -0.006) yaw=0.00 pitch=-0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(-0.000, -0.025, -1.250) w=0.80 | help pos=(-0.000, 0.023, -1.130) w=0.69 objs=0 ring=false lib=-1 sit=false fixes=0 14 fps 800x360
+12-25 10:07:05.806 I/AVDEMO  ( 8327): TICK AR, standing (still 0.24, claim 2.0, 2111 points, 24.0 ms), slides stopped 0, believed 0, refused 0, lost 0 times, room map 0 marks, sees 0, knows 0 (), recognised 0 of 0, put right 0 times, learnt 0, ARCore points up to 0, 0 steps, 0.54 m each at=(0.005, 0.000, -0.006) yaw=0.00 pitch=-0.00 ap=1.00/1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(-0.000, -0.025, -1.250) w=0.80 | help pos=(-0.000, 0.023, -1.130) w=0.69 objs=0 ring=false lib=-1 sit=false fixes=0 12 fps 800x360
+12-25 10:07:08.083 I/AndroidRuntime( 8685): VM exiting with result code 0, cleanup skipped.
+12-25 10:07:08.168 I/AndroidRuntime( 8708): VM exiting with result code 0, cleanup skipped.
+12-25 10:07:08.241 I/AndroidRuntime( 8728): VM exiting with result code 0, cleanup skipped.
+12-25 10:07:08.332 I/AndroidRuntime( 8747): VM exiting with result code 0, cleanup skipped.
+12-25 10:07:08.539 I/AndroidRuntime( 8768): VM exiting with result code 0, cleanup skipped.
+12-25 10:07:09.057 W/HandEngine( 8786): GPU not available
+12-25 10:07:09.057 W/HandEngine( 8786): java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-25 10:07:09.057 W/HandEngine( 8786): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-25 10:07:09.057 W/HandEngine( 8786): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-25 10:07:09.057 W/HandEngine( 8786): 	at java.lang.System.loadLibrary(System.java:1661)
+12-25 10:07:09.057 W/HandEngine( 8786): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-25 10:07:09.057 W/HandEngine( 8786): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-25 10:07:09.057 W/HandEngine( 8786): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:90)
+12-25 10:07:09.057 W/HandEngine( 8786): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:99)
+12-25 10:07:09.057 W/HandEngine( 8786): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:85)
+12-25 10:07:09.057 W/HandEngine( 8786): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-25 10:07:09.057 W/HandEngine( 8786): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-25 10:07:09.057 W/HandEngine( 8786): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-25 10:07:09.057 W/HandEngine( 8786): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-25 10:07:09.057 W/HandEngine( 8786): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-25 10:07:09.057 W/HandEngine( 8786): 	at android.os.Looper.loop(Looper.java:288)
+12-25 10:07:09.057 W/HandEngine( 8786): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-25 10:07:09.057 W/HandEngine( 8786): CPU not available
+12-25 10:07:09.057 W/HandEngine( 8786): java.lang.NoClassDefFoundError: com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker
+12-25 10:07:09.057 W/HandEngine( 8786): 	at com.alvimio.vision.HandEngine.build(HandEngine.kt:90)
+12-25 10:07:09.057 W/HandEngine( 8786): 	at com.alvimio.vision.HandEngine.open(HandEngine.kt:99)
+12-25 10:07:09.057 W/HandEngine( 8786): 	at com.alvimio.vision.HandEngine._init_$lambda$1(HandEngine.kt:85)
+12-25 10:07:09.057 W/HandEngine( 8786): 	at com.alvimio.vision.HandEngine.$r8$lambda$-wgAl-BHcacw124S1Xp05C9YDYI(Unknown Source:0)
+12-25 10:07:09.057 W/HandEngine( 8786): 	at com.alvimio.vision.HandEngine$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-25 10:07:09.057 W/HandEngine( 8786): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-25 10:07:09.057 W/HandEngine( 8786): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-25 10:07:09.057 W/HandEngine( 8786): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-25 10:07:09.057 W/HandEngine( 8786): 	at android.os.Looper.loop(Looper.java:288)
+12-25 10:07:09.057 W/HandEngine( 8786): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-25 10:07:09.057 W/HandEngine( 8786): Caused by: java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-25 10:07:09.057 W/HandEngine( 8786): 	at java.lang.Runtime.loadLibrary0(Runtime.java:1077)
+12-25 10:07:09.057 W/HandEngine( 8786): 	at java.lang.Runtime.loadLibrary0(Runtime.java:998)
+12-25 10:07:09.057 W/HandEngine( 8786): 	at java.lang.System.loadLibrary(System.java:1661)
+12-25 10:07:09.057 W/HandEngine( 8786): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.<clinit>(HandLandmarker.java:93)
+12-25 10:07:09.057 W/HandEngine( 8786): 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:154)
+12-25 10:07:09.057 W/HandEngine( 8786): 	... 10 more
+12-25 10:07:12.916 I/AVDEMO  ( 8786): TICK camera, standing, 21 spots, lost 0 times, 21 ms at=(0.000, 0.000, 0.000) yaw=-1.57 pitch=0.00 ap=0.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=0 17 fps 800x360
+12-25 10:07:13.916 I/Vision  ( 8786): ready ar=false
+12-25 10:07:14.018 I/GmsDebugLogger( 7427): [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+12-25 10:07:14.303 W/Vision  ( 7427): Request for optional module download of ocr failed. Request again.
+12-25 10:07:14.304 W/Vision  ( 7427): Would have logged:
+12-25 10:07:14.304 W/Vision  ( 7427): # dsae@37884fe7
+12-25 10:07:14.304 I/Vision  ( 7427): Schedule retrying download ocr at 225192 with backoff 40 seconds
+12-25 10:07:14.389 I/AVDEMO  ( 8786): TICK camera, standing, 19 spots, lost 0 times, 20 ms at=(0.000, 0.000, 0.000) yaw=-1.57 pitch=-0.00 ap=0.48 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=0 1 fps 800x360
+12-25 10:07:15.539 I/AVDEMO  ( 8786): TICK camera, standing, 19 spots, lost 0 times, 35 ms at=(0.000, 0.000, 0.000) yaw=-1.57 pitch=0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=0 1 fps 800x360
+12-25 10:07:17.637 I/AVDEMO  ( 8786): TICK camera, standing, 19 spots, lost 0 times, 38 ms at=(0.000, 0.000, 0.000) yaw=-1.57 pitch=0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=0 3 fps 800x360
+12-25 10:07:18.660 I/AVDEMO  ( 8786): TICK camera, standing, 19 spots, lost 0 times, 27 ms at=(0.000, 0.000, 0.000) yaw=-1.57 pitch=0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=0 3 fps 800x360
+12-25 10:07:19.686 I/AVDEMO  ( 8786): TICK camera, standing, 19 spots, lost 0 times, 25 ms at=(0.000, 0.000, 0.000) yaw=-1.57 pitch=-0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=0 20 fps 800x360
+12-25 10:07:20.779 I/AVDEMO  ( 8786): TICK camera, standing, 21 spots, lost 0 times, 27 ms at=(0.000, 0.000, 0.000) yaw=-1.57 pitch=-0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=0 16 fps 800x360
+12-25 10:07:21.781 I/AVDEMO  ( 8786): TICK camera, standing, 30 spots, lost 0 times, 26 ms at=(0.000, 0.000, 0.000) yaw=-1.57 pitch=0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=0 16 fps 800x360
+12-25 10:07:22.850 I/AVDEMO  ( 8786): TICK camera, standing, 19 spots, lost 0 times, 24 ms at=(0.000, 0.000, 0.000) yaw=-1.57 pitch=0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=0 19 fps 800x360
+12-25 10:07:23.912 I/AVDEMO  ( 8786): TICK camera, standing, 21 spots, lost 0 times, 28 ms at=(0.000, 0.000, 0.000) yaw=-1.57 pitch=-0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=0 17 fps 800x360
+12-25 10:07:24.910 I/AVDEMO  ( 8786): TICK camera, standing, 22 spots, lost 0 times, 24 ms at=(0.000, 0.000, 0.000) yaw=-1.57 pitch=0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=0 17 fps 800x360
+12-25 10:07:25.963 I/AVDEMO  ( 8786): TICK camera, standing, 22 spots, lost 0 times, 24 ms at=(0.000, 0.000, 0.000) yaw=-1.57 pitch=0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=0 18 fps 800x360
+12-25 10:07:26.979 I/AVDEMO  ( 8786): TICK camera, standing, 35 spots, lost 0 times, 25 ms at=(0.000, 0.000, 0.000) yaw=-1.57 pitch=-0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=0 19 fps 800x360
+12-25 10:07:28.100 I/AVDEMO  ( 8786): TICK camera, standing, 24 spots, lost 0 times, 20 ms at=(0.000, 0.000, 0.000) yaw=-1.57 pitch=0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=0 19 fps 800x360
+12-25 10:07:29.093 I/AVDEMO  ( 8786): TICK camera, standing, 37 spots, lost 0 times, 21 ms at=(0.000, 0.000, 0.000) yaw=-1.57 pitch=0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=0 18 fps 800x360
+12-25 10:07:30.100 I/AVDEMO  ( 8786): TICK camera, standing, 22 spots, lost 0 times, 17 ms at=(0.000, 0.000, 0.000) yaw=-1.57 pitch=-0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=0 21 fps 800x360
+12-25 10:07:31.139 I/AVDEMO  ( 8786): TICK camera, standing, 22 spots, lost 0 times, 16 ms at=(0.000, 0.000, 0.000) yaw=-1.57 pitch=-0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=0 21 fps 800x360
+12-25 10:07:32.178 I/AVDEMO  ( 8786): TICK camera, standing, 37 spots, lost 0 times, 17 ms at=(0.000, 0.000, 0.000) yaw=-1.57 pitch=0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=1 20 fps 800x360
+12-25 10:07:33.311 I/AVDEMO  ( 8786): TICK camera, standing, 22 spots, lost 0 times, 20 ms at=(0.000, 0.000, 0.000) yaw=-1.57 pitch=0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=1 19 fps 800x360
+12-25 10:07:34.291 I/AVDEMO  ( 8786): TICK camera, standing, 25 spots, lost 0 times, 15 ms at=(0.000, 0.000, 0.000) yaw=-1.57 pitch=-0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=1 19 fps 800x360
+12-25 10:07:35.309 I/AVDEMO  ( 8786): TICK camera, moving, 27 spots, lost 0 times, 15 ms at=(-0.007, 0.000, 0.051) yaw=-1.57 pitch=0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=1 24 fps 800x360
+12-25 10:07:36.360 I/AVDEMO  ( 8786): TICK camera, moving, 28 spots, lost 0 times, 14 ms at=(-0.020, -0.004, 0.058) yaw=-1.57 pitch=0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=1 28 fps 800x360
+12-25 10:07:37.312 I/AVDEMO  ( 8786): TICK camera, moving, 27 spots, lost 0 times, 13 ms at=(0.002, -0.004, 0.022) yaw=-1.57 pitch=0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=1 28 fps 800x360
+12-25 10:07:38.314 I/AVDEMO  ( 8786): TICK camera, standing, 13 spots, lost 0 times, 13 ms at=(0.000, -0.000, 0.000) yaw=-1.57 pitch=0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=1 27 fps 800x360
+12-25 10:07:39.315 I/AVDEMO  ( 8786): TICK camera, moving, 24 spots, lost 0 times, 11 ms at=(0.005, -0.000, -0.046) yaw=-1.57 pitch=0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=1 26 fps 800x360
+12-25 10:07:40.328 I/AVDEMO  ( 8786): TICK camera, moving, 25 spots, lost 0 times, 10 ms at=(0.008, 0.000, -0.027) yaw=-1.57 pitch=0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=1 26 fps 800x360
+12-25 10:07:41.360 I/AVDEMO  ( 8786): TICK camera, standing, 25 spots, lost 0 times, 10 ms at=(0.000, 0.000, -0.000) yaw=-1.57 pitch=-0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=1 26 fps 800x360
+12-25 10:07:42.358 I/AVDEMO  ( 8786): TICK camera, standing, 25 spots, lost 0 times, 10 ms at=(0.000, 0.000, -0.000) yaw=-1.57 pitch=0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=1 28 fps 800x360
+12-25 10:07:43.399 I/AVDEMO  ( 8786): TICK camera, moving, 24 spots, lost 0 times, 11 ms at=(-0.004, -0.002, 0.062) yaw=-1.57 pitch=0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=1 28 fps 800x360
+12-25 10:07:44.422 I/AVDEMO  ( 8786): TICK camera, moving, 36 spots, lost 0 times, 14 ms at=(0.015, 0.006, 0.111) yaw=-1.57 pitch=-0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=1 26 fps 800x360
+12-25 10:07:45.441 I/AVDEMO  ( 8786): TICK camera, moving, 34 spots, lost 0 times, 13 ms at=(-0.016, 0.019, 0.177) yaw=-1.56 pitch=-0.01 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=1 26 fps 800x360
+12-25 10:07:46.460 I/AVDEMO  ( 8786): TICK camera, moving, 33 spots, lost 0 times, 13 ms at=(-0.017, 0.021, 0.183) yaw=-1.56 pitch=-0.01 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=1 26 fps 800x360
+12-25 10:07:47.466 I/AVDEMO  ( 8786): TICK camera, standing, 34 spots, lost 0 times, 11 ms at=(-0.013, 0.023, 0.183) yaw=-1.56 pitch=-0.01 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=1 27 fps 800x360
+12-25 10:07:48.480 I/AVDEMO  ( 8786): TICK camera, standing, 32 spots, lost 0 times, 11 ms at=(-0.013, 0.023, 0.183) yaw=-1.56 pitch=-0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=1 26 fps 800x360
+12-25 10:07:49.499 I/AVDEMO  ( 8786): TICK camera, moving, 29 spots, lost 0 times, 11 ms at=(0.061, 0.009, 0.153) yaw=-1.56 pitch=-0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=1 26 fps 800x360
+12-25 10:07:50.535 I/AVDEMO  ( 8786): TICK camera, moving, 31 spots, lost 0 times, 13 ms at=(0.136, 0.014, 0.107) yaw=-1.56 pitch=-0.01 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=1 27 fps 800x360
+12-25 10:07:51.590 I/AVDEMO  ( 8786): TICK camera, moving, 26 spots, lost 0 times, 12 ms at=(0.217, 0.016, 0.069) yaw=-1.56 pitch=-0.01 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=1 26 fps 800x360
+12-25 10:07:52.581 I/AVDEMO  ( 8786): TICK camera, moving, 33 spots, lost 0 times, 13 ms at=(0.317, 0.007, 0.031) yaw=-1.57 pitch=0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=1 26 fps 800x360
+12-25 10:07:53.603 I/AVDEMO  ( 8786): TICK camera, moving, 34 spots, lost 0 times, 16 ms at=(0.358, 0.000, 0.020) yaw=-1.56 pitch=-0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=1 25 fps 800x360
+12-25 10:07:54.610 I/AVDEMO  ( 8786): TICK camera, moving, 34 spots, lost 0 times, 15 ms at=(0.361, -0.009, 0.024) yaw=-1.56 pitch=0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=1 27 fps 800x360
+12-25 10:07:55.637 I/AVDEMO  ( 8786): TICK camera, moving, 33 spots, lost 0 times, 15 ms at=(0.374, -0.012, 0.023) yaw=-1.56 pitch=0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=1 27 fps 800x360
+12-25 10:07:56.675 I/AVDEMO  ( 8786): TICK camera, moving, 32 spots, lost 0 times, 14 ms at=(0.371, -0.020, 0.021) yaw=-1.56 pitch=0.01 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=1 25 fps 800x360
+12-25 10:07:57.690 I/AVDEMO  ( 8786): TICK camera, moving, 31 spots, lost 0 times, 13 ms at=(0.374, -0.019, 0.026) yaw=-1.56 pitch=0.01 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=1 27 fps 800x360
+12-25 10:07:58.701 I/AVDEMO  ( 8786): TICK camera, moving, 32 spots, lost 0 times, 12 ms at=(0.376, -0.012, 0.023) yaw=-1.56 pitch=0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=1 27 fps 800x360
+12-25 10:07:59.726 I/AVDEMO  ( 8786): TICK camera, moving, 32 spots, lost 0 times, 13 ms at=(0.368, -0.015, 0.030) yaw=-1.56 pitch=0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=1 23 fps 800x360
+12-25 10:08:00.743 I/AVDEMO  ( 8786): TICK camera, moving, 30 spots, lost 0 times, 13 ms at=(0.362, -0.007, 0.034) yaw=-1.56 pitch=0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=1 26 fps 800x360
+12-25 10:08:01.764 I/AVDEMO  ( 8786): TICK camera, moving, 30 spots, lost 0 times, 13 ms at=(0.371, -0.005, 0.032) yaw=-1.56 pitch=0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=1 26 fps 800x360
+12-25 10:08:02.800 I/AVDEMO  ( 8786): TICK camera, standing, 31 spots, lost 0 times, 15 ms at=(0.386, -0.005, 0.030) yaw=-1.56 pitch=0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=1 24 fps 800x360
+12-25 10:08:03.838 I/AVDEMO  ( 8786): TICK camera, standing, 30 spots, lost 0 times, 16 ms at=(0.386, -0.005, 0.030) yaw=-1.56 pitch=0.00 ap=1.00 ptr=IDLE-, IDLE-, IDLE- browser1 pos=(1.250, -0.015, -0.002) w=0.50 objs=0 ring=false lib=-1 sit=false fixes=1 23 fps 800x360

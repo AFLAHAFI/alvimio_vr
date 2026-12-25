@@ -1,0 +1,20 @@
+acceleration: enabled.
+gyroscope: enabled.
+magnetic-field: enabled.
+orientation: enabled.
+temperature: enabled.
+proximity: enabled.
+light: enabled.
+pressure: enabled.
+humidity: enabled.
+magnetic-field-uncalibrated: enabled.
+gyroscope-uncalibrated: enabled.
+hinge-angle0: disabled.
+hinge-angle1: disabled.
+hinge-angle2: disabled.
+heart-rate: disabled.
+rgbc-light: disabled.
+wrist-tilt: disabled.
+acceleration-uncalibrated: enabled.
+heading: disabled.
+OK
