@@ -1,0 +1,7 @@
+display 30
+launch []
+phone1: ok
+phone2: ok
+text true
+phone3: ok
+phone4: ok
