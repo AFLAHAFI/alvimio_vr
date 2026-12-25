@@ -416,8 +416,7 @@ class Atlas {
             }
             if (b < 0) continue
             now.mark[b] = mm; k.good++; k.used = clock
-            val ox = k.x.copy(); see(k, p, q.rot(bearing(b)).norm(), (k.x - p).len)
-            if (!place(k) || (k.x - ox).len > 0.25f) k.bad += 2
+            if (k.views < 40) { val ox = k.x.copy(); see(k, p, q.rot(bearing(b)).norm(), (k.x - p).len); if (!place(k) || (k.x - ox).len > 0.25f) k.bad += 2 }
             if (bs > 34 || (k.from - p).len > 0.35f * (k.x - p).len) describe(k, now, b, p)
         }
     }
@@ -429,7 +428,6 @@ class Atlas {
         m.a[0] += x; m.a[1] += xy; m.a[2] += xz; m.a[3] += y; m.a[4] += yz; m.a[5] += zz
         m.b[0] += x * p.x + xy * p.y + xz * p.z; m.b[1] += xy * p.x + y * p.y + yz * p.z; m.b[2] += xz * p.x + yz * p.y + zz * p.z
         m.views++
-        if (m.views > 40) { for (i in 0..5) m.a[i] *= 0.8f; for (i in 0..2) m.b[i] *= 0.8f; m.views = 32 }
     }
     /** It is [z] away along [d], give or take [s]. */
     private fun depth(m: Mark, p: V3, d: V3, z: Float, s: Float) {

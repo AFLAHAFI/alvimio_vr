@@ -110,25 +110,28 @@ class Place {
     private var open = false; private var openNs = 0L
     private fun unsure(t: Long) { open = true; openNs = t }
     var fixedNs = 0L; private set
+    private var troubleNs = 0L // until then ARCore is watched closely: it slid a moment ago
 
     /**
      * Are we sure enough of the place to learn the room from here? [map]: the app's own map knows enough of the room to judge.
      * When nothing known is seen for long, this is a new part of the home: then we go on from where we think we are.
      */
-    fun sure(tNs: Long, map: Boolean) = joined && !wasLost && offs.none { it.p.len > 0.12f || abs(it.yaw) > 0.05f } && (!open && !blind || tNs - openNs > (if (map) 12_000_000_000L else 1_500_000_000L))
+    fun sure(tNs: Long, map: Boolean) = joined && !wasLost && tNs > troubleNs && offs.none { it.p.len > 0.12f || abs(it.yaw) > 0.05f } && (!open && !blind || tNs - openNs > (if (map) 12_000_000_000L else 1_500_000_000L))
     /** The place must be checked at once. */
-    fun doubt(tNs: Long) = wasLost || blind || (open && tNs - openNs < 30_000_000_000L) || offs.any { it.p.len > 0.09f }
+    fun doubt(tNs: Long) = wasLost || blind || tNs < troubleNs || (open && tNs - openNs < 30_000_000_000L) || offs.any { it.p.len > 0.1f }
 
     /**
      * A known place was recognised: really we were at [p] looking at [d], when we thought to be at [p0], looking at [d0].
-     * [asked]: the [version] at that time. [strong]: many marks agree very well. Returns how far off we were when the place was put right, else 0.
+     * [asked]: the [version] at that time. [strong]: many marks agree very well.
+     * [sigma]: how exact [p] is, in metres. Returns how far off we were when the place was put right, else 0.
      */
-    fun fix(tNs: Long, p: V3, d: Quat, p0: V3, d0: Quat, asked: Int, strong: Boolean): Float {
+    fun fix(tNs: Long, p: V3, d: Quat, p0: V3, d0: Quat, asked: Int, strong: Boolean, sigma: Float = 0f): Float {
         if (asked != version || !joined) return 0f
         val e = p - p0; val ey = wrapPi(yaw(d) - yaw(d0))
         if (abs(ey) > 0.7f) return 0f
         while (offs.isNotEmpty() && tNs - offs.first().t > 1_600_000_000L || offs.size > 6) offs.removeFirst()
-        val same = offs.filter { (it.p - e).len < 0.06f + 0.15f * e.len.coerceAtMost(1.5f) && abs(wrapPi(it.yaw - ey)) < 0.05f }
+        // the same difference again, or, while ARCore slides away, one in the same direction that grows
+        val same = offs.filter { abs(wrapPi(it.yaw - ey)) < 0.06f && ((it.p - e).len < 0.06f + 0.15f * e.len.coerceAtMost(1.5f) || it.strong && strong && it.p.len > 0.08f && (it.p dot e) > 0.8f * it.p.len * e.len) }
         offs.addLast(Off(tNs, e, ey, strong))
         val many = same.size + 1; val firm = same.count { it.strong } + (if (strong) 1 else 0)
         if (wasLost) { // nothing better is known: take it, but a far leap only when two agree
@@ -138,16 +141,20 @@ class Place {
             lostP = to; align = (Quat.axis(UP, ey) * align).norm(); fixNs = tNs; fixedNs = tNs; fixes++; version++; offs.clear()
             return e.len
         }
-        if (e.len < 0.09f && abs(ey) < 0.035f) {
+        // while ARCore runs without a leap it takes more to contradict it
+        val well = !open && !blind && tNs > troubleNs
+        if (e.len < max(if (well) 0.14f else 0.1f, 3f * sigma) && abs(ey) < (if (well) 0.06f else 0.05f)) {
             fixNs = tNs; fixedNs = tNs; blind = false; open = false
-            // so little that nobody sees it
-            if (!holding) lastP?.let { rp -> val now = turn(cYaw, rp) + cPos; cYaw = wrapPi(cYaw + ey * 0.12f); cPos = now + e * 0.12f - turn(cYaw, rp) }
+            // so little that nobody sees it. Less than that is only the error of measuring
+            if (!holding && strong && (e.len > 0.045f || abs(ey) > 0.02f)) lastP?.let { rp -> val now = turn(cYaw, rp) + cPos; cYaw = wrapPi(cYaw + ey * 0.05f); cPos = now + e * 0.08f - turn(cYaw, rp) }
             return 0f
         }
-        if (!(firm >= 2 || many >= 3) || tNs - same.first().t < 90_000_000L) return 0f
+        if (!(if (well && e.len < 0.3f) firm >= 3 else firm >= 2 || many >= 3) || tNs - same.first().t < 90_000_000L) return 0f
         var m = e; var my = ey; for (o in same) { m = m + o.p; my += o.yaw }; m = m * (1f / many); my /= many
+        if ((m - e).len > 0.08f) { m = e; my = ey } // it still slides: only the newest is right
         val rp = lastP ?: return 0f; val now = turn(cYaw, rp) + cPos
         val y = wrapPi(cYaw + my); change(y, turn(my, now - p0) + p0 + m - turn(y, rp), rp, if (m.len > 0.5f) 0.2f else 0.28f)
+        troubleNs = tNs + 3_000_000_000L
         holding = false; stillNs = 0L; hn = 0; offs.clear(); fixNs = tNs; fixedNs = tNs; blind = false; open = false; fixes++; version++
         return max(m.len, 0.01f)
     }

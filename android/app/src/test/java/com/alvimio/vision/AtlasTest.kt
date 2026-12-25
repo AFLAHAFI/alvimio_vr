@@ -86,4 +86,35 @@ class AtlasTest {
     }
 
     @Test fun wrongLearningIsForgotten() { val m = learnt(Random(7), true); val n = m.size; m.forgetSince(5L); assertTrue("${m.size} of $n", m.size in 1 until n); m.forgetSince(0L); assertTrue("${m.size}", m.size == 0) }
+
+    /** Scan the room, then walk while ARCore gets lost, leaps and slides: the whole chain as on the phone. */
+    @Test fun scanThenWalk() {
+        val rnd = Random(12); val room = RoomMind(WalkLog()); val k = Place(); var slip = V3(); var turn = 0f; var worst = 0f; var end = 0f; var next = 0f
+        val answers = ArrayDeque<Pair<Long, () -> Unit>>(); val cloud = FloatArray(3 * 120); val w = IntArray(1); var lostOn = false
+        fun up(t: Float, a: Float, b: Float): Float { val x = ((t - a) / (b - a)).coerceIn(0f, 1f); return x * x * (3 - 2 * x) }
+        for (f in 0 until 30 * 46) {
+            val t = f / 30f; val ns = (f + 1) * 33_333_333L
+            val at = if (t < 24f) V3(.45f * sin(t * .5f), 0f, -.35f + .35f * cos(t * .5f)) else V3(.45f * sin(12f) * (1 - up(t, 24f, 26f)) + .5f * (up(t, 28f, 30f) - up(t, 34f, 36f)), 0f, (-.35f + .35f * cos(12f)) * (1 - up(t, 24f, 26f)) - .9f * (up(t, 26f, 28f) - up(t, 36f, 38f)))
+            val q = if (t < 24f) dir(t * .3f, -.25f + .15f * sin(t)) else dir(7.2f + 1.5f * sin((t - 24f) * .4f), -.25f)
+            val g = (Quat.axis(UP, .0005f * t) * q).norm()
+            val lost = t in 29f..31f; if (!lost && lostOn) { slip = slip + V3(.7f, .1f, -.5f); turn += .1f }; lostOn = lost
+            if (t in 33f..33.3f) slip = slip + V3(.4f, -.3f, 1.2f) * .1f; if (t in 40f..41.5f) slip = slip + V3(-.5f, 0f, .6f) * (1 / 30f)
+            while (answers.isNotEmpty() && answers.first().first <= ns) answers.removeFirst().second()
+            val r = Quat.axis(UP, turn)
+            if (lost) k.lost(ns, k.lostView(g), g, V3()) else { k.frame(ns, r.rot(at) + slip, (r * q).norm(), null, null, g, Still.Says.UNSURE, 0L, ns, .3f, 1f, 0f, .05f, false, room.usable); k.view(k.shown(), g) }
+            if (t >= next) {
+                val doubt = lost || k.doubt(ns); next = t + (if (doubt) .1f else .3f)
+                val p0 = k.here(); val q0 = k.shown(); val v = k.version; val y = render(at, q, rnd); room.atlas.picture(y, 320, 240, 320, fx, fy, 160f, 120f)
+                val turn0 = (q0 * q.inv()).norm()
+                for (i in 0 until 120) { val d = ray(q, 15 + rnd.nextFloat() * 290, 15 + rnd.nextFloat() * 210); val p = p0 + turn0.rot(cast(at, d, w) - at) * (1 + rnd.nextGaussian().toFloat() * .03f); cloud[3 * i] = p.x; cloud[3 * i + 1] = p.y; cloud[3 * i + 2] = p.z }
+                room.work(p0, q0, ns, none, doubt, !lost && k.sure(ns, room.usable), t < 24f, cloud, if (t % 2f < 1f) 120 else 0)?.let { x -> answers.addLast(ns + 80_000_000L to { k.fix(ns + 80_000_000L, x.pos, x.q, p0, q0, v, x.n >= 24 && x.sigma < .04f && x.error < 2f, x.sigma) }) }
+            }
+            if (t < .1f) { k.pos.set(k.pos) }
+            // our world starts at the first picture
+            val e = (Quat.axis(UP, 0f).rot(k.pos) - at + V3(0f, 0f, 0f)).len
+            if (t > 24f) { worst = max(worst, e); end = e }
+        }
+        println("  scan and walk: ${room.atlas.size} marks, worst %.2f m, end %.2f m, put right ${k.fixes} times".format(worst, end))
+        assertTrue("worst $worst end $end", room.atlas.size > 300 && worst < .65f && end < .1f)
+    }
 }
